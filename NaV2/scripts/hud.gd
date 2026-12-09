@@ -787,11 +787,10 @@ func draw_menu(t: float) -> void:
 	vignette(0.9)
 	draw_logo(60, 40, 150)
 	for i in 6:
-		txt("NIGHT AT", 230 + cos(i) * 2, 100 + sin(i) * 2, 40, Color(1, 0.12, 0.12, 0.12))
-	txt("NIGHT AT", 230, 100, 40, "#ff8080")
+		txt("7 NIGHT'S AT", 230 + cos(i) * 2, 100 + sin(i) * 2, 40, Color(1, 0.12, 0.12, 0.12))
+	txt("7 NIGHT'S AT", 230, 100, 40, "#ff8080")
 	txt("VOXIE'S", 230, 178, 80, "#ff3030")
 	txt("2", 610, 178, 80, "#ffffff")
-	neon("REMASTERED", 760, 120, 30, "#ffb030", 16)
 	txt("Zbylo jen to, co shořelo. A on.", 234, 208, 17, "#cccccc")
 	var un: int = game.st_get("v2_night", 1)
 	if game.menu_night > un:

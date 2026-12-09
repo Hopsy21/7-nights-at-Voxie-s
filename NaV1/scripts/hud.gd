@@ -592,7 +592,7 @@ func draw_menu(t: float) -> void:
 	for i in 32:
 		rect(i * 20, 0, 20, HH, Color(0, 0, 0, 0.88 * (1 - i / 32.0)))
 	draw_logo(50, 28, 150)
-	neon("NIGHT AT", 220, 92, 40, "#7ff4ff", 14, "left")
+	neon("7 NIGHT'S AT", 220, 92, 40, "#7ff4ff", 14, "left")
 	neon("VOXIE'S", 220, 168, 80, "#ff2bd6", 26, "left")
 	txt("Voxie's Fun Factory · zavřeno od 14. 6. 1997", 222, 200, 16, "#cccccc")
 	var pulse = 0.75 + 0.25 * sin(t * 2.4)
@@ -601,8 +601,8 @@ func draw_menu(t: float) -> void:
 	rotate_(-0.07)
 	rr(-8, -34, 250, 62, 10, Color(0.08, 0.03, 0.13, 0.82))
 	rr(-8, -34, 250, 62, 10, null, Color(1, 0.89, 0.42, pulse), 2)
-	neon("★ REMASTERED", 117, -6, 30, "#ffe46b", 12, "center")
-	txt("vylepšená verze", 117, 18, 15, "#ffd9f6", "center")
+	neon("★ DÍL 1", 117, -6, 30, "#ffe46b", 12, "center")
+	txt("Voxie's Fun Factory", 117, 18, 15, "#ffd9f6", "center")
 	restore_()
 	var pr: int = game.progress
 	big_btn(60, 228, 420, 50, "NOVÁ HRA", "new", func(): game.start_night(1))
@@ -628,7 +628,7 @@ func draw_menu(t: float) -> void:
 		txt("★ Přežil jsi 5 nocí" + (" · noci 6–7 odemčeny" if pr >= 7 else ""), 64, 560, 18, "#ffe46b")
 	if game.st_get("voxies_secret", false):
 		txt("🪓 Tajný konec: Osvobození", 64, 584, 18, "#ff6b6b")
-	txt("v3.0.0 Remastered · Godot", HW - 20, 700, 14, "#888888", "right")
+	txt("7 Night's at Voxie's 1 · v3.0.0", HW - 20, 700, 14, "#888888", "right")
 	txt("Táhni prstem = rozhlížení · Joystick = chůze mimo stůl · Q/E světla, A/D dveře, mezerník kamery, F baterka", 64, 700, 13, "#777777")
 
 func draw_intro() -> void:
@@ -922,7 +922,7 @@ func draw_dev_menu(t: float) -> void:
 	scanlines()
 	var cx = HW / 2
 	txt("🛠 DEV NÁSTROJE", cx, 80, 44, "#5dff8a", "center")
-	txt("Night at Voxie's v3.0.0 Remastered · pro tvůrce a testování", cx, 110, 16, "#9fffb8", "center")
+	txt("7 Night's at Voxie's 1 v3.0.0 · pro tvůrce a testování", cx, 110, 16, "#9fffb8", "center")
 	big_btn(cx - 420, 140, 400, 50, "DEV PANEL VE HŘE: " + ("ZAP" if DEV.on else "VYP"), "dvon", func():
 		DEV.on = not DEV.on
 		game.st_set("voxies_dev", DEV.on), true, 18)

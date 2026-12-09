@@ -249,7 +249,7 @@ func draw_menu(t: float) -> void:
 	draw_texture_rect(game.portrait_vp.get_texture(), Rect2(pc.x - 76, pc.y - 76, 152, 152), false, C(Color(1, 1, 1, 0.75 + 0.25 * absf(sin(t * 2.0)) if randf() > 0.03 else 0.2)))
 	draw_arc(pc, 76, 0, TAU, 96, C("#40ff60"), 5, true)
 	txt("HOLLOW HARE", pc.x, pc.y + 104, 13, "#7dff8a", "center")
-	txt("NIGHT AT", 230, 100, 40, "#9fffb0")
+	txt("7 NIGHT'S AT", 230, 100, 40, "#9fffb0")
 	txt("VOXIE'S", 230, 178, 80, "#40ff60")
 	txt("3", 610, 178, 80, "#ffffff")
 	neon("FRIGHTS & HIDES", 830, 120, 30, "#ff4040", 16)
