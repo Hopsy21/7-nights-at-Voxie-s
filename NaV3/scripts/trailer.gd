@@ -10,6 +10,14 @@ static func hare_at(g, n: String) -> void:
 static func look(g, v: float) -> void:
 	g.G.lookT = v if v != 0.0 else 0.0001
 static func run(g) -> void:
+	if "--lore" in OS.get_cmdline_user_args():
+		g.start_arrive()
+		await wait(g, 14.0)
+		g.new_night(1)
+		g.start_tour()
+		await wait(g, 14.0)
+		g.get_tree().quit()
+		return
 	await wait(g, 0.3)
 	g.new_night(5)
 	g.begin_play()

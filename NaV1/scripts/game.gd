@@ -133,6 +133,8 @@ func _ready() -> void:
 		_shots_cocoa()
 	elif "--shots" in OS.get_cmdline_user_args():
 		_shots()
+	elif "--trailer" in OS.get_cmdline_user_args():
+		preload("res://scripts/trailer.gd").run(self)
 
 # ---------- ukládání (jako localStorage) ----------
 func _load_store() -> void:

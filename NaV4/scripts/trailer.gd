@@ -11,6 +11,9 @@ static func come(g, who: String, side: String, open: float) -> void:
 	E.flinch = 0.0
 	E.t = 0.0
 static func run(g) -> void:
+	if "--lore" in OS.get_cmdline_user_args():
+		await lore(g)
+		return
 	await wait(g, 0.3)
 	g.new_night(5)
 	g.begin_play()
@@ -46,4 +49,17 @@ static func run(g) -> void:
 	await wait(g, 2.8)
 	g.jumpscare("vox")
 	await wait(g, 2.6)
+	g.get_tree().quit()
+
+static func lore(g) -> void:
+	await wait(g, 0.5)
+	g.start_d4(true)
+	await wait(g, 9.0)
+	g.start_d7(true)
+	await wait(g, 9.0)
+	for k in ["show", "hide", "pit", "shutdown"]:
+		g.start_mini(k, true)
+		await wait(g, 3.5)
+	g.start_build(true)
+	await wait(g, 6.0)
 	g.get_tree().quit()
