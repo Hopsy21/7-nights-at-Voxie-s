@@ -87,6 +87,9 @@ var audio: Node
 #  START
 # ====================================================================
 func _ready() -> void:
+	# načítací obrazovka Voxie's (přidá se až po celé stavbě scény, ať je navrchu)
+	if OS.get_cmdline_user_args().is_empty():
+		call_deferred("add_child", preload("res://scripts/loading.gd").new())
 	T = JSON.parse_string(FileAccess.get_file_as_string("res://data/texts.json"))
 	AUD = JSON.parse_string(FileAccess.get_file_as_string("res://data/audio.json"))
 	ROOMS = T.ROOMS

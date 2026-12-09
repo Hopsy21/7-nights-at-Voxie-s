@@ -87,6 +87,9 @@ const MAILS := {
 
 # ==================================================================
 func _ready() -> void:
+	# načítací obrazovka Voxie's (přidá se až po celé stavbě scény, ať je navrchu)
+	if OS.get_cmdline_user_args().is_empty():
+		call_deferred("add_child", preload("res://scripts/loading.gd").new())
 	L = JSON.parse_string(FileAccess.get_file_as_string("res://data/lines.json"))
 	MAP = JSON.parse_string(FileAccess.get_file_as_string("res://data/frights_hides_map.json"))
 	_load_store()

@@ -48,6 +48,9 @@ var d7_bunny: Node3D
 var d7_light: OmniLight3D
 
 func _ready() -> void:
+	# načítací obrazovka Voxie's (přidá se až po celé stavbě scény, ať je navrchu)
+	if OS.get_cmdline_user_args().is_empty():
+		call_deferred("add_child", preload("res://scripts/loading.gd").new())
 	_load_store()
 	menu_night = st_get("v4_night", 1)
 	audio = preload("res://scripts/audio.gd").new()
