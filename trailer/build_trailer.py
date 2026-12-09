@@ -19,12 +19,8 @@ def frames(pattern,rate,d,txt=None,col="white"):
     vf=V+f",fade=in:0:8,fade=out:st={d-0.3}:d=0.3"
     if txt: vf+=","+",".join(dt(t,y,s,c,0.4) for t,y,s,c in txt)
     o=out(); run(["-framerate",str(rate),"-stream_loop","3","-i",pattern,"-vf",vf,"-t",str(d),o]); return o
-def section(segs,music,name,vol=0.9):
-    lst=f"{O}/{name}.txt"; open(lst,"w").write("".join(f"file '{s}'\n" for s in segs))
-    v=f"{O}/{name}_v.mp4"; run(["-f","concat","-safe","0","-i",lst,"-c","copy",v])
-    d=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",v]))
-    o=f"{O}/{name}.mp4"
-    run(["-i",v,"-i",music,"-filter_complex",f"[1:a]atrim=0:{d},asetpts=N/SR/TB,volume={vol},afade=in:d=0.5,afade=out:st={d-1}:d=1,aformat=sample_rates=44100:channel_layouts=stereo[a]","-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","192k","-t",str(d),o]); return o
+def section(segs,music=None,name="x",vol=0):
+    return "\n".join("file '"+x+"'" if not x.startswith("file") else x for x in segs).replace("file 'file '","file '")
 L=lambda k:R+f"/NaV{k}/loading/"
 M=lambda k:R+f"/NaV{k}/audio/menu.mp3"
 S=[]
@@ -36,24 +32,26 @@ S.append(section([
  ],M(1),"intro"))
 def gamehead(k,title,sub,col):
     return card([("7 NIGHT'S AT VOXIE'S",270,44,"white",0.1),(str(k),330,90,col,0.4),(sub,450,34,col,0.8)],2.6)+"\nfile '"+frames(L(k)+"vox%02d.jpg",11,2.6)
-S.append(section([gamehead(1,"","Voxie's Fun Factory · 2023","#ff4fd8"),
+S.append(section([card([("2023.",250,48,"#ffd84f",0.1),("Herna je dávno zavřená.",330,40,"white",0.6),("Nový hlídač nastupuje na 7 nocí.",390,36,"#bbbbbb",1.3)],4),gamehead(1,"","Voxie's Fun Factory · 2023","#ff4fd8"),
   clip(1,0.3,2.3), clip(1,4,6.3,"Přežij 7 nocí jako noční hlídač."), clip(1,6.5,8.5), clip(1,8.6,10.6,"Hlídej kamery. Šetři proud."),
   clip(1,11.2,13.2), clip(1,14.3,16,"Něco tě sleduje..."), clip(1,16.2,17.8), clip(1,22,23.8)],M(1),"g1"))
-S.append(section([gamehead(2,"","Broken Voxie · vyhořelá herna","#ff5a3c"),
+S.append(section([card([("Hlídač přežil.",250,44,"white",0.1),("Herna vyhořela.",320,44,"#ff5a3c",0.8),("Ale v troskách něco zůstalo...",400,36,"#bbbbbb",1.5)],4.2),gamehead(2,"","Broken Voxie · vyhořelá herna","#ff5a3c"),
   clip(2,0,1.8), clip(2,3.8,5.6,"Co se tu probůh stalo..."), clip(2,11.3,13.1), clip(2,13.2,15,"Najdi stopy. Odhal pravdu."),
   clip(2,15.1,17), clip(2,30.2,32,"Všechno je ohořelé."), clip(2,37.7,39.4), clip(2,39.6,41.3), clip(2,41.5,43.2), clip(2,43.4,45.1,"Fotka: Emy narozeniny")],M(2),"g2"))
-S.append(section([gamehead(3,"","Frights & Hides","#4cff6a"),
+S.append(section([card([("D. byl zatčen.",230,44,"white",0.1),("Při převozu utekl a schoval se v Hollow Bunnym.",310,30,"#bbbbbb",0.7),("Springlocky povolily.",380,40,"#4cff6a",1.4),("Zrodil se HOLLOW HARE.",440,40,"#4cff6a",2.0)],4.8),gamehead(3,"","Frights & Hides","#4cff6a"),
   clip(3,0,0.6), clip(3,0.7,2.7,"6:00 AM. Frights & Hides hoří."), clip(3,3.2,4.7,"„D. byl můj otec.“")],M(3),"g3"))
-S.append(section([gamehead(4,"","Nightmare · jaro 1997","#b05cff"),
+S.append(section([card([("Ale všechno začalo dřív.",250,42,"white",0.1),("Jaro 1997.",320,56,"#b05cff",0.8),("Malou Emu trápí noční můry...",410,36,"#bbbbbb",1.5)],4.5),gamehead(4,"","Nightmare · jaro 1997","#b05cff"),
   clip(4,0,0.9), clip(4,0.9,2.6,"„Bude to nejlepší maskotka, pane Vojtěchu.“"), clip(4,2.6,3.1), clip(4,3.1,3.55),
   clip(4,5.4,7.6,"„Jmenuju se Kroupa. Můj otec byl D.“"),
-  card([("Ema. Vojtěch. D.",280,44,"white",0.2),("Každá noc odhalí kus pravdy.",360,36,"#bbbbbb",1.0)],3.2)],M(4),"g4"))
+  card([("D. zabil Emu.",230,44,"#ff4f4f",0.1),("Její duše skončila v Cocoe.",300,36,"white",0.9),("Pan Vojtěch zemřel ve Voxiem.",360,36,"white",1.7),("Otec a dcera. Navždy uvěznění.",440,36,"#ffd84f",2.6)],5.5)],M(4),"g4"))
 S.append(section([
   card([("7 NIGHT'S AT",220,44,"white",0.1),("VOXIE'S",280,110,"#ff4fd8",0.5),("1 · 2 · 3 · 4",420,48,"#ffd84f",1.2)],4.5),
   card([("Hraj teď na Androidu",230,40,"white",0.1),("github.com/Hopsy21/7-nights-at-Voxie-s",300,30,"#7fd7ff",0.6),("FUN FACTORY INTERACTIVE",420,44,"#ff4fd8",1.2)],4.5),
   clip(4,8.6,10.4),
   card([("...Voxie tě vidí.",320,48,"white",0.3)],3),
  ],M(1),"outro"))
-lst=O+"/all.txt"; open(lst,"w").write("".join(f"file '{s}'\n" for s in S))
-run(["-f","concat","-safe","0","-i",lst,"-c:v","libx264","-crf","20","-preset","medium","-c:a","aac","-b:a","192k","-movflags","+faststart",T+"/Trailer_7NightsAtVoxies_1-4.mp4"])
+lst=O+"/all.txt"; open(lst,"w").write("\n".join(S)+"\n")
+v=O+"/all_v.mp4"; run(["-f","concat","-safe","0","-i",lst,"-c","copy",v])
+d=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",v]))
+run(["-i",v,"-i",M(1),"-filter_complex",f"[1:a]atrim=0:{d},asetpts=N/SR/TB,afade=in:d=1,afade=out:st={d-3}:d=3[a]","-map","0:v","-map","[a]","-c:v","libx264","-crf","20","-preset","medium","-c:a","aac","-b:a","192k","-movflags","+faststart","-t",str(d),T+"/Trailer_7NightsAtVoxies_1-4.mp4"])
 print("ok")
