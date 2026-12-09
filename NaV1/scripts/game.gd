@@ -547,15 +547,12 @@ func cocoa_set_eyes(closed: bool) -> void:
 	for m in coco_heads:
 		m.albedo_texture = t
 		# svítící oči (jen když jsou otevřené)
-		if m.next_pass == null:
-			var gl := StandardMaterial3D.new()
-			gl.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			gl.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-			gl.albedo_texture = COCO_TEX.open_glow
-			gl.albedo_color = Color(0.8, 0.8, 0.8)
-			m.next_pass = gl
-		m.next_pass.albedo_texture = COCO_TEX.open_glow if not closed else null
-		m.next_pass.albedo_color = Color(0.8, 0.8, 0.8) if not closed else Color.BLACK
+		m.next_pass = null
+		m.emission_enabled = not closed
+		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		m.emission = Color.WHITE
+		m.emission_energy_multiplier = 1.6
+		m.emission_texture = COCO_TEX.open_glow
 
 func set_spot(ch: Rig, id: String) -> void:
 	var s: Dictionary = SPOTS[id]
