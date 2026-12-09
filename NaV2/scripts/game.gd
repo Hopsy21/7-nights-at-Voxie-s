@@ -569,6 +569,7 @@ func _build_chars() -> void:
 	coc_model.position = Vector3(-(a.position.x + a.size.x / 2) * s, -a.position.y * s, -(a.position.z + a.size.z / 2) * s)
 	coc_mat = ShaderMaterial.new()
 	coc_mat.shader = load("res://scripts/shadow.gdshader")
+	coc_mat.set_shader_parameter("eyeMask", load("res://models/shadow_cocoa_eyes.png"))
 	for mi in coc_model.find_children("*", "MeshInstance3D", true, false):
 		var nm = String(mi.name)
 		if nm.begins_with("cocEye"):
@@ -602,18 +603,18 @@ func _build_chars() -> void:
 		if head_i >= 0:
 			ba.bone_idx = head_i
 		var nb = _aabb(coc_model)
-		for x in [-0.2, 0.2]:
+		for x in [-0.12, 0.12]:
 			# větší oválné oko + jemná fialová záře kolem
 			var e = MeshInstance3D.new()
 			var sp = SphereMesh.new()
-			sp.radius = 0.095
-			sp.height = 0.24
+			sp.radius = 0.13
+			sp.height = 0.32
 			e.mesh = sp
 			e.material_override = coc_eye_mat
 			var halo = MeshInstance3D.new()
 			var hs = SphereMesh.new()
-			hs.radius = 0.2
-			hs.height = 0.42
+			hs.radius = 0.24
+			hs.height = 0.5
 			halo.mesh = hs
 			var hm = StandardMaterial3D.new()
 			hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -626,18 +627,19 @@ func _build_chars() -> void:
 			e.add_child(halo)
 			var pupil = MeshInstance3D.new()
 			var ps = SphereMesh.new()
-			ps.radius = 0.035
-			ps.height = 0.09
+			ps.radius = 0.05
+			ps.height = 0.12
 			pupil.mesh = ps
 			var pm = StandardMaterial3D.new()
 			pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			pm.albedo_color = Color(0.25, 0.1, 0.45)
 			pupil.material_override = pm
-			pupil.position = Vector3(0, -0.02, 0.075)
+			pupil.position = Vector3(0, -0.03, 0.1)
 			e.add_child(pupil)
 			COC.add_child(e)
-			e.position = Vector3(x, nb.end.y * 0.78, nb.end.z * 0.9)
+			e.position = Vector3(x, nb.end.y * 0.78, nb.end.z * 0.62)
 			e.reparent(ba, true)
+			e.visible = false  # oči jsou teď v textuře (shadow.gdshader)
 			coc_eye_balls.append(e)
 	for nm in ["cocEye_R", "cocEye_L"]:
 		var e = coc_model.find_child(nm, true, false)
@@ -1993,6 +1995,10 @@ func coc_bones_tick(t: float) -> void:
 		coc_sk.set_bone_pose_rotation(B[0], B[1] * Quaternion.from_euler(e))
 	for i in mini(coc_eyes.size(), coc_eye_balls.size()):
 		coc_eye_balls[i].scale = (coc_eyes[i] as Node3D).scale
+	var blink = 1.0
+	if coc_eyes.size():
+		blink = clampf((coc_eyes[0] as Node3D).scale.y, 0.0, 1.0)
+	coc_mat.set_shader_parameter("uEye", blink * clampf(coc_eye_mat.albedo_color.r / 3.0, 0.0, 1.6))
 
 func _coc_fade(f: float) -> void:
 	f = clampf(f, 0.0, 1.0)
