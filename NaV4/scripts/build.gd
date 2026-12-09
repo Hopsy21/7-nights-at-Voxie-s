@@ -66,6 +66,11 @@ static func pose_cocoa(c: Node3D) -> void:
 		for nm in [["Bone.009_r", 1.25], ["Bone.009_l", -1.25]]:
 			var b = s.find_bone(nm[0])
 			if b < 0:
+				for i in s.get_bone_count():
+					if s.get_bone_name(i).replace(".", "_").begins_with(nm[0].replace(".", "_")):
+						b = i
+						break
+			if b < 0:
 				continue
 			var gr = s.get_bone_global_rest(b)
 			var pg = s.get_bone_global_rest(s.get_bone_parent(b))

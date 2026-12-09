@@ -590,25 +590,51 @@ func _build_chars() -> void:
 		coc_sk = sks[0]
 		for r in [["Bone.009_r", "z", 0.14, 1.1, 0.0, 1.15], ["Bone.009_l", "z", 0.14, 1.1, 1.7, -1.15], ["Bone.010_r", "x", 0.15, 1.6, 0.5, 0.0], ["Bone.010_l", "x", 0.15, 1.6, 2.2, 0.0]]:
 			for i in coc_sk.get_bone_count():
-				if coc_sk.get_bone_name(i).begins_with(r[0]):
+				if coc_sk.get_bone_name(i).replace(".", "_").begins_with(r[0].replace(".", "_")):
 					coc_bones.append([i, coc_sk.get_bone_pose_rotation(i), r[1], r[2], r[3], r[4], r[5]])
 		# svítící oči připevněné ke kosti hlavy (Bone.013), mrkají podle animace cocEye_L/R
 		var head_i = -1
 		for i in coc_sk.get_bone_count():
-			if coc_sk.get_bone_name(i).begins_with("Bone.013"):
+			if coc_sk.get_bone_name(i).replace(".", "_").begins_with("Bone_013"):
 				head_i = i
 		var ba = BoneAttachment3D.new()
 		coc_sk.add_child(ba)
 		if head_i >= 0:
 			ba.bone_idx = head_i
 		var nb = _aabb(coc_model)
-		for x in [-0.16, 0.16]:
+		for x in [-0.2, 0.2]:
+			# větší oválné oko + jemná fialová záře kolem
 			var e = MeshInstance3D.new()
 			var sp = SphereMesh.new()
-			sp.radius = 0.055
-			sp.height = 0.11
+			sp.radius = 0.095
+			sp.height = 0.24
 			e.mesh = sp
 			e.material_override = coc_eye_mat
+			var halo = MeshInstance3D.new()
+			var hs = SphereMesh.new()
+			hs.radius = 0.2
+			hs.height = 0.42
+			halo.mesh = hs
+			var hm = StandardMaterial3D.new()
+			hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			hm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			hm.albedo_color = Color(0.55, 0.4, 1.0, 0.35)
+			hm.no_depth_test = false
+			halo.material_override = hm
+			halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			e.add_child(halo)
+			var pupil = MeshInstance3D.new()
+			var ps = SphereMesh.new()
+			ps.radius = 0.035
+			ps.height = 0.09
+			pupil.mesh = ps
+			var pm = StandardMaterial3D.new()
+			pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			pm.albedo_color = Color(0.25, 0.1, 0.45)
+			pupil.material_override = pm
+			pupil.position = Vector3(0, -0.02, 0.075)
+			e.add_child(pupil)
 			COC.add_child(e)
 			e.position = Vector3(x, nb.end.y * 0.78, nb.end.z * 0.9)
 			e.reparent(ba, true)
@@ -1968,6 +1994,14 @@ func coc_bones_tick(t: float) -> void:
 	for i in mini(coc_eyes.size(), coc_eye_balls.size()):
 		coc_eye_balls[i].scale = (coc_eyes[i] as Node3D).scale
 
+func _coc_fade(f: float) -> void:
+	f = clampf(f, 0.0, 1.0)
+	coc_mat.set_shader_parameter("uFade", f * f)
+	for e in coc_eye_balls:
+		(e as GeometryInstance3D).transparency = 1.0 - f
+		for ch in (e as Node).get_children():
+			(ch as GeometryInstance3D).transparency = 1.0 - f
+
 func coc_clip(t: float, dt: float) -> void:
 	var F = coc_vis.force
 	coc_vis.force = null
@@ -1980,23 +2014,30 @@ func coc_clip(t: float, dt: float) -> void:
 	if F:
 		coc_pose(F[0], F[1])
 		return
+	# zmizení / zjevení: celá Cocoa (tělo i oči) plynule vybledne, žádné zmáčknutí
 	if coc_vis.van != null:
 		coc_vis.van += dt
-		if coc_vis.van > 1.7:
+		if coc_vis.van > 1.0:
 			coc_vis.van = null
 			COC.visible = false
+			_coc_fade(1.0)
 			return
-		coc_pose("Vanish", coc_vis.van)
+		_coc_fade(1.0 - coc_vis.van / 1.0)
+		coc_pose("Float", t)
 		return
 	if coc_vis.born != null:
 		coc_vis.born += dt
-		if coc_vis.born < 0.45:
-			coc_pose("Vanish", coc_vis.born)
+		if coc_vis.born < 0.6:
+			_coc_fade(coc_vis.born / 0.6)
+			coc_pose("Float", t)
 			return
 		coc_vis.born = null
+	_coc_fade(1.0)
 	if S == "extras":
 		if hud.EX.cAnim == "Vanish":
-			coc_pose("Vanish", fmod(hud.EX.at, 3.0))
+			var f = fmod(hud.EX.at, 3.0)
+			_coc_fade(1.0 - f if f < 1.5 else (f - 2.2) / 0.6)
+			coc_pose("Float", t)
 			return
 		coc_pose("Float" if hud.EX.cAnim == "Float" else "Idle", t)
 		return
