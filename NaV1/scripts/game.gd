@@ -2287,7 +2287,7 @@ func rep_tick(dt: float) -> void:
 		else:
 			q = H0.q * Quaternion.from_euler(Vector3(0.12, sin(t_now * 0.5) * 0.15, 0))
 		H0.sk.set_bone_pose_rotation(H0.i, q)
-	if G and G.rep and not G.rep.done:
+	if G and G.get("rep") and not G.rep.done:
 		var hot = rep_flash > 0
 		for m in REPO.seat_mats:
 			m.emission_enabled = hot
@@ -2344,7 +2344,7 @@ func stage_rgb(t: float) -> void:
 		stage_fill.light_energy = 7 * k * LK
 
 func render(t: float) -> void:
-	var out: bool = G != null and G.out
+	var out: bool = G != null and G.get("out", false)
 	if office.shutL:
 		office.shutL.position.y = DOOR_H * (1 - (G.aL if G else 0.0))
 		office.shutR.position.y = DOOR_H * (1 - (G.aR if G else 0.0))

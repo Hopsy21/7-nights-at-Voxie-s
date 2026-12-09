@@ -11,7 +11,7 @@ func _process(d: float) -> void:
 
 func _draw() -> void:
 	var G = game.G
-	var out: bool = G != null and G.out
+	var out: bool = G != null and G.get("out", false)
 	draw_rect(Rect2(0, 0, 256, 192), Color("#010201") if out else Color("#0b2a14"))
 	if G and not out:
 		var f: Font = game.crt_font

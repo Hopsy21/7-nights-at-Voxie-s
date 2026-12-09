@@ -132,7 +132,7 @@ func after_bsod(kind: String) -> void:
 		_end_day()
 
 func _end_day() -> void:
-	game.G = {"night": 7, "egg": ""}
+	game.G = null
 	for nm in day.npcs:
 		day.npcs[nm].rig.root.visible = false
 	game.roam_reset()
