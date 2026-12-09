@@ -10,6 +10,8 @@ Hororová série z kostičkového světa herny **Voxie's Fun Factory**, inspirov
 | `NaV3/` | 7 Night's at Voxie's 3 – Frights & Hides | 1.1.0 |
 | `NaV4/` | 7 Night's at Voxie's 4 – Nightmare | 1.0.0 |
 
+Staré hudby z menu jsou ve složce `archived/`.
+
 Příběh a časová osa celé série: [`LORE.md`](LORE.md).
 
 ## Sestavení APK
