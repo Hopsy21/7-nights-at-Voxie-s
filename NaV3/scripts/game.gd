@@ -138,6 +138,8 @@ func _ready() -> void:
 		return
 	if "--shots" in OS.get_cmdline_user_args():
 		preload("res://scripts/shots.gd").run(self)
+	if "--trailer" in OS.get_cmdline_user_args():
+		preload("res://scripts/trailer.gd").run(self)
 
 func make_font() -> Font:
 	var f: FontFile = load("res://fonts/mono.ttf")

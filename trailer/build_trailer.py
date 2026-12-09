@@ -26,7 +26,7 @@ M=lambda k:R+f"/NaV{k}/audio/menu.mp3"
 S=[]
 # INTRO
 S.append(section([
-  card([("FUN FACTORY INTERACTIVE",320,56,"#ff4fd8",0.3),("uvádí",400,32,"#bbbbbb",1.2)],3.5),
+  frames(L(1)+"pre%02d.jpg",10,4.5),
   card([("V roce 1997 se v herně",250,40,"white",0.2),("VOXIE'S FUN FACTORY",320,64,"#ff4fd8",0.8),("něco stalo.",420,40,"white",1.6)],4),
   card([("Někdo zhasl světla.",280,44,"white",0.2),("A animatronici se začali hýbat...",360,40,"#bbbbbb",1.2)],3.5),
  ],M(1),"intro"))
@@ -39,9 +39,13 @@ S.append(section([card([("Hlídač přežil.",250,44,"white",0.1),("Herna vyhoř
   clip(2,3.8,5.6,"Co se tu probůh stalo..."), clip(2,11.3,13.1), clip(2,13.2,15,"Najdi stopy. Odhal pravdu."),
   clip(2,15.1,17), clip(2,30.2,32,"Všechno je ohořelé."), clip(2,37.7,39.4), clip(2,39.6,41.3), clip(2,41.5,43.2), clip(2,43.4,45.1,"Fotka: Emy narozeniny")],M(2),"g2"))
 S.append(section([card([("D. byl zatčen.",230,44,"white",0.1),("Při převozu utekl a schoval se v Hollow Bunnym.",310,30,"#bbbbbb",0.7),("Springlocky povolily.",380,40,"#4cff6a",1.4),("Zrodil se HOLLOW HARE.",440,40,"#4cff6a",2.0)],4.8),
+  clip("3b",0.3,2.3,"Frights & Hides. Noční směna."), clip("3b",2.4,5.6,"Sleduj ho na kamerách."), clip("3b",5.7,10.2),
+  clip("3b",11.0,14.8,"Posviť do dveří..."), clip("3b",15.2,18.2,"...a nezapomeň na větrání."), clip("3b",19.3,22.3),
   clip(3,0.7,2.7,"6:00 AM. Frights & Hides hoří."), clip(3,3.2,4.7,"„D. byl můj otec.“")],M(3),"g3"))
 S.append(section([card([("Ale všechno začalo dřív.",250,42,"white",0.1),("Jaro 1997.",320,56,"#b05cff",0.8),("Malou Emu trápí noční můry...",410,36,"#bbbbbb",1.5)],4.5),
-  clip(4,0.9,2.6,"„Bude to nejlepší maskotka, pane Vojtěchu.“"), clip(4,2.6,3.1), clip(4,3.1,3.55),
+  clip("4b",0.2,1.9,"Bouřka. Pokoj. Tma."), clip("4b",1.9,5.6,"Něco otevírá dveře."), clip("4b",6.0,10.0,"Skříň už není prázdná."),
+  clip("4b",10.4,13.2,"Drž světlo..."), clip("4b",13.2,15.6),
+  clip(4,0.9,2.6,"„Bude to nejlepší maskotka, pane Vojtěchu.“"),
   clip(4,5.4,7.6,"„Jmenuju se Kroupa. Můj otec byl D.“"),
   card([("D. zabil Emu.",230,44,"#ff4f4f",0.1),("Její duše skončila v Cocoe.",300,36,"white",0.9),("Pan Vojtěch zemřel ve Voxiem.",360,36,"white",1.7),("Otec a dcera. Navždy uvěznění.",440,36,"#ffd84f",2.6)],5.5)],M(4),"g4"))
 S.append(section([

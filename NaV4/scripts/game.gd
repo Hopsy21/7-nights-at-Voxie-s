@@ -81,6 +81,8 @@ func _ready() -> void:
 	audio.start_menu_song()
 	if "--shots" in OS.get_cmdline_user_args():
 		preload("res://scripts/shots.gd").run(self)
+	if "--trailer" in OS.get_cmdline_user_args():
+		preload("res://scripts/trailer.gd").run(self)
 
 func _gaabb(n: Node3D) -> AABB:
 	var a = AABB()
