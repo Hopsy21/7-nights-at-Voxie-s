@@ -505,6 +505,18 @@ func _build_chars() -> void:
 	COCO_TEX.open = load("res://models/cocoa_open.png")
 	COCO_TEX.blink = load("res://models/cocoa_blink.png")
 	COCO_TEX.hurt = load("res://models/cocoa_hurt.png")
+	COCO_TEX.open_glow = load("res://models/cocoa_open_glow.png")
+	# méně kovový vzhled celé Cocoa
+	for mi in COC.model.find_children("*", "MeshInstance3D", true, false):
+		var mm: MeshInstance3D = mi
+		for si in mm.mesh.get_surface_count():
+			var sm = mm.get_active_material(si)
+			if sm is StandardMaterial3D:
+				var lo: StandardMaterial3D = sm.duplicate()
+				lo.metallic = 0.0
+				lo.metallic_specular = 0.3
+				lo.roughness = 0.75
+				mm.set_surface_override_material(si, lo)
 	var heads = []
 	for mi in COC.model.find_children("*", "MeshInstance3D", true, false):
 		if String(mi.name).begins_with("Head") or String(mi.get_parent().name).begins_with("Head"):
@@ -534,6 +546,16 @@ func cocoa_set_eyes(closed: bool) -> void:
 	var t: Texture2D = COCO_TEX.blink if closed else COCO_TEX.open
 	for m in coco_heads:
 		m.albedo_texture = t
+		# svítící oči (jen když jsou otevřené)
+		if m.next_pass == null:
+			var gl := StandardMaterial3D.new()
+			gl.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			gl.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			gl.albedo_texture = COCO_TEX.open_glow
+			gl.albedo_color = Color(0.8, 0.8, 0.8)
+			m.next_pass = gl
+		m.next_pass.albedo_texture = COCO_TEX.open_glow if not closed else null
+		m.next_pass.albedo_color = Color(0.8, 0.8, 0.8) if not closed else Color.BLACK
 
 func set_spot(ch: Rig, id: String) -> void:
 	var s: Dictionary = SPOTS[id]
