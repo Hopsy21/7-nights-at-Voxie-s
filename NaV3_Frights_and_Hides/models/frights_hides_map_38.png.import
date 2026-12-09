@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://dgos17cc3sflt"
+path="res://.godot/imported/frights_hides_map_38.png-37b9009dbfd00bfb4614794317da410e.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "e1a926f8c971393ffb5ea988b7451b27"
+}
+
+[deps]
+
+source_file="res://models/frights_hides_map_38.png"
+dest_files=["res://.godot/imported/frights_hides_map_38.png-37b9009dbfd00bfb4614794317da410e.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
