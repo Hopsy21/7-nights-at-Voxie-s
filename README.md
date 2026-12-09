@@ -58,7 +58,7 @@
 
 | Díl | Hra | Podtitul | Verze | Stáhnout |
 |:---:|---|---|:---:|---|
-| 0 | Night at Voxie's | původní HTML verze | MVP | [`NaV0_Original_HTML/`](NaV0_Original_HTML/) |
+| 0 | Night at Voxie's | původní HTML verze | MVP | [▶️ Hrát online](https://hopsy21.github.io/7-nights-at-Voxie-s/NaV0_Original_HTML/) |
 | 1 | **7 Night's at Voxie's 1** | Voxie's Fun Factory | 3.0.0 | [`SevenNightsAtVoxies1.apk`](APKs/SevenNightsAtVoxies1.apk) |
 | 2 | **7 Night's at Voxie's 2** | Broken Voxie | 2.7.0 | [`SevenNightsAtVoxies2.apk`](APKs/SevenNightsAtVoxies2.apk) |
 | 3 | **7 Night's at Voxie's 3** | Frights & Hides | 1.1.0 | [`SevenNightsAtVoxies3.apk`](APKs/SevenNightsAtVoxies3.apk) |
@@ -66,6 +66,8 @@
 
 ### Díl 0 · Night at Voxie's *(původní HTML verze)*
 Úplně první prototyp, kde to všechno začalo. Jeden HTML soubor – stačí otevřít v prohlížeči.
+
+### ▶️ [HRÁT HNED V PROHLÍŽEČI](https://hopsy21.github.io/7-nights-at-Voxie-s/NaV0_Original_HTML/)
 
 ### Díl 1 · Voxie's Fun Factory
 Rok 2023. Nastupuješ jako noční hlídač do opuštěné herny. **Voxie Bear** a **Cocoa** se v noci hýbou. Volný pohyb po herně, kamery, dveře, baterka, stamina – a 7 nocí, po kterých herna vyhoří.
