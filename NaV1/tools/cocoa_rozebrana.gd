@@ -14,6 +14,17 @@ func m(c: String, rough := 0.7, metal := 0.0, emit := 0.0) -> StandardMaterial3D
 		x.emission = Color(c)
 		x.emission_energy_multiplier = emit
 	return x
+func sph(p: Node3D, r: float, pos: Vector3, mat: Material, sc := Vector3.ONE) -> MeshInstance3D:
+	var mi = MeshInstance3D.new()
+	var sm = SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 2
+	mi.mesh = sm
+	mi.position = pos
+	mi.scale = sc
+	mi.material_override = mat
+	p.add_child(mi)
+	return mi
 func box(p: Node3D, sz: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> MeshInstance3D:
 	var mi = MeshInstance3D.new()
 	var b = BoxMesh.new()
@@ -66,7 +77,30 @@ func part(p: Node3D, mesh_name: String, at: Vector3, rot: Vector3, hurt := false
 					mi.set_surface_override_material(si, own)
 	holder.rotation = rot
 	holder.position = at - holder.basis * center
+	holder.set_meta("sk", c.find_children("*", "Skeleton3D", true, false)[0])
 	return holder
+
+## odstraní část (kost zmenšená na nulu) a z pahýlu nechá trčet kabely a kovovou kost
+func rip_off(p: Node3D, holder: Node3D, bone: int) -> void:
+	var sk: Skeleton3D = holder.get_meta("sk")
+	var gp: Vector3 = sk.global_transform * sk.get_bone_global_pose(bone).origin
+	sk.set_bone_pose_scale(bone, Vector3.ONE * 0.001)
+	if holder.has_meta("stumps"):
+		for sp in holder.get_meta("stumps"):
+			stump(p, sp)
+		holder.remove_meta("stumps")
+
+func stump(p: Node3D, at: Vector3) -> void:
+	sph(p, 0.045, at, m("#120806", 1.0))
+	box(p, Vector3(0.025, 0.025, 0.12), at + Vector3(0, 0.03, 0), m("#8c8e96", 0.35, 0.9), Vector3(randf(), randf(), 0))
+	for i in 6:
+		box(p, Vector3(0.008, randf_range(0.1, 0.2), 0.008), at + Vector3(randf_range(-0.03, 0.03), 0.06, randf_range(-0.03, 0.03)), m(["#a01010", "#1a3a90", "#d0a020", "#111111", "#20a040"][i % 5], 0.4), Vector3(randf_range(-1.2, 1.2), 0, randf_range(-1.2, 1.2)))
+
+func hole(p: Node3D, at: Vector3, r: float) -> void:
+	sph(p, r, at, m("#0c0605", 1.0), Vector3(1, 0.35, 1))
+	sph(p, r * 0.6, at + Vector3(0, 0.01, 0), m("#3a3a40", 0.4, 0.8), Vector3(1, 0.3, 1))   # kov pod látkou
+	for i in 3:
+		box(p, Vector3(0.007, randf_range(0.06, 0.12), 0.007), at + Vector3(randf_range(-r, r) * 0.5, 0.03, randf_range(-r, r) * 0.5), m(["#a01010", "#1a3a90", "#d0a020"][i], 0.4), Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)))
 
 func torn_head(p: Node3D, at: Vector3, rot: Vector3) -> Node3D:
 	var doc = GLTFDocument.new()
@@ -132,9 +166,24 @@ func build_in(W: Node3D) -> Node3D:
 	# díly Cocoy na stole a pod ním
 	# díly naležato podél stolu (hlava směrem k torn head), mírně od sebe
 	var R = Vector3(-PI / 2, PI / 2, 0)
-	part(W, "Object_9", Vector3(-0.05, 1.16, 0.0), R, false, "Object_9")                 # tělo
-	part(W, "Object_13", Vector3(0.17, 1.16, 0.0), R, false, "Object_9")                 # nohy – kousek od těla
-	part(W, "Object_7", Vector3(-0.05, 1.16, 0.0) + Vector3(0, 0, 0.0), R, false, "Object_9")   # ruce
+	var body = part(W, "Object_9", Vector3(-0.05, 1.16, 0.0), R, false, "Object_9")      # tělo
+	var legs = part(W, "Object_13", Vector3(0.17, 1.16, 0.0), R, false, "Object_9")      # nohy – kousek od těla
+	var arms = part(W, "Object_7", Vector3(-0.05, 1.16, 0.0), R, false, "Object_9")      # ruce
+	arms.set_meta("stumps", [Vector3(-0.38, 1.24, 0.24), Vector3(-0.38, 1.12, -0.2)])
+	rip_off(W, arms, 8)     # pravá ruka chybí
+	rip_off(W, arms, 23)    # levé předloktí chybí
+	legs.set_meta("stumps", [Vector3(0.45, 1.12, 0.12)])
+	rip_off(W, legs, 4)     # pravé chodidlo chybí
+	# díry v těle a nohách
+	var bb := AABB()
+	for mi in body.find_children("Object_9", "MeshInstance3D", true, false):
+		bb = mi.global_transform * mi.get_aabb()
+	var lb := AABB()
+	for mi in legs.find_children("Object_13", "MeshInstance3D", true, false):
+		lb = mi.global_transform * mi.get_aabb()
+	var hps = [Vector3(-0.3, 1.43, 0.05), Vector3(-0.12, 1.36, 0.02), Vector3(0.0, 1.38, 0.15), Vector3(0.25, 1.3, 0.1), Vector3(0.32, 1.2, -0.02)]
+	for hp in hps:
+		hole(W, hp, 0.07)
 	var head = torn_head(W, Vector3(-0.95, 0.88, 0.0), Vector3(0, 1.2, 0.0))   # torn head z NaV2
 	# poškození zbytku těla: díry v látce, kabely, kovové kosti v kloubech
 	damage(W, Vector3(-0.55, 1.3, 0.0), 0.08)   # krk

@@ -1,0 +1,834 @@
+extends Node3D
+## 7 Night's at Voxie's 5 – VoxieWorks (PROTOTYP: 1. den + 1. noc)
+## Den = práce v továrně (chodíš, plníš úkoly). Noc = hlídání v bezpečnostní kanceláři
+## (dveře, světla, kamery ve VoxieOS, nastavení animatroniků).
+
+const SEAT := Vector3(-15, 1.25, -9.6)
+const DOOR_L := Vector3(-20, 0, -7)
+const DOOR_R := Vector3(-10, 0, -7)
+const HOUR_LEN := 45.0
+
+var state := "menu"
+var night := 1
+var font: Font
+var map: Node3D
+var cam: Camera3D
+var player: CharacterBody3D
+var yaw := PI
+var pitch := 0.0
+var ui: CanvasLayer
+var hud: Control
+var obj_l: Label
+var msg_l: Label
+var big: Label
+var use_btn: Button
+var night_ui: Control
+var time_l: Label
+var power_l: Label
+var os_ui: Control
+var os_cam_vp: SubViewport
+var os_cam: Camera3D
+var os_cam_win: Control
+var os_cur_cam := 0
+var menu_ui: Control
+var dead_ui: Control
+var tasks := []
+var task_i := 0
+var msg_t := 0.0
+# noc
+var t_night := 0.0
+var power := 100.0
+var door_closed := {"L": false, "R": false}
+var light_on := {"L": false, "R": false}
+var door_mesh := {}
+var light_node := {}
+var look_side := 0          # -1 levé dveře, 0 stůl, 1 pravé dveře
+var look_yaw := 0.0
+var os_open := false
+var anims := []
+var sleep_cd := 0.0
+var scare_t := -1.0
+var scare_who: Dictionary
+# ovládání (mobil)
+var joy_id := -1
+var joy_start := Vector2.ZERO
+var joy_vec := Vector2.ZERO
+var look_id := -1
+var cams := [
+	["CAM 1 – Stavební místo", Vector3(9.5, 3.2, 10.5), Vector3(6, 1.2, 6)],
+	["CAM 2 – Montážní hala", Vector3(18, 6.5, 24), Vector3(2, 1, -4)],
+	["CAM 3 – Kanceláře", Vector3(-11, 3.4, 14), Vector3(-20, 1, 4)],
+	["CAM 4 – Západní chodba", Vector3(-38, 3.4, -1), Vector3(-22, 1, -8)],
+	["CAM 5 – Hala u ochranky", Vector3(-5, 3.4, 2), Vector3(-9, 1, -7)],
+	["CAM 6 – Serverovna", Vector3(-21, 3.4, -15), Vector3(-32, 1, -24)],
+	["CAM 7 – Skladiště", Vector3(24, 6, 27), Vector3(46, 1.5, 0)],
+]
+
+func snd(n: String, v := 1.0, pitch_s := 1.0) -> void:
+	var path = "res://sfx/%s.wav" % n
+	if not ResourceLoader.exists(path):
+		return
+	var p = AudioStreamPlayer.new()
+	p.stream = load(path)
+	p.volume_db = linear_to_db(v)
+	p.pitch_scale = pitch_s
+	add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
+
+func _ready() -> void:
+	font = load("res://fonts/mono.ttf")
+	var env = WorldEnvironment.new()
+	var e = Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color("#05050a")
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color("#8a88a8")
+	e.ambient_light_energy = 0.45
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.glow_enabled = true
+	e.glow_intensity = 0.35
+	e.fog_enabled = true
+	e.fog_light_color = Color("#0c0a14")
+	e.fog_density = 0.012
+	env.environment = e
+	env.name = "env"
+	add_child(env)
+	map = load("res://models/mapa_voxieworks.glb").instantiate()
+	add_child(map)
+	_collisions()
+	_office()
+	player = CharacterBody3D.new()
+	var cs = CollisionShape3D.new()
+	var cap = CapsuleShape3D.new()
+	cap.radius = 0.3
+	cap.height = 1.7
+	cs.shape = cap
+	cs.position.y = 0.85
+	player.add_child(cs)
+	add_child(player)
+	cam = Camera3D.new()
+	cam.fov = 70
+	cam.near = 0.05
+	cam.position.y = 1.6
+	player.add_child(cam)
+	cam.current = true
+	_spawn_anims()
+	_build_ui()
+	_show_menu()
+
+# ---------------------------------------------------------------- SVĚT
+func _collisions() -> void:
+	var body = StaticBody3D.new()
+	add_child(body)
+	for mi in map.find_children("*", "MeshInstance3D", true, false):
+		var bb: AABB = mi.get_aabb()
+		var xf: Transform3D = mi.global_transform
+		var sz = bb.size * xf.basis.get_scale()
+		if sz.x < 0.25 and sz.z < 0.25:
+			continue
+		if sz.y < 0.2 and bb.position.y + xf.origin.y > 2.5:
+			continue
+		var c = CollisionShape3D.new()
+		var b = BoxShape3D.new()
+		b.size = bb.size
+		c.shape = b
+		c.transform = xf * Transform3D(Basis(), bb.get_center())
+		body.add_child(c)
+
+func _box(p: Node3D, sz: Vector3, pos: Vector3, col: String, emit := 0.0) -> MeshInstance3D:
+	var mi = MeshInstance3D.new()
+	var b = BoxMesh.new()
+	b.size = sz
+	mi.mesh = b
+	mi.position = pos
+	var m = StandardMaterial3D.new()
+	m.albedo_color = Color(col)
+	if emit > 0:
+		m.emission_enabled = true
+		m.emission = Color(col)
+		m.emission_energy_multiplier = emit
+	mi.material_override = m
+	p.add_child(mi)
+	return mi
+
+func _office() -> void:
+	# zavírací dveře a světla v chodbě
+	for k in ["L", "R"]:
+		var x = DOOR_L.x if k == "L" else DOOR_R.x
+		var d = _box(self, Vector3(0.12, 2.6, 2.2), Vector3(x, 1.3 + 2.6, -7), "#4a4a52")
+		door_mesh[k] = d
+		var l = SpotLight3D.new()
+		l.position = Vector3(x + (0.4 if k == "L" else -0.4), 2.4, -7)
+		l.rotation.y = PI / 2 if k == "L" else -PI / 2
+		l.rotation.x = -0.35
+		l.spot_angle = 35
+		l.spot_range = 9
+		l.light_energy = 0.0
+		l.light_color = Color("#fff4d0")
+		add_child(l)
+		light_node[k] = l
+	# PC s VoxieOS na stole ochranky
+	_box(self, Vector3(0.6, 0.4, 0.05), Vector3(-15, 1.15, -11.2), "#111116")
+	_box(self, Vector3(0.55, 0.34, 0.01), Vector3(-15, 1.15, -11.17), "#5a3aa0", 1.2)
+	var lamp = OmniLight3D.new()
+	lamp.position = Vector3(-15, 3.2, -9.5)
+	lamp.light_color = Color("#ffe0b0")
+	lamp.light_energy = 0.8
+	lamp.omni_range = 6
+	add_child(lamp)
+
+func _load_model(path: String) -> Node3D:
+	return load(path).instantiate()
+
+## animatronik: cesta přes body ke dveřím
+func _spawn_anims() -> void:
+	var v = _load_model("res://models/voxie_klasicky.glb")
+	var h = _load_model("res://models/hollow_hare.glb")
+	var A = [
+		{"name": "Voxie", "node": v, "side": "R", "lvl": 6, "i": 0, "t": 0.0, "wait": 0.0, "scare": "scare_v",
+		 "path": [Vector3(4.6, 0.15, 6), Vector3(2, 0, -4), Vector3(-5, 0, -3), Vector3(-8.6, 0, -7)]},
+		{"name": "Hollow Hare", "node": h, "side": "L", "lvl": 5, "i": 0, "t": 0.0, "wait": 0.0, "scare": "scare",
+		 "path": [Vector3(7.4, 0.15, 6), Vector3(-15, 0, 7.5), Vector3(-25, 0, 2), Vector3(-30, 0, -7), Vector3(-21.4, 0, -7)]},
+	]
+	for a in A:
+		add_child(a.node)
+		a.node.visible = false
+		anims.append(a)
+
+func _place(a: Dictionary) -> void:
+	var p: Vector3 = a.path[a.i]
+	a.node.position = p
+	var tgt = Vector3(SEAT.x, p.y, SEAT.z)
+	if a.i < a.path.size() - 1:
+		tgt = a.path[a.i + 1]
+		tgt.y = p.y
+	if tgt.distance_to(p) > 0.1:
+		a.node.look_at(tgt, Vector3.UP, true)
+
+# ---------------------------------------------------------------- UI
+func _lbl(p: Node, txt: String, size: int, pos: Vector2, w := 0.0, col := Color.WHITE) -> Label:
+	var l = Label.new()
+	l.text = txt
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 6)
+	l.position = pos
+	if w > 0:
+		l.size.x = w
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	p.add_child(l)
+	return l
+
+func _btn(p: Control, txt: String, pos: Vector2, sz: Vector2, cb: Callable, col := Color("#3a2060")) -> Button:
+	var b = Button.new()
+	b.text = txt
+	b.position = pos
+	b.size = sz
+	b.add_theme_font_override("font", font)
+	b.add_theme_font_size_override("font_size", 22)
+	var sb = StyleBoxFlat.new()
+	sb.bg_color = Color(col, 0.85)
+	sb.border_color = Color("#b080ff")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	b.add_theme_stylebox_override("normal", sb)
+	var sp = sb.duplicate()
+	sp.bg_color = Color("#6a40b0")
+	b.add_theme_stylebox_override("pressed", sp)
+	b.add_theme_stylebox_override("hover", sb)
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(cb)
+	p.add_child(b)
+	return b
+
+func _full(p: Node) -> Control:
+	var c = Control.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(c)
+	return c
+
+func _build_ui() -> void:
+	ui = CanvasLayer.new()
+	add_child(ui)
+	hud = _full(ui)
+	obj_l = _lbl(hud, "", 22, Vector2(20, 16), 900, Color("#ffd870"))
+	msg_l = _lbl(hud, "", 24, Vector2(140, 560), 1000)
+	msg_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	use_btn = _btn(hud, "POUŽÍT (E)", Vector2(1060, 470), Vector2(190, 80), _use)
+	use_btn.visible = false
+	# noc
+	night_ui = _full(ui)
+	night_ui.visible = false
+	time_l = _lbl(night_ui, "", 34, Vector2(1080, 14), 0, Color("#ffffff"))
+	power_l = _lbl(night_ui, "", 22, Vector2(20, 640), 0, Color("#80ff90"))
+	_btn(night_ui, "◀", Vector2(20, 300), Vector2(90, 110), func(): _turn(-1))
+	_btn(night_ui, "▶", Vector2(1170, 300), Vector2(90, 110), func(): _turn(1))
+	_btn(night_ui, "DVEŘE", Vector2(340, 620), Vector2(170, 76), _toggle_door)
+	_btn(night_ui, "SVĚTLO", Vector2(530, 620), Vector2(170, 76), _toggle_light)
+	_btn(night_ui, "VoxieOS", Vector2(760, 620), Vector2(200, 76), _toggle_os, Color("#203a80"))
+	# VoxieOS
+	_build_os()
+	big = _lbl(ui, "", 44, Vector2(0, 280), 1280)
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# menu
+	menu_ui = _full(ui)
+	var bg = ColorRect.new()
+	bg.color = Color(0, 0, 0, 0.75)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	menu_ui.add_child(bg)
+	var t = _lbl(menu_ui, "7 NIGHT'S AT VOXIE'S 5\nVOXIEWORKS", 52, Vector2(0, 150), 1280, Color("#d080ff"))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var st = _lbl(menu_ui, "PROTOTYP – 1. den a 1. noc\nDen = práce v továrně · Noc = hlídání", 22, Vector2(0, 320), 1280, Color("#c0c0d0"))
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_btn(menu_ui, "ZAČÍT 1. DEN", Vector2(490, 440), Vector2(300, 80), _start_day)
+	_btn(menu_ui, "PŘESKOČIT NA NOC", Vector2(490, 540), Vector2(300, 64), _start_night, Color("#202030"))
+	# smrt
+	dead_ui = _full(ui)
+	dead_ui.visible = false
+	var db = ColorRect.new()
+	db.color = Color(0.05, 0, 0, 0.92)
+	db.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dead_ui.add_child(db)
+	var dl = _lbl(dead_ui, "KONEC SMĚNY\nDostali tě.", 48, Vector2(0, 220), 1280, Color("#ff4050"))
+	dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dl.name = "dl"
+	_btn(dead_ui, "ZKUSIT ZNOVU", Vector2(490, 440), Vector2(300, 80), _start_night)
+	_btn(dead_ui, "MENU", Vector2(490, 540), Vector2(300, 64), _show_menu, Color("#202030"))
+
+func _win_panel(p: Control, title: String, pos: Vector2, sz: Vector2) -> Control:
+	var w = Panel.new()
+	w.position = pos
+	w.size = sz
+	var sb = StyleBoxFlat.new()
+	sb.bg_color = Color("#e8e6f0")
+	sb.border_color = Color("#3a2a70")
+	sb.set_border_width_all(2)
+	w.add_theme_stylebox_override("panel", sb)
+	p.add_child(w)
+	var bar = ColorRect.new()
+	bar.color = Color("#3a2a70")
+	bar.size = Vector2(sz.x, 34)
+	w.add_child(bar)
+	var tl = _lbl(w, title, 18, Vector2(10, 5))
+	tl.add_theme_constant_override("outline_size", 0)
+	var x = _btn(w, "X", Vector2(sz.x - 44, 2), Vector2(40, 30), func(): w.visible = false, Color("#a02030"))
+	x.add_theme_font_size_override("font_size", 16)
+	return w
+
+func _build_os() -> void:
+	os_ui = _full(ui)
+	os_ui.mouse_filter = Control.MOUSE_FILTER_STOP
+	os_ui.visible = false
+	var wall = ColorRect.new()
+	wall.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wall.color = Color("#1a1040")
+	os_ui.add_child(wall)
+	var logo = _lbl(os_ui, "VoxieOS", 90, Vector2(0, 200), 1280, Color(0.7, 0.5, 1.0, 0.25))
+	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# ikony na ploše
+	var icons = [["Kamery", "cams"], ["Animatronici", "set"], ["Mapa", "map"], ["Audio", "audio"], ["Systém", "sys"], ["Pošta", "mail"], ["Poznámky", "notes"]]
+	for i in icons.size():
+		var b = _btn(os_ui, icons[i][0], Vector2(20 + (i / 5) * 140, 20 + (i % 5) * 126), Vector2(130, 110), _os_open.bind(icons[i][1]), Color("#2a1a5a"))
+		b.add_theme_font_size_override("font_size", 18)
+	# hlavní panel
+	var bar = ColorRect.new()
+	bar.color = Color("#0c0820")
+	bar.position = Vector2(0, 664)
+	bar.size = Vector2(1280, 56)
+	os_ui.add_child(bar)
+	var sb = _btn(os_ui, "⊞ VoxieOS", Vector2(6, 670), Vector2(170, 44), func(): pass, Color("#5a30a0"))
+	sb.add_theme_font_size_override("font_size", 18)
+	var close = _btn(os_ui, "ODHLÁSIT ✕", Vector2(1080, 670), Vector2(190, 44), _toggle_os, Color("#802030"))
+	close.add_theme_font_size_override("font_size", 18)
+	# Kamery
+	os_cam_win = _win_panel(os_ui, "Kamery – VoxieWorks Security", Vector2(180, 20), Vector2(920, 630))
+	os_cam_win.name = "cams"
+	os_cam_vp = SubViewport.new()
+	os_cam_vp.size = Vector2i(640, 360)
+	os_cam_vp.world_3d = get_viewport().world_3d
+	os_cam_win.add_child(os_cam_vp)
+	os_cam_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	os_cam = Camera3D.new()
+	os_cam.fov = 75
+	os_cam_vp.add_child(os_cam)
+	os_cam.current = true
+	var tr = TextureRect.new()
+	tr.texture = os_cam_vp.get_texture()
+	tr.position = Vector2(10, 44)
+	tr.size = Vector2(640, 360)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	os_cam_win.add_child(tr)
+	var cl = _lbl(os_cam_win, "", 18, Vector2(20, 410), 620, Color("#202030"))
+	cl.add_theme_constant_override("outline_size", 0)
+	cl.name = "camname"
+	for i in cams.size():
+		var b = _btn(os_cam_win, "CAM %d" % (i + 1), Vector2(670 + (i % 2) * 120, 50 + (i / 2) * 70), Vector2(110, 60), _set_cam.bind(i), Color("#30305a"))
+		b.add_theme_font_size_override("font_size", 18)
+	var noise = _lbl(os_cam_win, "Tip: světlem u dveří zkontroluj, kdo stojí venku.\nZavřené dveře berou proud.", 16, Vector2(20, 450), 880, Color("#303040"))
+	noise.add_theme_constant_override("outline_size", 0)
+	# Nastavení animatroniků
+	var sw = _win_panel(os_ui, "Nastavení animatroniků", Vector2(220, 60), Vector2(820, 520))
+	sw.name = "set"
+	sw.visible = false
+	var y = 60
+	for a in anims:
+		var nl = _lbl(sw, a.name, 22, Vector2(20, y), 0, Color("#2a1a50"))
+		nl.add_theme_constant_override("outline_size", 0)
+		var info = _lbl(sw, "", 16, Vector2(20, y + 34), 520, Color("#404050"))
+		info.add_theme_constant_override("outline_size", 0)
+		a["info"] = info
+		_btn(sw, "REŽIM SPÁNKU", Vector2(560, y), Vector2(230, 56), _sleep.bind(a), Color("#3a3a8a")).add_theme_font_size_override("font_size", 18)
+		_btn(sw, "RESTART → stav. místo", Vector2(560, y + 64), Vector2(230, 56), _reboot.bind(a), Color("#6a3a2a")).add_theme_font_size_override("font_size", 16)
+		y += 160
+	var hint = _lbl(sw, "Režim spánku: animatronik se na chvíli nehýbe (−8 % proudu).\nRestart: pošle ho zpět na stavební místo (−15 % proudu). Sdílené chlazení 40 s.", 15, Vector2(20, 400), 780, Color("#404050"))
+	hint.add_theme_constant_override("outline_size", 0)
+	# Pošta
+	var mw = _win_panel(os_ui, "Pošta – t.kroupa@voxieworks.cz", Vector2(260, 80), Vector2(760, 440))
+	mw.name = "mail"
+	mw.visible = false
+	_build_apps()
+	var ml = _lbl(mw, "Od: T. Kroupa\nPředmět: Vítej ve VoxieWorks\n\nDobrý den,\nvítám vás v týmu. Přes den budete pracovat na Projektu Endo-Voxel –\ndnes nám dorazili Voxie a Hollow Hare ze staré herny.\nV noci hlídáte budovu z bezpečnostní kanceláře.\n\nPokud se něco začne hýbat, nepanikařte. Zavřete dveře.\nA hlavně: nic z toho nevynášejte ven.\n\n– T. Kroupa, vedoucí VoxieWorks", 17, Vector2(20, 50), 720, Color("#202030"))
+	ml.add_theme_constant_override("outline_size", 0)
+
+var map_dots := []
+var sys_l: Label
+var audio_cd := 0.0
+const MX0 := -40.0
+const MZ0 := -40.0
+const MS := 6.6
+
+func _mp(v: Vector3) -> Vector2:
+	return Vector2(20 + (v.x - MX0) * MS, 50 + (v.z - MZ0) * MS)
+
+func _build_apps() -> void:
+	# Mapa – půdorys a pozice animatroniků
+	var mw = _win_panel(os_ui, "Mapa budovy – živé pozice", Vector2(200, 20), Vector2(700, 540))
+	mw.name = "map"
+	mw.visible = false
+	for r in [["Recepce", -40, 15, -10, 30], ["Kanceláře", -40, 0, -10, 15], ["Chodba", -40, -14, -20, 0], ["Ochranka", -20, -14, -10, 0], ["Serverovna", -40, -30, -20, -14], ["Montážní hala", -10, -30, 22, 30], ["Skladiště", 22, -40, 60, 30]]:
+		var c = ColorRect.new()
+		c.color = Color("#c8c4e0") if r[0] != "Ochranka" else Color("#a0e0b0")
+		var a = _mp(Vector3(r[1], 0, r[2]))
+		var b = _mp(Vector3(r[3], 0, r[4]))
+		c.position = a + Vector2(1, 1)
+		c.size = b - a - Vector2(2, 2)
+		mw.add_child(c)
+		var l = _lbl(mw, r[0], 13, a + Vector2(4, 3), 0, Color("#303050"))
+		l.add_theme_constant_override("outline_size", 0)
+	for a in anims:
+		var d = ColorRect.new()
+		d.size = Vector2(14, 14)
+		d.color = Color("#a05a20") if a.name == "Voxie" else Color("#808a30")
+		mw.add_child(d)
+		map_dots.append([d, a])
+	var me = ColorRect.new()
+	me.size = Vector2(10, 10)
+	me.color = Color("#2060ff")
+	me.position = _mp(SEAT) - Vector2(5, 5)
+	mw.add_child(me)
+	var lg = _lbl(mw, "■ Voxie   ■ Hollow Hare   ■ ty", 14, Vector2(20, 505), 0, Color("#303050"))
+	lg.add_theme_constant_override("outline_size", 0)
+	# Audio – lákadlo
+	var aw = _win_panel(os_ui, "Audio systém – reproduktory", Vector2(300, 100), Vector2(660, 420))
+	aw.name = "audio"
+	aw.visible = false
+	var al = _lbl(aw, "Přehraj zvuk dětského smíchu v místnosti. Animatronik poblíž se tam může vrátit.\nCena 5 % proudu, chlazení 20 s.", 15, Vector2(16, 44), 630, Color("#303040"))
+	al.add_theme_constant_override("outline_size", 0)
+	var rooms = [["Stavební místo", 0], ["Montážní hala", 1], ["Kanceláře", 1], ["Západní chodba", 2]]
+	for i in rooms.size():
+		_btn(aw, "♪ " + rooms[i][0], Vector2(16 + (i % 2) * 320, 130 + (i / 2) * 90), Vector2(300, 74), _lure.bind(rooms[i][1]), Color("#3a5a3a")).add_theme_font_size_override("font_size", 18)
+	var res = _lbl(aw, "", 16, Vector2(16, 330), 630, Color("#203020"))
+	res.add_theme_constant_override("outline_size", 0)
+	res.name = "res"
+	# Systém
+	var sw = _win_panel(os_ui, "Systém VoxieWorks", Vector2(360, 120), Vector2(560, 380))
+	sw.name = "sys"
+	sw.visible = false
+	sys_l = _lbl(sw, "", 17, Vector2(16, 50), 530, Color("#202030"))
+	sys_l.add_theme_constant_override("outline_size", 0)
+	# Poznámky
+	var nw = _win_panel(os_ui, "Poznámky – Projekt Endo-Voxel", Vector2(280, 60), Vector2(720, 500))
+	nw.name = "notes"
+	nw.visible = false
+	var nl = _lbl(nw, "• Endoskeletony ze staré herny mají v řídicích čipech cizí kód (V.W. CORE ho nehlásí jako virus).\n• Den 1: příjem. Den 2: rozebrat. Den 3: vyjmout to, co je uvnitř Hollow Hare. ZABALIT. NEPTAT SE.\n• Den 4: ze Skladiště donést řídicí čipy (u staré Cocoy).\n• Den 6: dokončit Endo-Voxel Voxie a Endo-Voxel Hollow Bunny.\n• Den 7: vyúčtování u pana Kroupy.\n\n– někdo připsal tužkou: „Když slyšíš kroky u dveří, NEOTEVÍREJ.“", 16, Vector2(16, 50), 690, Color("#202030"))
+	nl.add_theme_constant_override("outline_size", 0)
+
+func _lure(step: int) -> void:
+	var res: Label = os_ui.get_node("audio/res")
+	if state != "night":
+		res.text = "Reproduktory jsou přes den vypnuté."
+		return
+	if audio_cd > 0:
+		res.text = "Chlazení… %d s" % int(audio_cd)
+		return
+	audio_cd = 20.0
+	power -= 5
+	snd("whisper", 0.5)
+	var moved = []
+	for a in anims:
+		if a.i > step and a.i < a.path.size() - 1 + int(randf() < 0.5) and randf() < 0.7:
+			a.i = step
+			_place(a)
+			moved.append(a.name)
+	res.text = ("Zvuk přilákal: " + ", ".join(moved)) if moved.size() else "Nic se nepohnulo…"
+
+func _os_tick(dt: float) -> void:
+	audio_cd = maxf(0.0, audio_cd - dt)
+	if not os_ui.visible:
+		return
+	for md in map_dots:
+		md[0].position = _mp(md[1].node.position) - Vector2(7, 7)
+		md[0].visible = md[1].node.visible
+	var hour = int(t_night / HOUR_LEN)
+	sys_l.text = "Čas: %s\nProud: %d %%\nLevé dveře: %s\nPravé dveře: %s\nTeplota serverovny: %d °C\nV.W. CORE: %s\nAktivní animatronici: %d\n\nVoxieOS 5.0 build 1997" % ["%d AM" % (12 if hour == 0 else hour) if state == "night" else "den", int(power), "ZAVŘENO" if door_closed.L else "otevřeno", "ZAVŘENO" if door_closed.R else "otevřeno", 31 + int(t_night / 20.0), "ANOMÁLIE" if state == "night" else "ok", anims.filter(func(a): return a.node.visible).size()]
+
+func _os_open(n: String) -> void:
+	snd("click", 0.5)
+	var w = os_ui.get_node_or_null(n)
+	if w:
+		w.visible = true
+		os_ui.move_child(w, os_ui.get_child_count() - 1)
+
+func _set_cam(i: int) -> void:
+	os_cur_cam = i
+	snd("cam", 0.5)
+	os_cam.look_at_from_position(cams[i][1], cams[i][2])
+	os_cam_win.get_node("camname").text = cams[i][0]
+
+# ---------------------------------------------------------------- MENU / DEN
+func _show_menu() -> void:
+	state = "menu"
+	menu_ui.visible = true
+	dead_ui.visible = false
+	night_ui.visible = false
+	os_ui.visible = false
+	hud.visible = false
+	big.text = ""
+	player.position = Vector3(-25, 0, 40)
+	yaw = PI * 0.0
+	pitch = -0.1
+
+func _start_day() -> void:
+	state = "day"
+	cam.position = Vector3(0, 1.6, 0)
+	menu_ui.visible = false
+	hud.visible = true
+	for a in anims:
+		a.node.visible = false
+	player.position = Vector3(-25, 0.05, 33)
+	yaw = 0.0
+	pitch = 0.0
+	tasks = [
+		["Projdi recepcí do kanceláře T. Kroupy a přečti si poštu ve VoxieOS.", Vector3(-17, 0, 9.0), "mail"],
+		["Převezmi zásilku na nakládací rampě ve Skladišti.", Vector3(50, 0, 27.5), "ship"],
+		["Zkontroluj Voxieho a Hollow Hare na stavebním místě v montážní hale.", Vector3(6, 0, 9.0), "check"],
+		["Jdi do bezpečnostní kanceláře – začíná noční směna.", Vector3(-15, 0, -9.0), "night"],
+	]
+	task_i = 0
+	_say("1. DEN – První den ve VoxieWorks", 4.0)
+	_update_obj()
+
+func _update_obj() -> void:
+	obj_l.text = "ÚKOL: " + tasks[task_i][0] if task_i < tasks.size() else ""
+
+func _say(t: String, d := 3.5) -> void:
+	msg_l.text = t
+	msg_t = d
+
+func _use() -> void:
+	if state != "day" or task_i >= tasks.size():
+		return
+	var tk = tasks[task_i]
+	if player.position.distance_to(tk[1]) > 2.6:
+		return
+	snd("task", 0.6)
+	match tk[2]:
+		"mail":
+			os_ui.visible = true
+			_os_open("mail")
+			os_cam_win.visible = false
+		"ship":
+			_say("Řidič: „Dvě bedny ze staré herny Voxie's. Prý se v noci… hýbou. Hodně štěstí.“", 5)
+			for a in anims:
+				a.i = 0
+				a.node.visible = true
+				_place(a)
+		"check":
+			_say("Voxie a Hollow Hare stojí na stojanech. Hollow Hare je cítit spáleninou…", 5)
+		"night":
+			_start_night()
+			return
+	task_i += 1
+	_update_obj()
+
+# ---------------------------------------------------------------- NOC
+func _start_night() -> void:
+	state = "night"
+	cam.position = Vector3(0, 1.6, 0)
+	menu_ui.visible = false
+	dead_ui.visible = false
+	hud.visible = true
+	obj_l.text = ""
+	night_ui.visible = true
+	os_ui.visible = false
+	os_open = false
+	t_night = 0.0
+	power = 100.0
+	sleep_cd = 0.0
+	scare_t = -1.0
+	for k in ["L", "R"]:
+		door_closed[k] = false
+		light_on[k] = false
+	look_side = 0
+	look_yaw = 0.0
+	player.position = SEAT - Vector3(0, 1.6, 0)
+	pitch = -0.08
+	for a in anims:
+		a.i = 0
+		a.t = randf() * 2
+		a.wait = 0.0
+		a.sleep = 0.0
+		a.node.visible = true
+		a.node.scale = Vector3.ONE
+		_place(a)
+	_set_cam(0)
+	_say("1. NOC – 12:00. Hlídej, ať se nic nedostane do kanceláře.", 4.0)
+	snd("ring", 0.4)
+
+func _turn(d: int) -> void:
+	look_side = clampi(look_side + d, -1, 1)
+	snd("click", 0.3)
+
+func _side() -> String:
+	return "L" if look_side < 0 else ("R" if look_side > 0 else "")
+
+func _toggle_door() -> void:
+	var k = _side()
+	if k == "" or power <= 0:
+		return
+	door_closed[k] = not door_closed[k]
+	snd("clunk", 0.7)
+
+func _toggle_light() -> void:
+	var k = _side()
+	if k == "" or power <= 0:
+		return
+	light_on[k] = not light_on[k]
+	snd("click", 0.5)
+
+func _toggle_os() -> void:
+	if state == "day":
+		os_ui.visible = false
+		return
+	if state != "night" or power <= 0:
+		return
+	os_open = not os_open
+	os_ui.visible = os_open
+	if os_open:
+		os_cam_win.visible = true
+		_set_cam(os_cur_cam)
+	snd("cam", 0.6)
+
+func _sleep(a: Dictionary) -> void:
+	if state == "day":
+		_say("Animatronici jsou zatím vypnutí.", 2)
+		return
+	if sleep_cd > 0:
+		a.info.text = "Chlazení… ještě %d s" % int(sleep_cd)
+		return
+	a.sleep = 15.0
+	power -= 8
+	sleep_cd = 40.0
+	snd("powerdown", 0.5)
+
+func _reboot(a: Dictionary) -> void:
+	if state == "day":
+		return
+	if sleep_cd > 0:
+		a.info.text = "Chlazení… ještě %d s" % int(sleep_cd)
+		return
+	a.i = 0
+	a.wait = 0
+	_place(a)
+	power -= 15
+	sleep_cd = 40.0
+	snd("servo", 0.6)
+
+func _night_tick(dt: float) -> void:
+	t_night += dt
+	var hour = int(t_night / HOUR_LEN)
+	time_l.text = "%d AM" % (12 if hour == 0 else hour)
+	if hour >= 6:
+		_win()
+		return
+	# proud
+	var drain = 0.11
+	for k in ["L", "R"]:
+		if door_closed[k]:
+			drain += 0.26
+		if light_on[k]:
+			drain += 0.18
+	if os_open:
+		drain += 0.12
+	power = maxf(0.0, power - drain * dt)
+	power_l.text = "PROUD: %d %%   %s" % [int(power), "■".repeat(int(drain / 0.12))]
+	power_l.add_theme_color_override("font_color", Color("#80ff90") if power > 25 else Color("#ff6060"))
+	if power <= 0:
+		for k in ["L", "R"]:
+			door_closed[k] = false
+			light_on[k] = false
+		if os_open:
+			_toggle_os()
+	sleep_cd = maxf(0, sleep_cd - dt)
+	# AI
+	for a in anims:
+		a.sleep = maxf(0.0, a.sleep - dt)
+		if a.has("info"):
+			var st = "u dveří!" if a.i == a.path.size() - 1 else ("pozice %d/%d" % [a.i + 1, a.path.size()])
+			a.info.text = "Stav: %s   AI: %d   %s" % [st, a.lvl + hour, "(spí %d s)" % int(a.sleep) if a.sleep > 0 else ""]
+		if a.sleep > 0:
+			continue
+		var last = a.path.size() - 1
+		if a.i == last:
+			a.wait -= dt
+			if a.wait <= 0:
+				if door_closed[a.side]:
+					snd("servo", 0.4)
+					a.i = 1 if randf() < 0.6 else 0
+					_place(a)
+				else:
+					_scare(a)
+					return
+			continue
+		a.t -= dt
+		if a.t <= 0:
+			a.t = 4.5
+			if randi() % 20 < a.lvl + hour:
+				a.i += 1
+				_place(a)
+				snd("step", 0.15 if a.i < last else 0.45)
+				if a.i == last:
+					a.wait = randf_range(5.0, 8.0)
+	# dveře a světla
+	for k in ["L", "R"]:
+		var d: MeshInstance3D = door_mesh[k]
+		d.position.y = move_toward(d.position.y, 1.3 if door_closed[k] else 3.9, dt * 8)
+		light_node[k].light_energy = 3.0 if light_on[k] else 0.0
+
+func _scare(a: Dictionary) -> void:
+	state = "scare"
+	scare_t = 0.0
+	scare_who = a
+	os_ui.visible = false
+	os_open = false
+	night_ui.visible = false
+	snd(a.scare, 1.0)
+	Input.vibrate_handheld(700)
+
+func _win() -> void:
+	state = "win"
+	night_ui.visible = false
+	os_ui.visible = false
+	snd("chime", 0.8)
+	big.text = "6:00 AM\nSměna skončila.\n\n2. noc – rozebírání – připravujeme"
+	await get_tree().create_timer(7.0).timeout
+	if state == "win":
+		_show_menu()
+
+# ---------------------------------------------------------------- SMYČKA
+func _process(dt: float) -> void:
+	msg_t -= dt
+	if msg_t <= 0:
+		msg_l.text = ""
+	_os_tick(dt)
+	match state:
+		"menu":
+			yaw += dt * 0.05
+			cam.global_position = Vector3(-25, 6, 50)
+			cam.look_at(Vector3(-5, 3, 0))
+			return
+		"day":
+			_day_move(dt)
+		"night":
+			_night_tick(dt)
+			look_yaw = lerp_angle(look_yaw, -look_side * PI / 2, minf(1.0, dt * 6))
+			yaw = look_yaw
+		"scare":
+			scare_t += dt
+			var n: Node3D = scare_who.node
+			var f = -cam.global_transform.basis.z
+			n.global_position = cam.global_position + f * 1.15 - Vector3(0, 1.75, 0) + Vector3(randf() - 0.5, randf() - 0.5, 0) * 0.08
+			n.look_at(cam.global_position * Vector3(1, 0, 1) + Vector3(0, n.global_position.y, 0), Vector3.UP, true)
+			if scare_t > 1.6:
+				state = "dead"
+				dead_ui.visible = true
+				n.visible = false
+	cam.rotation = Vector3(pitch, 0, 0)
+	player.rotation.y = yaw
+	if state == "day":
+		var near = task_i < tasks.size() and player.position.distance_to(tasks[task_i][1]) < 2.6
+		use_btn.visible = near
+
+func _day_move(dt: float) -> void:
+	if os_ui.visible:
+		return
+	var mv = joy_vec
+	if Input.is_key_pressed(KEY_W): mv.y -= 1
+	if Input.is_key_pressed(KEY_S): mv.y += 1
+	if Input.is_key_pressed(KEY_A): mv.x -= 1
+	if Input.is_key_pressed(KEY_D): mv.x += 1
+	if Input.is_key_pressed(KEY_LEFT): yaw += dt * 2
+	if Input.is_key_pressed(KEY_RIGHT): yaw -= dt * 2
+	mv = mv.limit_length(1.0)
+	var b = Basis(Vector3.UP, yaw)
+	var v = b * Vector3(mv.x, 0, mv.y) * (5.0 if Input.is_key_pressed(KEY_SHIFT) else 3.4)
+	player.velocity = Vector3(v.x, player.velocity.y - 9.8 * dt, v.z)
+	if player.is_on_floor():
+		player.velocity.y = 0
+	player.move_and_slide()
+	if mv.length() > 0.2 and fmod(Time.get_ticks_msec() / 1000.0, 0.5) < dt:
+		snd("step", 0.12)
+
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo:
+		match ev.keycode:
+			KEY_E:
+				_use()
+			KEY_Q:
+				_turn(-1)
+			KEY_R:
+				_turn(1)
+			KEY_F:
+				_toggle_door()
+			KEY_L:
+				_toggle_light()
+			KEY_TAB:
+				_toggle_os()
+	if state != "day" or os_ui.visible:
+		return
+	if ev is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		yaw -= ev.relative.x * 0.004
+		pitch = clampf(pitch - ev.relative.y * 0.004, -1.2, 1.2)
+	if ev is InputEventScreenTouch:
+		if ev.pressed:
+			if ev.position.x < get_viewport().get_visible_rect().size.x * 0.4 and joy_id < 0:
+				joy_id = ev.index
+				joy_start = ev.position
+			elif look_id < 0:
+				look_id = ev.index
+		else:
+			if ev.index == joy_id:
+				joy_id = -1
+				joy_vec = Vector2.ZERO
+			if ev.index == look_id:
+				look_id = -1
+	if ev is InputEventScreenDrag:
+		if ev.index == joy_id:
+			joy_vec = ((ev.position - joy_start) / 90.0).limit_length(1.0)
+		elif ev.index == look_id:
+			yaw -= ev.relative.x * 0.005
+			pitch = clampf(pitch - ev.relative.y * 0.005, -1.2, 1.2)
