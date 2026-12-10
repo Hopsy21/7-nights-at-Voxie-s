@@ -230,7 +230,7 @@ func _marker_tick(dt: float) -> void:
 # ---- postava hráče (pracovník VoxieWorks) – vidět při pohledu dolů
 var body: Node3D
 var body_head: Node3D
-var third_person := true
+var third_person := false
 var view_btn: Button
 
 func _toggle_view() -> void:
@@ -414,7 +414,7 @@ func _touch_hud_tick() -> void:
 	joy_base.visible = show
 	dev_btn.visible = dev_on and state != "menu"
 	jump_btn.visible = show
-	view_btn.visible = show
+	view_btn.visible = false
 	torch_btn.visible = show
 	if torch and state != "day":
 		torch.visible = false
@@ -825,7 +825,7 @@ func _build_ui() -> void:
 	msg_plate = _plate(hud, Vector2(150, 548), Vector2(980, 64))
 	msg_l = _lbl(msg_plate, "", 21, Vector2(10, 8), 960, C_TXT)
 	msg_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	use_btn = _btn(hud, "POUŽÍT (E)", Vector2(1060, 420), Vector2(190, 80), _use)
+	use_btn = _btn(hud, "POUŽÍT (E)", Vector2(1060, 500), Vector2(190, 80), _use)
 	use_btn.visible = false
 	jump_btn = _btn(hud, "SKOK", Vector2(1110, 620), Vector2(150, 90), func(): jump_req = true, Color("#40a040"))
 	view_btn = _btn(hud, "KAMERA", Vector2(1110, 520), Vector2(150, 80), _toggle_view, Color("#2050a0"))
