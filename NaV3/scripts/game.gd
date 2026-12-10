@@ -87,6 +87,12 @@ const MAILS := {
 
 # ==================================================================
 func _ready() -> void:
+	if "--kroupa" in OS.get_cmdline_user_args():
+		var kc = Node3D.new()
+		kc.set_script(preload("res://scripts/kroupa_cut.gd"))
+		get_tree().root.call_deferred("add_child", kc)
+		queue_free()
+		return
 	# načítací obrazovka Voxie's (přidá se až po celé stavbě scény, ať je navrchu)
 	if OS.get_cmdline_user_args().is_empty():
 		call_deferred("add_child", preload("res://scripts/loading.gd").new())
