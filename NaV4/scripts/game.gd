@@ -21,6 +21,12 @@ var Q := []
 
 var env: Environment
 var cam: Camera3D
+var ema_body: Node3D
+var ema_vm: Node3D
+var ema_lens: StandardMaterial3D
+var pitch := 0.0
+var look_down := false
+var ema_talk := {}
 var torch: SpotLight3D
 var post: ColorRect
 var hud
@@ -271,8 +277,9 @@ func _build() -> void:
 	torch.spot_range = 10
 	torch.spot_angle = 26
 	torch.shadow_enabled = true
-	torch.position = Vector3(0.15, -0.15, 0)
 	cam.add_child(torch)
+	_build_ema()
+	torch.position = Vector3(0.2, -0.15, -0.6)
 	rain_player = AudioStreamPlayer.new()
 	var rs: AudioStreamWAV = load("res://sfx/rain.wav").duplicate()
 	rs.loop_mode = AudioStreamWAV.LOOP_FORWARD
@@ -282,6 +289,137 @@ func _build() -> void:
 	add_child(rain_player)
 
 # ------------------------------------------------------------------ titulky
+# ------------------------------------------------------------------ Ema (hráčka): tělo při pohledu dolů, ruka s baterkou
+func _ebox(par: Node3D, sz: Vector3, c: Color, pos: Vector3, emit := false) -> MeshInstance3D:
+	var m = MeshInstance3D.new()
+	var b = BoxMesh.new()
+	b.size = sz
+	m.mesh = b
+	var mt = StandardMaterial3D.new()
+	mt.albedo_color = c
+	mt.roughness = 0.8
+	m.material_override = mt
+	m.position = pos
+	par.add_child(m)
+	return m
+
+func _build_ema() -> void:
+	var shirt = Color("#f080b8")
+	var pants = Color("#c03a88")
+	var skin = Color("#f0c8a0")
+	ema_body = Node3D.new()
+	add_child(ema_body)
+	# sedí na posteli, nohy natažené dopředu pod dekou (pohled -Z)
+	_ebox(ema_body, Vector3(0.28, 0.34, 0.16), shirt, Vector3(0, -0.42, 0.2))
+	for s in [-1, 1]:
+		_ebox(ema_body, Vector3(0.11, 0.1, 0.6), pants, Vector3(0.075 * s, -0.66, -0.2))
+		_ebox(ema_body, Vector3(0.1, 0.12, 0.07), Color("#f4f0f4"), Vector3(0.075 * s, -0.64, -0.53))
+	# pravá ruka s baterkou – drží se u kamery (rovná ruka podél pohledu)
+	ema_vm = Node3D.new()
+	cam.add_child(ema_vm)
+	var vm_s = Node3D.new()
+	vm_s.position = Vector3(0.2, -0.2, 0)
+	vm_s.scale = Vector3.ONE * 0.8
+	ema_vm.add_child(vm_s)
+	_ebox(vm_s, Vector3(0.075, 0.075, 0.36), shirt, Vector3(0, -0.01, -0.16))
+	_ebox(vm_s, Vector3(0.08, 0.08, 0.05), Color("#e060a0"), Vector3(0, -0.01, -0.33))
+	_ebox(vm_s, Vector3(0.07, 0.075, 0.09), skin, Vector3(0, 0, -0.39))
+	_ebox(vm_s, Vector3(0.025, 0.03, 0.06), skin, Vector3(-0.04, 0.012, -0.4))
+	# baterka: tělo, rýhovaný úchop, vypínač, hlava s reflektorem, sklo, koncovka, poutko
+	var fl = Node3D.new()
+	fl.position = Vector3(0, 0.03, -0.4)
+	vm_s.add_child(fl)
+	var cyl = func(r1: float, r2: float, h: float, z: float, c: Color, met := 0.6, rough := 0.35) -> MeshInstance3D:
+		var m = MeshInstance3D.new()
+		var cm = CylinderMesh.new()
+		cm.top_radius = r1
+		cm.bottom_radius = r2
+		cm.height = h
+		cm.radial_segments = 20
+		m.mesh = cm
+		var mt = StandardMaterial3D.new()
+		mt.albedo_color = c
+		mt.metallic = met
+		mt.roughness = rough
+		m.material_override = mt
+		m.rotation.x = -PI / 2
+		m.position = Vector3(0, 0, z)
+		fl.add_child(m)
+		return m
+	var blue = Color("#2f6fc0")
+	cyl.call(0.026, 0.026, 0.2, 0.02, blue, 0.4, 0.3)
+	for i in 6:
+		cyl.call(0.0285, 0.0285, 0.008, 0.07 - i * 0.022, Color("#1a3a70"), 0.2, 0.7)
+	cyl.call(0.024, 0.026, 0.03, 0.135, Color("#202024"), 0.3, 0.6)
+	cyl.call(0.012, 0.012, 0.006, 0.152, Color("#c0c0c8"), 0.9, 0.2)
+	var tor = MeshInstance3D.new()
+	var tm = TorusMesh.new()
+	tm.inner_radius = 0.008
+	tm.outer_radius = 0.013
+	tor.mesh = tm
+	tor.rotation.z = PI / 2
+	tor.position = Vector3(0, 0, 0.165)
+	fl.add_child(tor)
+	cyl.call(0.03, 0.026, 0.03, -0.095, Color("#c8ccd4"), 0.9, 0.2)
+	cyl.call(0.042, 0.03, 0.06, -0.14, blue, 0.4, 0.3)
+	cyl.call(0.045, 0.045, 0.012, -0.175, Color("#d8dce4"), 0.95, 0.15)
+	var refl = cyl.call(0.04, 0.02, 0.02, -0.168, Color("#f0f0f0"), 1.0, 0.05)
+	refl.rotation.x = PI / 2
+	var btn = MeshInstance3D.new()
+	var bb = BoxMesh.new()
+	bb.size = Vector3(0.018, 0.012, 0.03)
+	btn.mesh = bb
+	var bmt = StandardMaterial3D.new()
+	bmt.albedo_color = Color("#e03030")
+	btn.material_override = bmt
+	btn.position = Vector3(0, 0.03, -0.06)
+	fl.add_child(btn)
+	var lens = cyl.call(0.038, 0.038, 0.004, -0.183, Color("#fff4d8"))
+	ema_lens = lens.material_override
+	ema_lens.emission_enabled = true
+	ema_lens.emission = Color("#fff4d8")
+
+func set_look_down(v: bool) -> void:
+	if v and not look_down and G and not ema_talk.has("down"):
+		ema_talk["down"] = true
+		say("E", "Moje ruce se třesou.")
+	look_down = v
+
+func _ema_tick(dt: float) -> void:
+	var on = S == "play" or S == "intro" or S == "scare"
+	ema_body.visible = on
+	ema_vm.visible = on
+	pitch = lerpf(pitch, -0.9 if look_down and S == "play" else 0.0, minf(1.0, dt * 7))
+	if not on:
+		return
+	ema_body.position = EYE
+	ema_body.rotation = Vector3(0, G.yaw if G else 0.0, 0)
+	var lit_on = G != null and G.light and not G.batLock
+	ema_lens.emission_energy_multiplier = 3.0 if lit_on else 0.0
+	var f: float = G.fear if G else 0.0
+	ema_vm.position = Vector3(sin(t_now * 1.3) * 0.004, sin(t_now * 2.1) * 0.004 + (sin(t_now * 40) * 0.003 * f), 0)
+	ema_vm.rotation = Vector3(-pitch * 0.35, 0, 0)
+
+const EMA_HOUR := {1: "Jedna hodina... ještě dlouho.", 2: "Dvě. Kéž by táta přišel.", 3: "Tři hodiny. Tohle je nejhorší čas.", 4: "Už jsou čtyři. Vydrž, Emo.", 5: "Pět. Za chvíli bude světlo."}
+const EMA_IDLE := ["Cocoo, jsi tu se mnou?", "Je to jen sen. Je to jen sen.", "Slyším kroky...", "Proč mě pořád hledá?", "Hollow Bunny... už si nechci hrát.", "Tati, kde jsi?", "Nesmím usnout.", "Ta bouřka nikdy nekončí."]
+const EMA_REPEL := ["Běž pryč!", "Utekl... zatím.", "Bojí se světla. Funguje to.", "Nechte mě být!"]
+
+func _ema_chatter(dt: float) -> void:
+	var h = hour()
+	if h != ema_talk.get("h", 0) and EMA_HOUR.has(h):
+		ema_talk["h"] = h
+		say("E", EMA_HOUR[h])
+	if G.bat < 20 and not ema_talk.get("bat", false):
+		ema_talk["bat"] = true
+		say("E", pick(["Baterka slábne... prosím, ne teď.", "Musím šetřit světlem."]))
+	elif G.bat > 60:
+		ema_talk["bat"] = false
+	ema_talk["idle"] = ema_talk.get("idle", randf_range(20, 35)) - dt
+	if ema_talk.idle <= 0:
+		ema_talk.idle = randf_range(25, 45)
+		if line == null and Q.is_empty() and G.fear < 0.3:
+			say("E", pick(EMA_IDLE))
+
 func say(who: String, t: String) -> void:
 	Q.append([who, t])
 func tick_lines(dt: float) -> void:
@@ -299,6 +437,8 @@ func talking(who: String) -> bool:
 
 # ------------------------------------------------------------------ noc
 func new_night(n: int) -> void:
+	ema_talk = {}
+	look_down = false
 	var lv = (n - 1) * 0.7
 	G = {
 		"night": n, "t": 0.0, "view": "closet", "yaw": 0.0, "light": false, "bat": 100.0, "batLock": false,
@@ -466,6 +606,7 @@ func play_tick(dt: float) -> void:
 	if G.t >= HOUR * 6:
 		return win_night()
 	tick_lines(dt)
+	_ema_chatter(dt)
 	# otáčení (plynulé)
 	var target = VIEWS[G.view]
 	G.yaw = lerp_angle(G.yaw, target, minf(1.0, dt * 9))
@@ -515,7 +656,7 @@ func storm_tick(dt: float) -> void:
 
 ## je pohled a baterka namířená na danou stranu?
 func lit(side: String) -> bool:
-	return G.light and not G.batLock and G.view == side and absf(wrapf(G.yaw - VIEWS[side], -PI, PI)) < 0.25
+	return G.light and not G.batLock and not look_down and G.view == side and absf(wrapf(G.yaw - VIEWS[side], -PI, PI)) < 0.25
 
 func _set_open(side: String, k: float) -> void:
 	var ys = door_open_y[side]
@@ -692,6 +833,7 @@ func to_menu() -> void:
 	audio.start_menu_song()
 
 func turn(dir: int) -> void:
+	look_down = false
 	var i = ORDER.find(G.view)
 	G.view = ORDER[(i + dir + 4) % 4]
 	audio.sfx("step", 0.08)
@@ -730,6 +872,7 @@ func _process(delta: float) -> void:
 	hud.queue_redraw()
 
 func render(dt: float) -> void:
+	_ema_tick(dt)
 	var pm: ShaderMaterial = post.material
 	pm.set_shader_parameter("uT", t_now)
 	var vig = 0.8
@@ -763,7 +906,7 @@ func render(dt: float) -> void:
 		"play", "intro":
 			cam.position = EYE
 			var f: float = G.fear if G else 0.0
-			cam.rotation = Vector3(-0.04 + sin(t_now * 1.1) * 0.01 * f, (G.yaw if G else 0.0) + sin(t_now * 13) * 0.004 * f, 0)
+			cam.rotation = Vector3(-0.04 + pitch + sin(t_now * 1.1) * 0.01 * f, (G.yaw if G else 0.0) + sin(t_now * 13) * 0.004 * f, 0)
 			vig = 0.8 + f * 0.5
 			glitch = f * 0.15 if randf() < 0.1 else 0.0
 		"scare":

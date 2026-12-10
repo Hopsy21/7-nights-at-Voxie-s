@@ -471,13 +471,17 @@ func _down(id: int, p: Vector2) -> void:
 		game.scene_t = maxf(game.scene_t, 6.0)
 		return
 	if game.S == "play":
-		drag = {"id": id, "x": p.x}
+		drag = {"id": id, "x": p.x, "y": p.y}
 func _move(id: int, p: Vector2) -> void:
 	if drag and drag.id == id and game.S == "play":
 		var dx = p.x - drag.x
 		if absf(dx) > 110:
 			game.turn(-1 if dx > 0 else 1)
 			drag.x = p.x
+		var dy = p.y - drag.y
+		if absf(dy) > 110:
+			game.set_look_down(dy < 0)
+			drag.y = p.y
 func _up(id: int) -> void:
 	if drag and drag.id == id:
 		drag = null
@@ -493,6 +497,8 @@ func _key(e: InputEventKey) -> void:
 		KEY_LEFT: k = "a"
 		KEY_RIGHT: k = "d"
 		KEY_SPACE: k = "f"
+		KEY_DOWN: k = "s"
+		KEY_UP: k = "w"
 	if game.S == "mini" or game.S == "build":
 		if e.pressed and not e.echo and (k == "e" or k == "f"):
 			if game.S == "mini":
@@ -508,7 +514,11 @@ func _key(e: InputEventKey) -> void:
 		return
 	if not e.pressed or e.echo:
 		return
-	if k == "a":
+	if k == "s":
+		game.set_look_down(true)
+	elif k == "w":
+		game.set_look_down(false)
+	elif k == "a":
 		game.turn(-1)
 	elif k == "d":
 		game.turn(1)
