@@ -26,7 +26,7 @@ func box(p: Node3D, sz: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZER
 	return mi
 
 ## kopie Cocoy, ve které je vidět jen jedna část; umístí střed té části na `at`
-func part(p: Node3D, mesh_name: String, at: Vector3, rot: Vector3, hurt := false) -> Node3D:
+func part(p: Node3D, mesh_name: String, at: Vector3, rot: Vector3, hurt := false, anchor := "") -> Node3D:
 	var holder = Node3D.new()
 	p.add_child(holder)
 	var c: Node3D = load("res://models/cocoa.glb").instantiate()
@@ -40,10 +40,22 @@ func part(p: Node3D, mesh_name: String, at: Vector3, rot: Vector3, hurt := false
 	c.scale = Vector3.ONE * 1.85 / all.size.y
 	var center := Vector3.ZERO
 	for mi in c.find_children("*", "MeshInstance3D", true, false):
+		if anchor != "" and mi.name == anchor:
+			center = mi.global_transform * mi.get_aabb().get_center()
 		if mi.name != mesh_name:
 			mi.visible = false
 			continue
-		center = mi.global_transform * mi.get_aabb().get_center()
+		if anchor == "":
+			center = mi.global_transform * mi.get_aabb().get_center()
+		for si in mi.mesh.get_surface_count():
+			var src0 = mi.get_active_material(si)
+			if src0 is StandardMaterial3D:
+				var worn: StandardMaterial3D = src0.duplicate()
+				worn.albedo_texture = load("res://models/cocoa_0_torn.png")
+				worn.roughness = 0.95
+				worn.metallic = 0.0
+				worn.emission_enabled = false
+				mi.set_surface_override_material(si, worn)
 		if hurt:
 			for si in mi.mesh.get_surface_count():
 				var src = mi.get_active_material(si)
@@ -118,14 +130,15 @@ func build_in(W: Node3D) -> Node3D:
 			box(W, Vector3(0.06, 0.85, 0.06), Vector3(1.25 * sx, 0.42, 0.5 * sz), st)
 	box(W, Vector3(2.6, 0.04, 1.0), Vector3(0, 0.25, 0), st)
 	# díly Cocoy na stole a pod ním
-	part(W, "Object_9", Vector3(0.0, 1.13, -0.05), Vector3(-PI / 2, 0, 0.3))                # tělo naležato
-	part(W, "Object_13", Vector3(0.55, 1.0, 0.25), Vector3(-PI / 2, 0, -0.4))           # nohy
-	part(W, "Object_7", Vector3(-0.1, 0.92, 0.38), Vector3(0, 0.12, 0))                 # ruce
-	var head = torn_head(W, Vector3(-0.8, 0.88, -0.2), Vector3(0, 0.5, 0.25))   # torn head z NaV2
+	# díly naležato podél stolu (hlava směrem k torn head), mírně od sebe
+	var R = Vector3(-PI / 2, PI / 2, 0)
+	part(W, "Object_9", Vector3(-0.05, 1.16, 0.0), R, false, "Object_9")                 # tělo
+	part(W, "Object_13", Vector3(0.17, 1.16, 0.0), R, false, "Object_9")                 # nohy – kousek od těla
+	part(W, "Object_7", Vector3(-0.05, 1.16, 0.0) + Vector3(0, 0, 0.0), R, false, "Object_9")   # ruce
+	var head = torn_head(W, Vector3(-0.95, 0.88, 0.0), Vector3(0, 1.2, 0.0))   # torn head z NaV2
 	# poškození zbytku těla: díry v látce, kabely, kovové kosti v kloubech
-	damage(W, Vector3(0.0, 1.13, -0.05), 0.35)
-	damage(W, Vector3(0.55, 1.05, 0.25), 0.25)
-	damage(W, Vector3(-0.1, 0.97, 0.38), 0.5)
+	damage(W, Vector3(-0.55, 1.3, 0.0), 0.08)   # krk
+	damage(W, Vector3(0.35, 1.25, 0.0), 0.1)    # boky
 	head.position.y += 0.0
 	# vytržené kabely z krku a z trupu
 	for i in 7:
