@@ -87,6 +87,12 @@ const MAILS := {
 
 # ==================================================================
 func _ready() -> void:
+	if "--voxieworks" in OS.get_cmdline_user_args():
+		var vw = Node3D.new()
+		vw.set_script(preload("res://scripts/voxieworks_cut.gd"))
+		get_tree().root.call_deferred("add_child", vw)
+		queue_free()
+		return
 	if "--kroupa" in OS.get_cmdline_user_args():
 		var kc = Node3D.new()
 		kc.set_script(preload("res://scripts/kroupa_cut.gd"))
