@@ -21,7 +21,7 @@ var end_bg: ColorRect
 const NIGHT_LVL := [0, 5, 6, 8, 9, 11, 13, 15]
 const NIGHT_NAME := ["", "Příjezd", "Rozebírání", "Kostra", "Skladiště a čipy", "Firmware", "Dostavění", "Vyúčtování"]
 ## modely animatroniků podle noci [Voxie, Hollow]
-const NIGHT_MODELS := [[], ["voxie_klasicky", "hollow_hare"], ["endo_voxie_posedly", "hollow_hare"],
+const NIGHT_MODELS := [[], ["voxie_burnt", "hollow_hare"], ["endo_voxie_posedly", "hollow_hare"],
 	["endo_voxie_posedly", "endo_hollow_bunny_posedly"], ["endo_voxie_posedly", "endo_hollow_bunny_posedly"],
 	["endo_voxie_posedly", "endo_hollow_bunny_posedly"], ["voxie_novy", "hollow_bunny_novy"], ["voxie_novy", "hollow_bunny_novy"]]
 var font: Font
@@ -140,6 +140,7 @@ func _ready() -> void:
 	_build_ui()
 	_build_touch_hud()
 	_build_menu_stage()
+	_build_dev()
 	_find_factory_motion()
 	_show_menu()
 	get_viewport().size_changed.connect(_fit_ui)
@@ -228,6 +229,13 @@ func _marker_tick(dt: float) -> void:
 
 # ---- postava hráče (pracovník VoxieWorks) – vidět při pohledu dolů
 var body: Node3D
+var body_head: Node3D
+var third_person := true
+var view_btn: Button
+
+func _toggle_view() -> void:
+	third_person = not third_person
+	snd("click", 0.5)
 var legs := []
 var arms_b := []
 var walk_ph := 0.0
@@ -243,6 +251,14 @@ func _body_tick(dt: float) -> void:
 		_box(body, Vector3(0.48, 0.08, 0.28), Vector3(0, 0.98, 0.06), "#e8b820", 0.4)
 		_box(body, Vector3(0.14, 0.12, 0.02), Vector3(0.12, 1.32, -0.08), "#d0d0d0")   # jmenovka
 		_box(body, Vector3(0.5, 0.08, 0.28), Vector3(0, 0.8, 0.06), "#1a1a1a")        # opasek
+		body_head = Node3D.new()
+		body.add_child(body_head)
+		_box(body_head, Vector3(0.36, 0.38, 0.34), Vector3(0, 1.62, 0.06), "#e0b090")   # hlava
+		_box(body_head, Vector3(0.4, 0.14, 0.38), Vector3(0, 1.84, 0.06), "#e8b820")    # helma
+		_box(body_head, Vector3(0.42, 0.04, 0.2), Vector3(0, 1.78, -0.16), "#e8b820")   # kšilt
+		_box(body_head, Vector3(0.06, 0.06, 0.02), Vector3(-0.08, 1.66, -0.115), "#101010")
+		_box(body_head, Vector3(0.06, 0.06, 0.02), Vector3(0.08, 1.66, -0.115), "#101010")
+		_box(body_head, Vector3(0.38, 0.1, 0.36), Vector3(0, 1.45, 0.06), "#3a2a20")    # krk/límec
 		for sx in [-1, 1]:
 			var lg = Node3D.new()
 			lg.position = Vector3(0.12 * sx, 0.8, 0.06)
@@ -257,6 +273,10 @@ func _body_tick(dt: float) -> void:
 			_box(ar, Vector3(0.12, 0.14, 0.14), Vector3(0, -0.55, 0), "#e0b090")    # ruka
 			arms_b.append(ar)
 	body.visible = state == "day"
+	body_head.visible = third_person
+	if state == "day":
+		var tp = Vector3(0.0, 2.3, 3.0) if third_person else Vector3(0, 1.6, 0)
+		cam.position = cam.position.lerp(tp, minf(1.0, dt * 10))
 	var sp = Vector2(player.position.x - last_pos.x, player.position.z - last_pos.z).length() / maxf(dt, 0.001)
 	last_pos = player.position
 	if sp > 0.3 and player.is_on_floor():
@@ -271,6 +291,85 @@ func _body_tick(dt: float) -> void:
 	if not player.is_on_floor():
 		legs[0].rotation.x = 0.5
 		legs[1].rotation.x = -0.3
+
+# ---------------------------------------------------------------- DEV MENU
+var dev_on := false
+var dev_freeze := false
+var dev_power := false
+var dev_noclip := false
+var dev_speed := 1.0
+var dev_ui: Control
+var dev_btn: Button
+var dev_info: Label
+
+func _build_dev() -> void:
+	var mb = _btn(menu_ui, "DEV", Vector2(1150, 640), Vector2(110, 50), _dev_toggle, Color("#ff4040"))
+	mb.add_theme_font_size_override("font_size", 16)
+	dev_btn = _btn(_full(ui), "DEV", Vector2(1180, 120), Vector2(90, 46), _dev_toggle, Color("#ff4040"))
+	dev_btn.add_theme_font_size_override("font_size", 15)
+	dev_btn.visible = false
+	dev_ui = _win_panel(_full(ui), "DEV MENU", Vector2(330, 60), Vector2(620, 600))
+	dev_ui.get_parent().visible = false
+	var items = [
+		["Odemknout všechny dny", func(): unlocked = 7; _save(); _show_menu(); _dev_note("Odemčeno 1–7")],
+		["Přeskočit úkol", func(): _dev_skip()],
+		["Teleport k úkolu", func(): _dev_tp()],
+		["Noclip (létání) ON/OFF", _dev_noclip],
+		["Rychlost x1 / x3", func(): dev_speed = 3.0 if dev_speed == 1.0 else 1.0; _dev_note("Rychlost x%d" % int(dev_speed))],
+		["Zmrazit animatroniky", func(): dev_freeze = not dev_freeze; _dev_note("Zmrazení: %s" % dev_freeze)],
+		["Nekonečné napájení", func(): dev_power = not dev_power; _dev_note("Napájení: %s" % dev_power)],
+		["Přeskočit na 5:00 AM", _dev_5am],
+		["Vyhrát noc", _dev_win],
+		["Zavřít", func(): _dev_close()],
+	]
+	for i in items.size():
+		var b = _btn(dev_ui, items[i][0], Vector2(20 + (i % 2) * 295, 52 + (i / 2) * 92), Vector2(285, 78), items[i][1], Color("#ff4040") if i == items.size() - 1 else Color("#d0d4c8"))
+		b.add_theme_font_size_override("font_size", 16)
+	dev_info = _lbl(dev_ui, "", 15, Vector2(20, 520), 580, C_LED)
+
+func _dev_noclip() -> void:
+	dev_noclip = not dev_noclip
+	player.get_child(0).disabled = dev_noclip
+	if not dev_noclip:
+		player.position.y = maxf(player.position.y, 0.05)
+	_dev_note("Noclip: %s" % ("ZAP" if dev_noclip else "VYP"))
+
+func _dev_5am() -> void:
+	if state == "night":
+		t_night = HOUR_LEN * 5.0 + 1.0
+		_dev_note("Čas 5:00 AM")
+	else:
+		_dev_note("Funguje jen v noci")
+
+func _dev_win() -> void:
+	if state == "night":
+		_dev_close()
+		_win()
+	else:
+		_dev_note("Funguje jen v noci")
+
+func _dev_note(t: String) -> void:
+	dev_info.text = "> " + t
+
+func _dev_toggle() -> void:
+	dev_on = true
+	var p = dev_ui.get_parent()
+	p.visible = not p.visible
+	_dev_note("FPS %d   stav: %s   den/noc %d" % [Engine.get_frames_per_second(), state, night])
+
+func _dev_close() -> void:
+	dev_ui.get_parent().visible = false
+
+func _dev_skip() -> void:
+	if state == "day" and task_i < tasks.size():
+		player.position = tasks[task_i][1] + Vector3(0, 0.05, 0.5)
+		_use()
+		_dev_note("Úkol přeskočen")
+
+func _dev_tp() -> void:
+	if state == "day" and task_i < tasks.size():
+		player.position = tasks[task_i][1] + Vector3(0, 0.05, 1.2)
+		_dev_note("Teleport hotový")
 
 var joy_base: Panel
 var joy_knob: Panel
@@ -313,7 +412,9 @@ func _touch_hud_tick() -> void:
 	var vs = get_viewport().get_visible_rect().size
 	var show = state == "day" and hud.visible and not os_ui.visible
 	joy_base.visible = show
+	dev_btn.visible = dev_on and state != "menu"
 	jump_btn.visible = show
+	view_btn.visible = show
 	torch_btn.visible = show
 	if torch and state != "day":
 		torch.visible = false
@@ -545,7 +646,7 @@ func _load_model(path: String) -> Node3D:
 
 ## animatronik: cesta přes body ke dveřím
 func _spawn_anims() -> void:
-	var v = _load_model("res://models/voxie_klasicky.glb")
+	var v = _load_model("res://models/voxie_burnt.glb")
 	var h = _load_model("res://models/hollow_hare.glb")
 	var A = [
 		{"name": "Voxie", "node": v, "side": "R", "lvl": 6, "i": 0, "t": 0.0, "wait": 0.0, "scare": "scare_v",
@@ -724,9 +825,10 @@ func _build_ui() -> void:
 	msg_plate = _plate(hud, Vector2(150, 548), Vector2(980, 64))
 	msg_l = _lbl(msg_plate, "", 21, Vector2(10, 8), 960, C_TXT)
 	msg_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	use_btn = _btn(hud, "POUŽÍT (E)", Vector2(1060, 470), Vector2(190, 80), _use)
+	use_btn = _btn(hud, "POUŽÍT (E)", Vector2(1060, 420), Vector2(190, 80), _use)
 	use_btn.visible = false
 	jump_btn = _btn(hud, "SKOK", Vector2(1110, 620), Vector2(150, 90), func(): jump_req = true, Color("#40a040"))
+	view_btn = _btn(hud, "KAMERA", Vector2(1110, 520), Vector2(150, 80), _toggle_view, Color("#2050a0"))
 	torch_btn = _btn(hud, "BATERKA", Vector2(945, 620), Vector2(150, 90), _toggle_torch, Color("#e8b820"))
 	# noc
 	night_ui = _full(ui)
@@ -1055,7 +1157,7 @@ func _setup_world(n: int) -> void:
 	for k in props.keys():
 		_prop(k, "", Vector3.ZERO)
 	var mv = NIGHT_MODELS[maxi(1, n - 1)] if n > 1 else NIGHT_MODELS[1]
-	_set_model(anims[0], ["voxie_klasicky", "endo_voxie", "endo_voxie_posedly", "endo_voxie_posedly", "endo_voxie_posedly", "endo_voxie_posedly", "voxie_novy"][n - 1])
+	_set_model(anims[0], ["voxie_burnt", "endo_voxie", "endo_voxie_posedly", "endo_voxie_posedly", "endo_voxie_posedly", "endo_voxie_posedly", "voxie_novy"][n - 1])
 	_set_model(anims[1], ["hollow_hare", "hollow_hare", "endo_hollow_bunny_posedly", "endo_hollow_bunny_posedly", "endo_hollow_bunny_posedly", "endo_hollow_bunny_posedly", "hollow_bunny_novy"][n - 1])
 	if n == 3:
 		_set_model(anims[1], "hollow_hare")
@@ -1361,6 +1463,8 @@ func _night_tick(dt: float) -> void:
 	if os_open:
 		drain += 0.12
 	power = maxf(0.0, power - drain * dt)
+	if dev_power:
+		power = 100.0
 	power_l.text = "%03d %%  %s" % [int(power), "|".repeat(int(drain / 0.12))]
 	power_l.add_theme_color_override("font_color", C_LED if power > 25 else Color("#ff4030"))
 	if power <= 0:
@@ -1376,7 +1480,7 @@ func _night_tick(dt: float) -> void:
 		if a.has("info"):
 			var st = "u dveří!" if a.i == a.path.size() - 1 else ("pozice %d/%d" % [a.i + 1, a.path.size()])
 			a.info.text = "Stav: %s   AI: %d   %s" % [st, a.lvl + hour, "(spí %d s)" % int(a.sleep) if a.sleep > 0 else ""]
-		if a.sleep > 0:
+		if a.sleep > 0 or dev_freeze:
 			continue
 		var last = a.path.size() - 1
 		if a.i == last:
@@ -1548,7 +1652,14 @@ func _day_move(dt: float) -> void:
 	if Input.is_key_pressed(KEY_RIGHT): yaw -= dt * 2
 	mv = mv.limit_length(1.0)
 	var b = Basis(Vector3.UP, yaw)
-	var v = b * Vector3(mv.x, 0, mv.y) * (5.0 if Input.is_key_pressed(KEY_SHIFT) else 3.4)
+	var v = b * Vector3(mv.x, 0, mv.y) * (5.0 if Input.is_key_pressed(KEY_SHIFT) else 3.4) * dev_speed
+	if dev_noclip:   # DEV: létání skrz zdi ve směru pohledu
+		var fw = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch) * Vector3(mv.x, 0, mv.y)
+		player.position += fw * 6.0 * dev_speed * dt
+		if jump_req:
+			player.position.y += 0.5
+		jump_req = false
+		return
 	player.velocity = Vector3(v.x, player.velocity.y - 9.8 * dt, v.z)
 	if player.is_on_floor():
 		player.velocity.y = 0
@@ -1569,6 +1680,8 @@ func _input(ev: InputEvent) -> void:
 				jump_req = state == "day"
 			KEY_B:
 				_toggle_torch()
+			KEY_V:
+				_toggle_view()
 			KEY_Q:
 				_turn(-1)
 			KEY_R:
