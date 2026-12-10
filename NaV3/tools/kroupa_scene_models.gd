@@ -137,7 +137,7 @@ func _init():
 	var out = OS.get_cmdline_user_args()[0]
 	var root = Node3D.new()
 	get_root().add_child(root)
-	var tom = P.person("Tomas_mlady_Kroupa", Color("#3a8ad0"), Color("#2a3a6a"), Color("#f0c8a0"), Color("#3a2416"), 1.55, false)
+	var tom = P.person("Tomas_mlady_Kroupa", Color("#3a8ad0"), Color("#2a3a6a"), Color("#f0c8a0"), Color("#3a2416"), 1.35, false)
 	var dman = P.person("D.", Color("#77777d"), Color("#26262a"), Color("#ecc4a0"), Color("#222226"), 1.82, false)
 	for n in [tom.root, dman.root]:
 		root.add_child(n)
@@ -146,19 +146,11 @@ func _init():
 	var hd: Node3D = tom.parts.head
 	var tb: Node3D = tom.parts.body
 	B(tb, "pruh", Vector3(0.51, 0.08, 0.29), Color("#f0f0f0"), Vector3(0, 1.22, 0))
-	# dětské proporce: kratší nohy, užší tělo, větší hlava, tenisky
-	for c in tb.get_children():
-		if String(c.name).begins_with("leg") or c == tom.parts["leg-1"] or c == tom.parts["leg1"]:
-			continue
-		c.position.y -= 0.24
+	# kluk: normální proporce, jen menší; o kousek větší hlava a tenisky
 	for lg in [tom.parts["leg-1"], tom.parts["leg1"]]:
-		lg.scale = Vector3(1.0, 0.72, 1.0)
-		B(lg, "teniska", Vector3(0.2, 0.1, 0.28), Color("#f0f0f0"), Vector3(0, -0.82, 0.04))
-		B(lg, "teniska_pruh", Vector3(0.205, 0.03, 0.2), Color("#d03030"), Vector3(0, -0.8, 0.02))
-	hd.scale = Vector3.ONE * 1.3
-	tb.scale.x *= 0.9
-	for sd in ["arm-1", "arm1"]:
-		B(tom.parts[sd], "manzeta", Vector3(0.15, 0.05, 0.17), Color("#f4f4f0"), Vector3(0, -0.58, 0))
+		B(lg, "teniska", Vector3(0.2, 0.1, 0.28), Color("#f0f0f0"), Vector3(0, -0.8, 0.04))
+		B(lg, "teniska_pruh", Vector3(0.205, 0.03, 0.2), Color("#d03030"), Vector3(0, -0.78, 0.02))
+	hd.scale = Vector3.ONE * 1.12
 	var hs = house()
 	root.add_child(hs)
 	await process_frame
