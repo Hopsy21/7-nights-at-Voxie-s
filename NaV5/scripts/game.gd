@@ -10,6 +10,20 @@ const HOUR_LEN := 45.0
 
 var state := "menu"
 var night := 1
+var unlocked := 1
+var props := {}
+var ghost: Node3D
+var ev_done := {}
+var end_i := -1
+var end_t := 0.0
+var end_steps := []
+var end_bg: ColorRect
+const NIGHT_LVL := [0, 5, 6, 8, 9, 11, 13, 15]
+const NIGHT_NAME := ["", "Příjezd", "Rozebírání", "Kostra", "Skladiště a čipy", "Firmware", "Dostavění", "Vyúčtování"]
+## modely animatroniků podle noci [Voxie, Hollow]
+const NIGHT_MODELS := [[], ["voxie_klasicky", "hollow_hare"], ["endo_voxie_posedly", "hollow_hare"],
+	["endo_voxie_posedly", "endo_hollow_bunny_posedly"], ["endo_voxie_posedly", "endo_hollow_bunny_posedly"],
+	["endo_voxie_posedly", "endo_hollow_bunny_posedly"], ["voxie_novy", "hollow_bunny_novy"], ["voxie_novy", "hollow_bunny_novy"]]
 var font: Font
 var map: Node3D
 var cam: Camera3D
@@ -97,6 +111,13 @@ func _ready() -> void:
 	map = load("res://models/mapa_voxieworks.glb").instantiate()
 	add_child(map)
 	_collisions()
+	_dim_monitors()
+	var cf = ConfigFile.new()
+	if cf.load("user://nav5.cfg") == OK:
+		unlocked = int(cf.get_value("save", "unlocked", 1))
+	ghost = load("res://models/duch_emy.glb").instantiate()
+	add_child(ghost)
+	ghost.visible = false
 	_office()
 	player = CharacterBody3D.new()
 	var cs = CollisionShape3D.new()
@@ -136,6 +157,59 @@ func _collisions() -> void:
 		c.transform = xf * Transform3D(Basis(), bb.get_center())
 		body.add_child(c)
 
+func _dim_monitors() -> void:
+	for mi in map.find_children("*", "MeshInstance3D", true, false):
+		var gp: Vector3 = mi.global_position
+		if gp.x < -19.5 or gp.x > -10.5 or gp.z < -14 or gp.z > 0:
+			continue
+		for si in mi.get_surface_override_material_count():
+			var m0 = mi.get_active_material(si)
+			if m0 is StandardMaterial3D and m0.emission_enabled:
+				var nm: StandardMaterial3D = m0.duplicate()
+				nm.emission_energy_multiplier = 0.25
+				nm.albedo_color = m0.albedo_color.darkened(0.55)
+				mi.set_surface_override_material(si, nm)
+		if mi.material_override is StandardMaterial3D and mi.material_override.emission_enabled:
+			var nm2: StandardMaterial3D = mi.material_override.duplicate()
+			nm2.emission_energy_multiplier = 0.25
+			nm2.albedo_color = nm2.albedo_color.darkened(0.55)
+			mi.material_override = nm2
+
+func _save() -> void:
+	var cf = ConfigFile.new()
+	cf.set_value("save", "unlocked", unlocked)
+	cf.save("user://nav5.cfg")
+
+func _set_model(a: Dictionary, name: String) -> void:
+	if a.get("model", "") == name:
+		return
+	var old: Node3D = a.node
+	var n: Node3D = load("res://models/%s.glb" % name).instantiate()
+	add_child(n)
+	n.visible = old.visible
+	old.queue_free()
+	a.node = n
+	a.model = name
+
+## kulisa na stavebním místě (rozebrané díly, pytel, Cocoa …)
+func _prop(key: String, name: String, pos: Vector3, ry := 0.0) -> void:
+	if props.has(key):
+		props[key].queue_free()
+		props.erase(key)
+	if name == "":
+		return
+	var n: Node3D
+	if name == "pytel":
+		n = Node3D.new()
+		var b = _box(n, Vector3(0.7, 0.45, 1.8), Vector3(0, 0.25, 0), "#151515")
+		_box(n, Vector3(0.05, 0.47, 0.05), Vector3(0, 0.25, 0.85), "#c0a020")
+	else:
+		n = load("res://models/%s.glb" % name).instantiate()
+	add_child(n)
+	n.position = pos
+	n.rotation.y = ry
+	props[key] = n
+
 func _box(p: Node3D, sz: Vector3, pos: Vector3, col: String, emit := 0.0) -> MeshInstance3D:
 	var mi = MeshInstance3D.new()
 	var b = BoxMesh.new()
@@ -170,7 +244,7 @@ func _office() -> void:
 		light_node[k] = l
 	# PC s VoxieOS na stole ochranky
 	_box(self, Vector3(0.6, 0.4, 0.05), Vector3(-15, 1.15, -11.2), "#111116")
-	_box(self, Vector3(0.55, 0.34, 0.01), Vector3(-15, 1.15, -11.17), "#5a3aa0", 1.2)
+	_box(self, Vector3(0.55, 0.34, 0.01), Vector3(-15, 1.15, -11.17), "#3a2a70", 0.35)
 	var lamp = OmniLight3D.new()
 	lamp.position = Vector3(-15, 3.2, -9.5)
 	lamp.light_color = Color("#ffe0b0")
@@ -272,7 +346,12 @@ func _build_ui() -> void:
 	_btn(night_ui, "VoxieOS", Vector2(760, 620), Vector2(200, 76), _toggle_os, Color("#203a80"))
 	# VoxieOS
 	_build_os()
-	big = _lbl(ui, "", 44, Vector2(0, 280), 1280)
+	end_bg = ColorRect.new()
+	end_bg.color = Color(0, 0, 0, 0.88)
+	end_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	end_bg.visible = false
+	ui.add_child(end_bg)
+	big = _lbl(ui, "", 44, Vector2(0, 260), 1280)
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# menu
 	menu_ui = _full(ui)
@@ -282,10 +361,11 @@ func _build_ui() -> void:
 	menu_ui.add_child(bg)
 	var t = _lbl(menu_ui, "7 NIGHT'S AT VOXIE'S 5\nVOXIEWORKS", 52, Vector2(0, 150), 1280, Color("#d080ff"))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var st = _lbl(menu_ui, "PROTOTYP – 1. den a 1. noc\nDen = práce v továrně · Noc = hlídání", 22, Vector2(0, 320), 1280, Color("#c0c0d0"))
+	var st = _lbl(menu_ui, "Den = práce v továrně · Noc = hlídání", 22, Vector2(0, 300), 1280, Color("#c0c0d0"))
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_btn(menu_ui, "ZAČÍT 1. DEN", Vector2(490, 440), Vector2(300, 80), _start_day)
-	_btn(menu_ui, "PŘESKOČIT NA NOC", Vector2(490, 540), Vector2(300, 64), _start_night, Color("#202030"))
+	var nb = Control.new()
+	nb.name = "nights"
+	menu_ui.add_child(nb)
 	# smrt
 	dead_ui = _full(ui)
 	dead_ui.visible = false
@@ -296,7 +376,7 @@ func _build_ui() -> void:
 	var dl = _lbl(dead_ui, "KONEC SMĚNY\nDostali tě.", 48, Vector2(0, 220), 1280, Color("#ff4050"))
 	dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dl.name = "dl"
-	_btn(dead_ui, "ZKUSIT ZNOVU", Vector2(490, 440), Vector2(300, 80), _start_night)
+	_btn(dead_ui, "ZKUSIT ZNOVU", Vector2(490, 440), Vector2(300, 80), func(): _start_night(night))
 	_btn(dead_ui, "MENU", Vector2(490, 540), Vector2(300, 64), _show_menu, Color("#202030"))
 
 func _win_panel(p: Control, title: String, pos: Vector2, sz: Vector2) -> Control:
@@ -391,7 +471,14 @@ func _build_os() -> void:
 	mw.name = "mail"
 	mw.visible = false
 	_build_apps()
-	var ml = _lbl(mw, "Od: T. Kroupa\nPředmět: Vítej ve VoxieWorks\n\nDobrý den,\nvítám vás v týmu. Přes den budete pracovat na Projektu Endo-Voxel –\ndnes nám dorazili Voxie a Hollow Hare ze staré herny.\nV noci hlídáte budovu z bezpečnostní kanceláře.\n\nPokud se něco začne hýbat, nepanikařte. Zavřete dveře.\nA hlavně: nic z toho nevynášejte ven.\n\n– T. Kroupa, vedoucí VoxieWorks", 17, Vector2(20, 50), 720, Color("#202030"))
+	var ml = _lbl(mw, "", 17, Vector2(20, 50))
+	ml.name = "mailtext"
+	ml.text = ("Od: T. Kroupa\nPředmět: Vítej ve VoxieWorks\n\nDobrý den,\nvítám vás v týmu. Přes den budete pracovat na Projektu Endo-Voxel –\ndnes nám dorazili Voxie a Hollow Hare ze staré herny.\nV noci hlídáte budovu z bezpečnostní kanceláře.\n\nPokud se něco začne hýbat, nepanikařte. Zavřete dveře.\nA hlavně: nic z toho nevynášejte ven.\n\n– T. Kroupa, vedoucí VoxieWorks")
+	ml.add_theme_font_size_override("font_size", 17)
+	ml.position = Vector2(20, 50)
+	ml.size.x = 720
+	ml.autowrap_mode = TextServer.AUTOWRAP_WORD
+	ml.add_theme_color_override("font_color", Color("#202030"))
 	ml.add_theme_constant_override("outline_size", 0)
 
 var map_dots := []
@@ -507,29 +594,93 @@ func _show_menu() -> void:
 	night_ui.visible = false
 	os_ui.visible = false
 	hud.visible = false
+	end_bg.visible = false
 	big.text = ""
+	var nb: Control = menu_ui.get_node("nights")
+	for c in nb.get_children():
+		c.queue_free()
+	for n in range(1, 8):
+		var ok = n <= unlocked
+		var b = _btn(nb, ("%d. DEN\n%s" % [n, NIGHT_NAME[n]]) if ok else "%d. ???" % n, Vector2(60 + (n - 1) * 168, 380), Vector2(156, 96), _start_day.bind(n), Color("#3a2060") if ok else Color("#151520"))
+		b.add_theme_font_size_override("font_size", 17)
+		b.disabled = not ok
+		if ok:
+			var bn = _btn(nb, "→ noc", Vector2(60 + (n - 1) * 168, 484), Vector2(156, 44), _start_night.bind(n), Color("#202030"))
+			bn.add_theme_font_size_override("font_size", 16)
 	player.position = Vector3(-25, 0, 40)
 	yaw = PI * 0.0
 	pitch = -0.1
 
-func _start_day() -> void:
+const SV := Vector3(4.6, 0.15, 6)
+const SH := Vector3(7.4, 0.15, 6)
+const BAY := Vector3(6, 0, 9.0)
+const KROUPA_PC := Vector3(-17, 0, 9.0)
+const OFFICE := Vector3(-15, 0, -9.0)
+const COCOA_AT := Vector3(42, 0, -9)
+
+## rozestavění kulis podle toho, kde v příběhu jsme (na začátku dne n)
+func _setup_world(n: int) -> void:
+	for k in props.keys():
+		_prop(k, "", Vector3.ZERO)
+	var mv = NIGHT_MODELS[maxi(1, n - 1)] if n > 1 else NIGHT_MODELS[1]
+	_set_model(anims[0], ["voxie_klasicky", "endo_voxie", "endo_voxie_posedly", "endo_voxie_posedly", "endo_voxie_posedly", "endo_voxie_posedly", "voxie_novy"][n - 1])
+	_set_model(anims[1], ["hollow_hare", "hollow_hare", "endo_hollow_bunny_posedly", "endo_hollow_bunny_posedly", "endo_hollow_bunny_posedly", "endo_hollow_bunny_posedly", "hollow_bunny_novy"][n - 1])
+	if n == 3:
+		_set_model(anims[1], "hollow_hare")
+		_prop("hare", "hollow_hare_rozebrani_3", SH + Vector3(0, -0.15, 0))
+		anims[1].node.visible = false
+	for a in anims:
+		a.i = 0
+		_place(a)
+		a.node.visible = n > 1 and not (n == 3 and a == anims[1])
+	if n == 4:
+		_prop("cocoa", "cocoa_rozebrana", COCOA_AT, PI / 2)
+		_prop("pytel", "pytel", Vector3(50, 0, -1))
+
+func _start_day(n := 1) -> void:
+	night = n
 	state = "day"
 	cam.position = Vector3(0, 1.6, 0)
 	menu_ui.visible = false
+	dead_ui.visible = false
+	night_ui.visible = false
+	big.text = ""
 	hud.visible = true
-	for a in anims:
-		a.node.visible = false
+	ghost.visible = false
+	ev_done.clear()
+	_setup_world(n)
 	player.position = Vector3(-25, 0.05, 33)
 	yaw = 0.0
 	pitch = 0.0
-	tasks = [
-		["Projdi recepcí do kanceláře T. Kroupy a přečti si poštu ve VoxieOS.", Vector3(-17, 0, 9.0), "mail"],
-		["Převezmi zásilku na nakládací rampě ve Skladišti.", Vector3(50, 0, 27.5), "ship"],
-		["Zkontroluj Voxieho a Hollow Hare na stavebním místě v montážní hale.", Vector3(6, 0, 9.0), "check"],
-		["Jdi do bezpečnostní kanceláře – začíná noční směna.", Vector3(-15, 0, -9.0), "night"],
-	]
+	var T = {
+		1: [["Projdi recepcí do kanceláře T. Kroupy a přečti si poštu ve VoxieOS.", KROUPA_PC, "mail"],
+			["Převezmi zásilku na nakládací rampě ve Skladišti.", Vector3(50, 0, 27.5), "ship"],
+			["Zkontroluj Voxieho a Hollow Hare na stavebním místě v montážní hale.", BAY, "check"]],
+		2: [["Přečti si poštu – dnešní úkol: rozebírání.", KROUPA_PC, "mail"],
+			["Rozeber Voxieho na stavebním místě (sundej kostým).", SV + Vector3(0, -0.15, 3), "strip_v"],
+			["Rozeber Hollow Hare – sundej hlavu a hrudník.", SH + Vector3(0, -0.15, 3), "strip_h"],
+			["Odnes látkový kostým Voxieho do kostymérny.", Vector3(16, 0, 21.5), "suit"]],
+		3: [["Přečti si poštu.", KROUPA_PC, "mail"],
+			["Vyndej kostru z Hollow Hare.", SH + Vector3(0, -0.15, 3), "skeleton"],
+			["Zabal kostru do pytle.", SH + Vector3(-1.4, -0.15, 3), "bag"],
+			["Odnes pytel do zóny ničení ve Skladišti.", Vector3(50, 0, -1), "bag_drop"],
+			["Nasaď na Hollow Hare nový endoskelet z linky B.", SH + Vector3(0, -0.15, 3), "endo_h"]],
+		4: [["Přečti si poštu.", KROUPA_PC, "mail"],
+			["Najdi ve Skladišti starou Cocou a vezmi z boxu řídicí čipy.", COCOA_AT + Vector3(-2.2, 0, 0), "chips"],
+			["Odnes řídicí čipy do animatroniků na stavebním místě.", BAY, "chips_in"]],
+		5: [["Přečti si poštu.", KROUPA_PC, "mail"],
+			["Nahraj nový firmware do čipů přes VoxieOS v kanceláři.", KROUPA_PC, "firmware"],
+			["V.W. CORE hlásí anomálii – zkontroluj serverovnu.", Vector3(-23, 0, -15.6), "core"]],
+		6: [["Přečti si poštu.", KROUPA_PC, "mail"],
+			["Nasaď nový kostým na Endo-Voxel Voxie.", SV + Vector3(0, -0.15, 3), "suit_v"],
+			["Nasaď nový kostým na Endo-Voxel Hollow Bunny.", SH + Vector3(0, -0.15, 3), "suit_h"],
+			["Otestuj je – zkontroluj stavební místo.", BAY, "test"]],
+		7: [["Pan Kroupa tě chce vidět. Jdi do jeho kanceláře.", KROUPA_PC, "mail"]],
+	}
+	tasks = T[n].duplicate()
+	tasks.append(["Jdi do bezpečnostní kanceláře – začíná noční směna.", OFFICE, "night"])
 	task_i = 0
-	_say("1. DEN – První den ve VoxieWorks", 4.0)
+	_say("%d. DEN – %s" % [n, NIGHT_NAME[n]], 4.0)
 	_update_obj()
 
 func _update_obj() -> void:
@@ -538,6 +689,15 @@ func _update_obj() -> void:
 func _say(t: String, d := 3.5) -> void:
 	msg_l.text = t
 	msg_t = d
+
+const MAILS := {
+	2: "Od: T. Kroupa\nPředmět: Rozebírání\n\nDnes oba rozeberete. Látku z Voxieho do kostymérny,\nHollow Hare jen otevřete – hlavu a hrudník dolů.\nCo najdete uvnitř, nikomu neukazujte.\n\n– T. K.",
+	3: "Od: T. Kroupa\nPředmět: Uvnitř\n\nV Hollow Hare je kostra. Vím, čí je.\nVyndejte ji, zabalte do pytle a odneste do zóny ničení.\nPak mu nasaďte nový endoskelet z linky B.\n\n– T. K.",
+	4: "Od: T. Kroupa\nPředmět: Čipy\n\nŘídicí čipy leží ve Skladišti u staré Cocoy.\nDoneste je do obou endoskeletonů.\nNebojte se, Cocoa je jen rozbitý stroj.\n\n– T. K.",
+	5: "Od: neznámý odesílatel\nPředmět: nedělej to\n\nnenahrávej jim ten firmware\nviděla jsem co je v těch čipech\non tě nepustí domů\n\n– E.\n\n(Od: T. Kroupa – Nahrajte firmware ve VoxieOS. Hned.)",
+	6: "Od: T. Kroupa\nPředmět: Dostavění\n\nDnes je dokončíte. Nové kostýmy jsou připravené.\nOd zítřka se jmenují Endo-Voxel Voxie a Endo-Voxel Hollow Bunny.\n\n– T. K.",
+	7: "Od: T. Kroupa\nPředmět: Vyúčtování\n\nDnes v noci přijdu osobně.\nMáme si o čem promluvit. O požáru. A o mém otci.\n\nNeodcházejte.\n\n– T. K.",
+}
 
 func _use() -> void:
 	if state != "day" or task_i >= tasks.size():
@@ -548,6 +708,9 @@ func _use() -> void:
 	snd("task", 0.6)
 	match tk[2]:
 		"mail":
+			var mt: Label = os_ui.get_node("mail/mailtext")
+			if night > 1:
+				mt.text = MAILS[night]
 			os_ui.visible = true
 			_os_open("mail")
 			os_cam_win.visible = false
@@ -559,15 +722,97 @@ func _use() -> void:
 				_place(a)
 		"check":
 			_say("Voxie a Hollow Hare stojí na stojanech. Hollow Hare je cítit spáleninou…", 5)
+		"strip_v":
+			snd("servo", 0.6)
+			_set_model(anims[0], "endo_voxie")
+			anims[0].node.visible = true
+			_place(anims[0])
+			_say("Pod látkou je starý endoskelet. Na hrudi má vyrytý znak VW.", 4)
+		"strip_h":
+			snd("servo", 0.6)
+			anims[1].node.visible = false
+			_prop("hare", "hollow_hare_rozebrani_3", SH + Vector3(0, -0.15, 0))
+			_say("Uvnitř Hollow Hare… jsou kosti. Lidské kosti.", 5)
+			snd("heart", 0.5)
+		"suit":
+			_say("Kostým odložen v kostymérně.", 3)
+		"skeleton":
+			_prop("hare", "hollow_hare_rozebrani_5", SH + Vector3(-1.4, -0.15, 0))
+			_say("Kostra je venku. Má na sobě zbytky šedého trička.", 4)
+		"bag":
+			_prop("hare", "", Vector3.ZERO)
+			_prop("pytel", "pytel", SH + Vector3(-1.4, 0, 1.2))
+			snd("drain", 0.5)
+			_say("Pytel zavázaný. Je těžší, než bys čekal.", 4)
+		"bag_drop":
+			_prop("pytel", "pytel", Vector3(50, 0, -1))
+			_say("Pytel leží v zóně ničení. Ráno ho prý někdo odveze.", 4)
+		"endo_h":
+			_set_model(anims[1], "endo_hollow_bunny_posedly")
+			anims[1].node.visible = true
+			_place(anims[1])
+			snd("servo", 0.7)
+			_say("Nový endoskelet je na místě. Na vteřinu se mu rozsvítily oči.", 4)
+		"chips":
+			_say("Vzal jsi řídicí čipy…", 3)
+			snd("pick", 0.6)
+			_ghost_behind()
+		"chips_in":
+			snd("spark", 0.6)
+			_say("Čipy zapojeny. Oba endoskeletony sebou škubly.", 4)
+		"firmware":
+			os_ui.visible = true
+			_os_open("sys")
+			_say("Nahrávám firmware VW-5.0 … 100 %. Instalace dokončena.", 5)
+			snd("chime", 0.5)
+		"core":
+			_say("Na monitoru jádra bliká jediné slovo: TÁTA.", 5)
+			snd("whisper", 0.7)
+		"suit_v":
+			_set_model(anims[0], "voxie_novy")
+			anims[0].node.visible = true
+			_place(anims[0])
+			snd("servo", 0.6)
+			_say("Endo-Voxel Voxie je hotový.", 3)
+		"suit_h":
+			_set_model(anims[1], "hollow_bunny_novy")
+			anims[1].node.visible = true
+			_place(anims[1])
+			snd("servo", 0.6)
+			_say("Endo-Voxel Hollow Bunny je hotový.", 3)
+		"test":
+			_say("Oba otočili hlavy přímo k tobě. Pak ztuhli.", 4)
+			snd("whisper", 0.5)
 		"night":
-			_start_night()
+			_start_night(night)
 			return
 	task_i += 1
 	_update_obj()
 
+func _ghost_behind() -> void:
+	var back = Basis(Vector3.UP, yaw) * Vector3(0, 0, 2.2)
+	ghost.position = player.position + back
+	ghost.look_at(player.position * Vector3(1, 0, 1) + Vector3(0, ghost.position.y, 0), Vector3.UP, true)
+	ghost.visible = true
+	snd("whisper", 0.9)
+	await get_tree().create_timer(1.2).timeout
+	_say("Ema: „Otoč se… Nedávej jim ty čipy. Nejsou to stroje.“", 5)
+	await get_tree().create_timer(4.5).timeout
+	ghost.visible = false
+
 # ---------------------------------------------------------------- NOC
-func _start_night() -> void:
+func _start_night(n := 1) -> void:
+	night = n
 	state = "night"
+	ev_done.clear()
+	ghost.visible = false
+	for k in props.keys():
+		if k != "cocoa":
+			pass
+	_set_model(anims[0], NIGHT_MODELS[n][0])
+	_set_model(anims[1], NIGHT_MODELS[n][1])
+	if props.has("hare"):
+		_prop("hare", "", Vector3.ZERO)
 	cam.position = Vector3(0, 1.6, 0)
 	menu_ui.visible = false
 	dead_ui.visible = false
@@ -592,11 +837,12 @@ func _start_night() -> void:
 		a.t = randf() * 2
 		a.wait = 0.0
 		a.sleep = 0.0
+		a.lvl = NIGHT_LVL[n] + (1 if a.name == "Voxie" else 0)
 		a.node.visible = true
 		a.node.scale = Vector3.ONE
 		_place(a)
 	_set_cam(0)
-	_say("1. NOC – 12:00. Hlídej, ať se nic nedostane do kanceláře.", 4.0)
+	_say("%d. NOC – %s – 12:00. Hlídej, ať se nic nedostane do kanceláře." % [n, NIGHT_NAME[n]], 4.0)
 	snd("ring", 0.4)
 
 func _turn(d: int) -> void:
@@ -665,6 +911,7 @@ func _night_tick(dt: float) -> void:
 	if hour >= 6:
 		_win()
 		return
+	_events(hour)
 	# proud
 	var drain = 0.11
 	for k in ["L", "R"]:
@@ -719,6 +966,25 @@ func _night_tick(dt: float) -> void:
 		d.position.y = move_toward(d.position.y, 1.3 if door_closed[k] else 3.9, dt * 8)
 		light_node[k].light_energy = 3.0 if light_on[k] else 0.0
 
+func _events(hour: int) -> void:
+	if night == 4 and hour == 3 and not ev_done.has("ema"):
+		ev_done["ema"] = true
+		ghost.position = Vector3(-16.8, 0, -13.3)
+		ghost.look_at(Vector3(SEAT.x, 0, SEAT.z), Vector3.UP, true)
+		ghost.visible = true
+		snd("whisper", 0.9)
+		_say("Ema: „Ty čipy… nejsou jejich. Jsou jeho.“", 5)
+		get_tree().create_timer(5.0).timeout.connect(func(): ghost.visible = false)
+	if night == 5 and hour == 2 and not ev_done.has("surge"):
+		ev_done["surge"] = true
+		power = maxf(0, power - 18)
+		snd("powerdown", 0.9)
+		_say("V.W. CORE: přepětí! Proud −18 %", 4)
+	if night >= 6 and hour == 4 and not ev_done.has("vw"):
+		ev_done["vw"] = true
+		snd("whisper", 0.8)
+		_say("Z reproduktorů: „N-NOVÝ… TECHNIK.“", 4)
+
 func _scare(a: Dictionary) -> void:
 	state = "scare"
 	scare_t = 0.0
@@ -730,14 +996,64 @@ func _scare(a: Dictionary) -> void:
 	Input.vibrate_handheld(700)
 
 func _win() -> void:
-	state = "win"
 	night_ui.visible = false
 	os_ui.visible = false
+	os_open = false
+	if night == 7:
+		_ending()
+		return
+	state = "win"
 	snd("chime", 0.8)
-	big.text = "6:00 AM\nSměna skončila.\n\n2. noc – rozebírání – připravujeme"
-	await get_tree().create_timer(7.0).timeout
+	unlocked = maxi(unlocked, night + 1)
+	_save()
+	big.text = "6:00 AM\nSměna skončila.\n\nDalší: %d. den – %s" % [night + 1, NIGHT_NAME[night + 1]]
+	await get_tree().create_timer(5.0).timeout
 	if state == "win":
+		big.text = ""
+		_start_day(night + 1)
+
+## 7. noc: v 6:00 zhasne, chytí tě a přijde Kroupa
+func _ending() -> void:
+	state = "ending"
+	snd("powerdown", 1.0)
+	for a in anims:
+		a.i = a.path.size() - 1
+		_place(a)
+	end_steps = JSON.parse_string(FileAccess.get_file_as_string("res://cut/vw_steps.json"))
+	end_i = -1
+	end_t = 2.5
+	end_bg.visible = true
+	big.text = "6:00 AM\n…proud vypadl."
+
+func _ending_tick(dt: float) -> void:
+	end_t -= dt
+	if end_t > 0:
+		return
+	end_i += 1
+	if end_i >= end_steps.size():
+		state = "end"
+		big.text = "KONEC\n\n7 NIGHT'S AT VOXIE'S 5 – VOXIEWORKS\nDěkujeme za hraní."
+		await get_tree().create_timer(8.0).timeout
 		_show_menu()
+		return
+	var s = end_steps[end_i]
+	var who = {"O": "Ty", "K": "Kroupa", "V": "Endo-Voxel Voxie", "B": "Endo-Voxel Hollow Bunny"}.get(s[0], "")
+	var a: String = s[2]
+	if a.begins_with("card:"):
+		big.text = a.substr(5)
+		end_t = 3.5
+		return
+	if s[1] == "":
+		end_t = 0.3
+		return
+	big.text = "%s\n\n%s" % [who, s[1]]
+	var vs = "res://sfx/vw_%d.wav" % end_i
+	end_t = clampf(s[1].length() * 0.065, 2.4, 5.5) + 0.6
+	if ResourceLoader.exists(vs):
+		snd("vw_%d" % end_i, 0.9)
+		end_t = maxf(end_t, (load(vs) as AudioStream).get_length() + 0.7)
+	if s[0] == "K" and end_i < 6:
+		snd("step", 0.4)
 
 # ---------------------------------------------------------------- SMYČKA
 func _process(dt: float) -> void:
@@ -757,6 +1073,10 @@ func _process(dt: float) -> void:
 			_night_tick(dt)
 			look_yaw = lerp_angle(look_yaw, -look_side * PI / 2, minf(1.0, dt * 6))
 			yaw = look_yaw
+		"ending":
+			_ending_tick(dt)
+			var dk = Color(0, 0, 0, 0.85)
+			cam.rotation = Vector3(pitch, 0, 0)
 		"scare":
 			scare_t += dt
 			var n: Node3D = scare_who.node
