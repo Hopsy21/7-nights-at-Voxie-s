@@ -412,7 +412,7 @@ func _touch_hud_tick() -> void:
 	var vs = get_viewport().get_visible_rect().size
 	var show = state == "day" and hud.visible and not os_ui.visible
 	joy_base.visible = show
-	dev_btn.visible = dev_on and state != "menu"
+	dev_btn.visible = state == "day" or state == "night"
 	jump_btn.visible = show
 	view_btn.visible = false
 	torch_btn.visible = show
