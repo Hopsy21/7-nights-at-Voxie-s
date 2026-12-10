@@ -895,8 +895,24 @@ func _set_cam(i: int) -> void:
 	os_cam_win.get_node("camname").text = cams[i][0]
 
 # ---------------------------------------------------------------- MENU / DEN
+var menu_music: AudioStreamPlayer
+
+func _menu_music(on: bool) -> void:
+	if menu_music == null:
+		menu_music = AudioStreamPlayer.new()
+		var st: AudioStreamOggVorbis = load("res://sfx/menu_song.ogg")
+		st.loop = true
+		menu_music.stream = st
+		menu_music.volume_db = -4.0
+		add_child(menu_music)
+	if on and not menu_music.playing:
+		menu_music.play()
+	elif not on:
+		menu_music.stop()
+
 func _show_menu() -> void:
 	state = "menu"
+	_menu_music(true)
 	menu_ui.visible = true
 	dead_ui.visible = false
 	night_ui.visible = false
@@ -951,6 +967,7 @@ func _start_day(n := 1) -> void:
 	cam.position = Vector3(0, 1.6, 0)
 	menu_ui.visible = false
 	stage_root.visible = false
+	_menu_music(false)
 	dead_ui.visible = false
 	night_ui.visible = false
 	big.text = ""
@@ -1125,6 +1142,7 @@ func _start_night(n := 1) -> void:
 	cam.position = Vector3(0, 1.6, 0)
 	menu_ui.visible = false
 	stage_root.visible = false
+	_menu_music(false)
 	dead_ui.visible = false
 	hud.visible = true
 	obj_l.text = ""
