@@ -275,9 +275,14 @@ func _upd_cocoa(dt: float) -> void:
 				m.albedo_texture = game.COCO_TEX.hurt
 				m.emission_enabled = false
 			Input.vibrate_handheld(600)
-			_say_pain("Ema", "AÁÁ! To bolí! Pusť mě!", Color("#ffb0d8"), 2.0)
-			game.say_later(1.0, func(): if E.ph == "rip": _say_pain("Ema", "Moje hlava… ne, ne, NE! Prosím, přestaň!", Color("#ffb0d8"), 1.4))
-			game.say_later(2.2, func(): if E.ph == "rip": _say_pain("Cocoa", "Au… au… bolí to… Emo, vydrž…", Color("#ff9a7a"), 1.2))
+			game.say_later(0.01, func(): if E.ph == "rip": _say_pain("Ema", "AÁÁ! To bolí! Pusť mě!", Color("#ffb0d8"), 0.45))
+			game.say_later(0.46, func(): if E.ph == "rip": _say_pain("Ema", "Au! Au! Moje hlava!", Color("#ffb0d8"), 0.45))
+			game.say_later(0.91, func(): if E.ph == "rip": _say_pain("Cocoa", "Emo… cítím to taky… to bolí…", Color("#ff9a7a"), 0.45))
+			game.say_later(1.31, func(): if E.ph == "rip": _say_pain("Ema", "Ne, ne, NE! Prosím, přestaň!", Color("#ffb0d8"), 0.45))
+			game.say_later(1.71, func(): if E.ph == "rip": _say_pain("Ema", "Mami! Tati! Pomoc!", Color("#ffb0d8"), 0.45))
+			game.say_later(2.0599999999999996, func(): if E.ph == "rip": _say_pain("Cocoa", "Vydrž… prosím, vydrž…", Color("#ff9a7a"), 0.45))
+			game.say_later(2.4099999999999997, func(): if E.ph == "rip": _say_pain("Ema", "Já nechci umřít! Pusť mě!", Color("#ffb0d8"), 0.45))
+			game.say_later(2.76, func(): if E.ph == "rip": _say_pain("Ema", "AAAAAÁÁÁ!", Color("#ffb0d8"), 0.45))
 		if E.get("tp", false):
 			E.gl = E.get("gl", 0.0) - dt
 			if E.gl <= 0:
