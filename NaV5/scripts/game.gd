@@ -176,6 +176,24 @@ func _fit_children(n: Node, dx: float, dy: float) -> void:
 		var oy = dy if cy > 460 else (dy * 0.5 if cy > 260 else 0.0)
 		c.position = bp + Vector2(ox, oy)
 
+var jump_req := false
+var jump_btn: Button
+var torch_btn: Button
+var torch: SpotLight3D
+
+func _toggle_torch() -> void:
+	if torch == null:
+		torch = SpotLight3D.new()
+		torch.spot_range = 22
+		torch.spot_angle = 26
+		torch.light_energy = 3.0
+		torch.light_color = Color("#fff4dc")
+		torch.position = Vector3(0.15, -0.1, 0)
+		cam.add_child(torch)
+		torch.visible = false
+	torch.visible = not torch.visible
+	snd("click", 0.5)
+
 var joy_base: Panel
 var joy_knob: Panel
 var cross: Control
@@ -217,6 +235,10 @@ func _touch_hud_tick() -> void:
 	var vs = get_viewport().get_visible_rect().size
 	var show = state == "day" and hud.visible and not os_ui.visible
 	joy_base.visible = show
+	jump_btn.visible = show
+	torch_btn.visible = show
+	if torch and state != "day":
+		torch.visible = false
 	cross.visible = show
 	cross.position = vs * 0.5
 	var c = joy_start if joy_id >= 0 else Vector2(150, vs.y - 170)
@@ -620,6 +642,8 @@ func _build_ui() -> void:
 	msg_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	use_btn = _btn(hud, "POUŽÍT (E)", Vector2(1060, 470), Vector2(190, 80), _use)
 	use_btn.visible = false
+	jump_btn = _btn(hud, "SKOK", Vector2(1110, 620), Vector2(150, 90), func(): jump_req = true, Color("#40a040"))
+	torch_btn = _btn(hud, "BATERKA", Vector2(945, 620), Vector2(150, 90), _toggle_torch, Color("#e8b820"))
 	# noc
 	night_ui = _full(ui)
 	night_ui.visible = false
@@ -1439,6 +1463,10 @@ func _day_move(dt: float) -> void:
 	player.velocity = Vector3(v.x, player.velocity.y - 9.8 * dt, v.z)
 	if player.is_on_floor():
 		player.velocity.y = 0
+		if jump_req:
+			player.velocity.y = 4.6
+			snd("step", 0.3, 0.8)
+	jump_req = false
 	player.move_and_slide()
 	if mv.length() > 0.2 and fmod(Time.get_ticks_msec() / 1000.0, 0.5) < dt:
 		snd("step", 0.12)
@@ -1448,6 +1476,10 @@ func _input(ev: InputEvent) -> void:
 		match ev.keycode:
 			KEY_E:
 				_use()
+			KEY_SPACE:
+				jump_req = state == "day"
+			KEY_B:
+				_toggle_torch()
 			KEY_Q:
 				_turn(-1)
 			KEY_R:
