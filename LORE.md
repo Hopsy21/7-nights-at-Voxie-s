@@ -38,3 +38,9 @@ Co Ema říká ve starších dílech (schovávaná s Hollow Bunnym, zhasnutí, �
 ## K vyřešení ve starších dílech
 - NaV2/NaV3 zatím říkají, že Ema zmizela **na oslavě 14. 6. 1997 u Cocoy**. Podle kánonu zmizela **na jaře 1997**, před oslavou. Texty (lore v Extras, e-maily, články) je potřeba upravit.
 - Oslava 14. 6. 1997 byla Eminy narozeniny, které pan Vojtěch uspořádal, i když byla Ema nezvěstná.
+
+## NaV5 – VoxieWorks
+- Endoskeletony Voxieho a Hollow Bunnyho jsou napadené virem systému VoxieWorks (posedlé endoskeletony).
+- Hráč je přes noci staví ve VoxieWorks a ve Skladišti; po 6. noci jsou dokončené – nová, opravená verze Voxieho a Hollow Bunnyho (lesklý kostým, uvnitř posedlý endoskeleton).
+- Po 7. noci hráče chytnou a následuje setkání s Kroupou.
+- Duch Emy se objevuje v NaV5.

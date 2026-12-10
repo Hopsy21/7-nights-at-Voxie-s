@@ -80,7 +80,7 @@ func spring(p: Node3D, pos: Vector3, h: float, mat: Material, rot := Vector3.ZER
 
 # ---------------------------------------------------------------- ENDOSKELETON
 ## kind: "voxie" / "bunny"; posedly = napadený virem VoxieWorks
-func endo(kind: String, posedly: bool) -> Node3D:
+func endo(kind: String, posedly: bool, chaos := true) -> Node3D:
 	seed(77 if kind == "voxie" else 88)
 	var g = Node3D.new()
 	g.name = ("Posedly" if posedly else "") + "Endo" + kind.capitalize()
@@ -204,7 +204,7 @@ func endo(kind: String, posedly: bool) -> Node3D:
 		# springlocky na hlavě
 		for s in [-1, 1]:
 			box(head, Vector3(0.05, 0.05, 0.3), Vector3(0.27 * s, 0.1, 0), lock)
-	if not posedly:
+	if not posedly or not chaos:
 		return g
 	# ---- VIRUS VoxieWorks: svítící žíly, zkroucení, kabely, pixelové střepy, obrazovky místo očí
 	head.rotation = Vector3(0.25, 0.3, 0.35)
@@ -469,6 +469,69 @@ func endo_stage(n: int) -> Node3D:
 			box(t, Vector3(0.03, 0.03, 0.03), Vector3(randf_range(-0.6, 0.6), 0.84, randf_range(-0.35, 0.35)), m("#9a9aa2", 0.3, 0.9))
 	return g
 
+# ---------------------------------------------------------------- NOVÁ VERZE (po 6. noci dokončená)
+## posedlý endoskeleton oblečený do nového lesklého kostýmu VoxieWorks; stage 1 = půlka (nohy + trup), 2 = hotový
+func novy(kind: String, stage: int) -> Node3D:
+	var e = endo(kind, true, false)
+	e.name = ("Voxie" if kind == "voxie" else "HollowBunny") + ("Novy" if stage == 2 else "Stavba")
+	var main = m("#7a4a24" if kind == "voxie" else "#e0b838", 0.25, 0.2)
+	var side = m("#5e381a" if kind == "voxie" else "#b8922a", 0.3, 0.2)
+	var light = m("#e8d0b0" if kind == "voxie" else "#f4ead0", 0.25, 0.1)
+	var seam = m("#b040ff", 0.4, 0.0, 3.5)
+	var chest: Node3D = e.get_node("chest")
+	var head: Node3D = e.get_node("head")
+	for s in ["L", "R"]:
+		var leg: Node3D = e.get_node("leg_" + s)
+		box(leg, Vector3(0.22, 0.34, 0.22), Vector3(0, -0.22, 0), main)
+		box(leg, Vector3(0.225, 0.015, 0.225), Vector3(0, -0.06, 0), seam)
+		var sh: Node3D = leg.get_node("shin")
+		box(sh, Vector3(0.2, 0.24, 0.2), Vector3(0, -0.15, 0), side)
+		box(sh, Vector3(0.24, 0.09, 0.4), Vector3(0, -0.33, 0.08), light)
+	# trup: okno na svítící jádro uprostřed
+	box(chest, Vector3(0.66, 0.2, 0.08), Vector3(0, 0.62, 0.14), main)
+	box(chest, Vector3(0.66, 0.16, 0.08), Vector3(0, 0.16, 0.14), main)
+	for sx in [-1, 1]:
+		box(chest, Vector3(0.2, 0.3, 0.08), Vector3(0.23 * sx, 0.39, 0.14), light)
+		box(chest, Vector3(0.06, 0.62, 0.34), Vector3(0.33 * sx, 0.4, 0.0), side)
+	box(chest, Vector3(0.66, 0.66, 0.06), Vector3(0, 0.4, -0.15), main)
+	for y in [0.52, 0.24]:
+		box(chest, Vector3(0.67, 0.012, 0.012), Vector3(0, y, 0.185), seam)
+	if stage == 1:
+		return e
+	for s in ["L", "R"]:
+		var arm: Node3D = chest.get_node("arm_" + s)
+		box(arm, Vector3(0.17, 0.3, 0.18), Vector3(0, -0.19, 0), main)
+		var fa: Node3D = arm.get_node("forearm")
+		box(fa, Vector3(0.16, 0.26, 0.17), Vector3(0, -0.16, 0), side)
+		box(fa, Vector3(0.165, 0.012, 0.175), Vector3(0, -0.04, 0), seam)
+		box(fa.get_node("hand"), Vector3(0.14, 0.09, 0.07), Vector3(0, -0.04, 0), light)
+	# hlava: skořepina, oči a zuby endoskeletonu zůstávají vidět
+	box(head, Vector3(0.58, 0.08, 0.5), Vector3(0, 0.5, 0), main)
+	box(head, Vector3(0.58, 0.44, 0.06), Vector3(0, 0.28, -0.24), main)
+	for sx in [-1, 1]:
+		box(head, Vector3(0.06, 0.44, 0.5), Vector3(0.28 * sx, 0.28, 0), side)
+	box(head, Vector3(0.5, 0.06, 0.08), Vector3(0, 0.44, 0.24), main)      # obočí
+	box(head, Vector3(0.34, 0.1, 0.1), Vector3(0, 0.2, 0.27), light)       # čumák
+	box(head, Vector3(0.1, 0.06, 0.05), Vector3(0, 0.26, 0.33), m("#1a1014" if kind == "voxie" else "#f0a0b8", 0.3))
+	box(head, Vector3(0.59, 0.012, 0.51), Vector3(0, 0.4, 0), seam)
+	if kind == "voxie":
+		for sx in [-1, 1]:
+			box(head, Vector3(0.2, 0.18, 0.08), Vector3(0.27 * sx, 0.64, -0.02), main)
+			box(head, Vector3(0.1, 0.09, 0.02), Vector3(0.27 * sx, 0.64, 0.03), light)
+		box(head, Vector3(0.34, 0.04, 0.34), Vector3(0, 0.56, 0), m("#151218", 0.3))
+		box(head, Vector3(0.22, 0.22, 0.22), Vector3(0, 0.69, 0), m("#151218", 0.3))
+		box(head, Vector3(0.23, 0.03, 0.23), Vector3(0, 0.62, 0), seam)
+	else:
+		for s in ["L", "R"]:
+			var ear: Node3D = head.get_node("ear_" + s)
+			box(ear, Vector3(0.14, 0.34, 0.08), Vector3(0, 0.18, 0), main)
+			box(ear, Vector3(0.07, 0.28, 0.02), Vector3(0, 0.18, 0.045), m("#f0a0b8", 0.3))
+			box(ear.get_node("tip"), Vector3(0.13, 0.24, 0.08), Vector3(0, 0.13, 0), main)
+	# motýlek
+	for sx in [-1, 1]:
+		box(chest, Vector3(0.12, 0.1, 0.05), Vector3(0.08 * sx, 0.72, 0.19), m("#101014" if kind == "voxie" else "#c0202a", 0.3))
+	return e
+
 # ----------------------------------------------------------------
 func save(n: Node3D, nm: String) -> void:
 	var doc = GLTFDocument.new()
@@ -501,12 +564,10 @@ func _init() -> void:
 		"endo_voxie_posedly": endo("voxie", true), "endo_hollow_bunny_posedly": endo("bunny", true),
 		"kostra_D": kostra(),
 	}
-	var vp = voxie_suit()
-	infect(vp)
-	M["voxie_posedly"] = vp
-	var hp = HR.make_hare()
-	infect(hp, "#40ff80")
-	M["hollow_hare_posedly"] = hp
+	for k in ["voxie", "bunny"]:
+		var nm = "voxie" if k == "voxie" else "hollow_bunny"
+		M[nm + "_stavba"] = novy(k, 1)
+		M[nm + "_novy"] = novy(k, 2)
 	for i in range(1, 6):
 		M["hollow_hare_rozebrani_%d" % i] = hare_stage(i)
 	for i in range(1, 5):
@@ -542,10 +603,11 @@ func _init() -> void:
 	cam.fov = 40
 	root3.add_child(cam)
 	cam.current = true
-	await shoot(root3, [M.endo_voxie, M.endo_hollow_bunny, M.endo_voxie_posedly, M.endo_hollow_bunny_posedly], "endoskeletony", Vector3(0, 1.6, 9.5), Vector3(0, 1.2, 0))
-	await shoot(root3, [M.voxie_posedly, M.hollow_hare_posedly, M.kostra_D], "posedli_a_kostra", Vector3(0, 1.7, 7.5), Vector3(0, 1.2, 0))
+	await shoot(root3, [M.endo_voxie.duplicate(), M.endo_hollow_bunny.duplicate(), M.endo_voxie_posedly.duplicate(), M.endo_hollow_bunny_posedly.duplicate()], "endoskeletony", Vector3(0, 1.6, 9.5), Vector3(0, 1.2, 0))
+	await shoot(root3, [M.endo_voxie_posedly, M.voxie_stavba, M.voxie_novy], "novy_voxie", Vector3(0, 1.7, 7.5), Vector3(0, 1.2, 0))
+	await shoot(root3, [M.endo_hollow_bunny_posedly, M.hollow_bunny_stavba, M.hollow_bunny_novy], "novy_hollow_bunny", Vector3(0, 1.7, 7.5), Vector3(0, 1.2, 0))
 	await shoot(root3, [M.hollow_hare_rozebrani_1, M.hollow_hare_rozebrani_2, M.hollow_hare_rozebrani_3], "hare_rozebrani_1-3", Vector3(0, 2.4, 8.5), Vector3(0, 1.0, 0))
 	await shoot(root3, [M.hollow_hare_rozebrani_4, M.hollow_hare_rozebrani_5], "hare_rozebrani_4-5", Vector3(0, 2.4, 6.5), Vector3(0, 0.9, 0))
 	await shoot(root3, [M.endo_voxie_rozebrani_1, M.endo_voxie_rozebrani_2, M.endo_voxie_rozebrani_3, M.endo_voxie_rozebrani_4], "endo_rozebrani", Vector3(0, 2.6, 10.5), Vector3(0, 1.0, 0))
-	await shoot(root3, [M.endo_voxie_posedly.duplicate()], "detail_posedly", Vector3(0.5, 1.9, 2.6), Vector3(0, 1.5, 0))
+	await shoot(root3, [M.voxie_novy, M.hollow_bunny_novy], "detail_novi", Vector3(0, 1.9, 4.6), Vector3(0, 1.5, 0))
 	quit()
