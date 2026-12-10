@@ -119,7 +119,6 @@ func _ready() -> void:
 	egg.day = day
 	add_child(egg)
 	egg.setup()
-		var tn = Node.new(); tn.set_script(load("res://scripts/_t.gd")); add_child(tn)
 	hud = preload("res://scripts/hud.gd").new()
 	hud.game = self
 	var layer = CanvasLayer.new()
