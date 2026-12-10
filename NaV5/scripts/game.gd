@@ -138,7 +138,89 @@ func _ready() -> void:
 	cam.current = true
 	_spawn_anims()
 	_build_ui()
+	_build_touch_hud()
 	_show_menu()
+	get_viewport().size_changed.connect(_fit_ui)
+	_fit_ui()
+
+# ---------------------------------------------------------------- ANDROID ROZLOŽENÍ
+# UI je navržené pro 1280x720; na širokých/vysokých displejích posuneme
+# prvky ke správným okrajům (vpravo/dole), aby nezůstaly uprostřed.
+func _fit_ui() -> void:
+	var vs = get_viewport().get_visible_rect().size
+	var dx = vs.x - 1280.0
+	var dy = vs.y - 720.0
+	_fit_children(ui, dx, dy)
+
+func _fit_children(n: Node, dx: float, dy: float) -> void:
+	for c in n.get_children():
+		if not c is Control:
+			continue
+		if c.anchor_right > 0.5:      # celoplošný kontejner – roztáhne se sám
+			_fit_children(c, dx, dy)
+			continue
+		if not c.has_meta("bp"):
+			c.set_meta("bp", c.position)
+		var bp: Vector2 = c.get_meta("bp")
+		if not c.has_meta("bs"):
+			c.set_meta("bs", c.size)
+		if c.get_meta("bs").x >= 1200:   # pruhy a nápisy přes celou šířku
+			c.size.x = c.get_meta("bs").x + dx
+			c.position = Vector2(bp.x, bp.y + (dy if bp.y > 460 else 0.0))
+			continue
+		var cx = bp.x + c.size.x * 0.5
+		var cy = bp.y + c.size.y * 0.5
+		var ox = dx if cx > 760 else (dx * 0.5 if cx > 520 else 0.0)
+		var oy = dy if cy > 460 else (dy * 0.5 if cy > 260 else 0.0)
+		c.position = bp + Vector2(ox, oy)
+
+var joy_base: Panel
+var joy_knob: Panel
+var cross: Control
+
+func _build_touch_hud() -> void:
+	var mk = func(sz: float, col: Color, bw: int) -> Panel:
+		var pn = Panel.new()
+		var sb = StyleBoxFlat.new()
+		sb.bg_color = col
+		sb.border_color = Color(C_YEL, 0.8)
+		sb.set_border_width_all(bw)
+		sb.set_corner_radius_all(int(sz / 2))
+		pn.add_theme_stylebox_override("panel", sb)
+		pn.size = Vector2(sz, sz)
+		pn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return pn
+	joy_base = mk.call(180.0, Color(0.1, 0.1, 0.12, 0.35), 4)
+	joy_knob = mk.call(76.0, Color(C_YEL, 0.55), 0)
+	joy_base.add_child(joy_knob)
+	ui.add_child(joy_base)
+	ui.move_child(joy_base, 0)
+	cross = Control.new()
+	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for r in [Rect2(-1, -9, 2, 6), Rect2(-1, 3, 2, 6), Rect2(-9, -1, 6, 2), Rect2(3, -1, 6, 2)]:
+		var cr = ColorRect.new()
+		cr.color = Color(C_TXT, 0.8)
+		cr.position = r.position
+		cr.size = r.size
+		cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cross.add_child(cr)
+	ui.add_child(cross)
+	ui.move_child(cross, 0)
+
+func _touch_hud_tick() -> void:
+	if joy_base == null:
+		return
+	if Engine.get_process_frames() % 20 == 0:
+		_fit_ui()
+	var vs = get_viewport().get_visible_rect().size
+	var show = state == "day" and hud.visible and not os_ui.visible
+	joy_base.visible = show
+	cross.visible = show
+	cross.position = vs * 0.5
+	var c = joy_start if joy_id >= 0 else Vector2(150, vs.y - 170)
+	joy_base.position = c - Vector2(90, 90)
+	joy_base.modulate.a = 1.0 if joy_id >= 0 else 0.55
+	joy_knob.position = Vector2(52, 52) + joy_vec * 70.0
 
 # ---------------------------------------------------------------- SVĚT
 func _collisions() -> void:
@@ -1185,6 +1267,7 @@ func _ending_tick(dt: float) -> void:
 
 # ---------------------------------------------------------------- SMYČKA
 func _process(dt: float) -> void:
+	_touch_hud_tick()
 	msg_t -= dt
 	if msg_t <= 0:
 		msg_l.text = ""

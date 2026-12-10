@@ -259,7 +259,18 @@ func build() -> Node3D:
 	# --- Serverovna (z -30..-14) – zdroj viru
 	var srv = grp(west, "serverovna")
 	floor_(srv, -39.8, -29.8, -20.2, -14.2, m("#1a1a22", 0.5, 0.3))
-	wall_z(west, -20, -30, -14, 4)
+	wall_z(west, -20, -30, -14, 4, [[-22, 2.0]])
+	# --- Šatna a dílna údržby (x -20..-10, z -30..-14) – dřív uzavřená prázdná místnost
+	var sat = grp(west, "satna")
+	floor_(sat, -19.8, -29.8, -10.2, -14.2, tile)
+	for i in 8:
+		box(sat, Vector3(0.9, 2.1, 0.6), Vector3(-19 + i * 1.0, 1.05, -29.4), m(["#3a5a7a", "#34506e"][i % 2], 0.5, 0.6))
+		box(sat, Vector3(0.5, 0.06, 0.02), Vector3(-19 + i * 1.0, 1.8, -29.09), m("#101014"))
+	box(sat, Vector3(4, 0.45, 0.4), Vector3(-15, 0.25, -26.5), m("#6a4a2a", 0.8))
+	box(sat, Vector3(3, 0.9, 1.0), Vector3(-11, 0.45, -18), m("#4a4a52", 0.6, 0.5))   # ponk
+	box(sat, Vector3(2.6, 1.4, 0.05), Vector3(-10.25, 1.8, -18), m("#2a2a30", 0.8), Vector3(0, PI / 2, 0))
+	cedule(sat, "ŠATNA / ÚDRŽBA", Vector3(-19.75, 3.0, -22), PI / 2, "#ffd080", 44)
+	lamp(sat, Vector3(-15, 3.6, -22), "#fff0d8", 1.2)
 	for r in 4:
 		for i in 7:
 			var x = -38 + i * 2.4
@@ -273,6 +284,21 @@ func build() -> Node3D:
 	lamp(srv, Vector3(-23, 3.6, -18), "#40ff90", 1.2)
 	# chodba západ ↔ hala
 	floor_(west, -20, -14, -10, 0, tile)
+	# --- Chodba (x -40..-20, z -14..0) – dřív úplně prázdná
+	var ch = grp(west, "chodba")
+	for i in 6:
+		box(ch, Vector3(0.6, 2.0, 2.6), Vector3(-39.6, 1.0, -12 + i * 2.0), m("#4a4a54", 0.5, 0.5))   # kartotéky
+	for i in 3:
+		box(ch, Vector3(1.4, 1.0, 0.04), Vector3(-34 + i * 4.5, 2.0, -0.06), m(["#e0b838", "#b040ff", "#7a4a24"][i], 0.6), Vector3(0, PI, 0))
+	box(ch, Vector3(18, 0.12, 0.05), Vector3(-30, 1.0, -13.9), m("#e8b820", 0.5))   # žlutá linka na stěně
+	box(ch, Vector3(1.2, 1.9, 0.8), Vector3(-22, 0.95, -1.0), m("#202028", 0.5, 0.5))   # automat na kávu
+	box(ch, Vector3(0.8, 0.6, 0.04), Vector3(-22, 1.4, -1.42), m("#ff8030", 0.3, 0.0, 1.2))
+	cedule(ch, "CHODBA B – OCHRANKA >", Vector3(-30, 3.0, -0.2), PI, "#40ff80", 44)
+	for x in [-36, -28, -22]:
+		lamp(ch, Vector3(x, 3.6, -7), "#fff0d8", 1.1, 10.0)
+	lamp(off, Vector3(-37, 3.6, 12), "#fff0d8", 0.9)
+	lamp(rec, Vector3(-15, 3.6, 22), "#fff0d8", 1.0)
+	lamp(sec, Vector3(-15, 3.6, -3), "#ffe0b0", 0.8, 8.0)
 	# =============== MONTÁŽNÍ HALA (x -10..22, výška 10) ===============
 	var hall = grp(W, "montazni_hala")
 	floor_(hall, -10, -30, 22, 30, conc)
