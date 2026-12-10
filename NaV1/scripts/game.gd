@@ -119,6 +119,7 @@ func _ready() -> void:
 	egg.day = day
 	add_child(egg)
 	egg.setup()
+		var tn = Node.new(); tn.set_script(load("res://scripts/_t.gd")); add_child(tn)
 	hud = preload("res://scripts/hud.gd").new()
 	hud.game = self
 	var layer = CanvasLayer.new()
@@ -1708,7 +1709,7 @@ func update_roam_cam() -> void:
 	if fwd.length() > 0:
 		flash.look_at(roam_cam.position + fwd * 5)
 	var eye_h: float = roam.get("eye", 1.6)
-	OC.tick(oc, roam_cam.position, roam.yaw, eye_h + roam.y, roam.bob, roam.bob != oc_bob, roam.flash and not G.out, roam.on)
+	OC.tick(oc, roam_cam.position, roam.yaw, eye_h + roam.y, roam.bob, roam.bob != oc_bob, roam.flash and not G.out, roam.on and not egg.active())
 	oc_bob = roam.bob
 	flash.light_energy = (34.0 * (0.2 if randf() < 0.01 else 1.0) * LK) if roam.flash and not G.out else 0.0
 	var rid = room_at(roam.pos.x, roam.pos.z)
