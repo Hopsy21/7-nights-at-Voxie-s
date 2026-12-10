@@ -63,6 +63,9 @@ var home_phone_mat: StandardMaterial3D
 var home_pl: OmniLight3D
 var crt_canvas: Node2D
 var torch: Node3D
+const OC := preload("res://scripts/oc.gd")
+var oc: Dictionary
+var oc_bob := 0.0
 var torch_lens: StandardMaterial3D
 var item_node: Node3D
 var item_mat: StandardMaterial3D
@@ -650,31 +653,10 @@ func _build_chars() -> void:
 	COC.visible = false
 
 func _build_items() -> void:
-	torch = Node3D.new()
-	cam.add_child(torch)
-	torch.position = Vector3(0.22, -0.24, -0.45)
-	torch.rotation = Vector3(0.08, 0.05, 0)
-	var body = MeshInstance3D.new()
-	var cy = CylinderMesh.new()
-	cy.top_radius = 0.03
-	cy.bottom_radius = 0.03
-	cy.height = 0.22
-	body.mesh = cy
-	body.material_override = _mat("#2a2a30")
-	body.rotation.x = PI / 2
-	torch.add_child(body)
-	var lens = MeshInstance3D.new()
-	var sp = SphereMesh.new()
-	sp.radius = 0.04
-	sp.height = 0.02
-	lens.mesh = sp
-	torch_lens = StandardMaterial3D.new()
-	torch_lens.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lens.material_override = torch_lens
-	lens.position = Vector3(0, 0, -0.12)
-	torch.add_child(lens)
-	_box(Vector3(0.09, 0.07, 0.1), _mat("#c89a78"), Vector3(0, -0.02, 0.03), torch)
-	torch.visible = false
+	oc = OC.build(cam, self)
+	torch = oc.vm
+	torch_lens = oc.lens
+	OC.tick(oc, Vector3.ZERO, 0, 1.5, 0, false, false, false)
 	# úkolový předmět
 	item_node = Node3D.new()
 	add_child(item_node)
@@ -2117,10 +2099,11 @@ func render(t: float, dt: float) -> void:
 	_render_item(t, roaming)
 	anim_building(t, dt, roaming)
 	env.ambient_light_energy = 0.55 if roaming else 0.35
-	torch.visible = roaming
-	torch_lens.albedo_color = Color("#fff3c4") if (G and G.flash) else Color("#333333")
 	if roaming:
-		torch.position.y = -0.24 + sin(G.rp.bob) * 0.01
+		OC.tick(oc, cam.position, G.rp.yaw, cam.position.y, G.rp.bob, G.rp.bob != oc_bob, G.flash, true)
+		oc_bob = G.rp.bob
+	else:
+		OC.tick(oc, Vector3.ZERO, 0, 1.5, 0, false, false, false)
 	if egg_head.get_parent() == cam:
 		egg_head.visible = roaming and (G.peace or G.egg != null)
 		if G and G.egg == null and hud.inspect == null:
@@ -2391,7 +2374,7 @@ func cut_pose(t: float, dt: float) -> void:
 	var p = G.rp
 	var v = G.vox
 	var ct: float = c.t
-	torch.visible = false
+	OC.tick(oc, Vector3.ZERO, 0, 1.5, 0, false, false, false)
 	if c.k == "hs" or c.k == "photo":
 		cam.position = Vector3(p.x, 1.5, p.z)
 		cam.rotation = Vector3(-0.04, p.yaw, 0)

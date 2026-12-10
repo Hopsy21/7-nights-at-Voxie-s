@@ -1313,6 +1313,7 @@ func to_menu() -> void:
 	sys.shadow_vox.visible = false
 	sys.shadow_d.visible = false
 	sys.flash.light_energy = 0.0
+	sys.oc_hide()
 	if ex_light:
 		ex_light.visible = false
 	sys.hare_fire.emitting = false
@@ -1345,6 +1346,8 @@ func _process(delta: float) -> void:
 	hud.queue_redraw()
 
 func render(dt: float) -> void:
+	if not (S == "play" and G and G.roam):
+		sys.oc_hide()
 	var pm: ShaderMaterial = post.material
 	pm.set_shader_parameter("uT", t_now)
 	var sway = 0.0
@@ -1385,6 +1388,7 @@ func render(dt: float) -> void:
 				cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * G.shake * 0.15
 		"play":
 			sys.flash.light_energy = 0.0
+			sys.oc_hide()
 			var s: float = G.nausea
 			cam.position = EYE + Vector3(sin(t_now * 0.9) * 0.03 * s, sin(t_now * 1.3) * 0.02 * s, 0)
 			cam.rotation = Vector3(-0.08 * G.monA + sin(t_now * 0.6) * 0.03 * s * s, G.look * (1 - G.monA), sin(t_now * 0.7) * 0.09 * pow(s, 1.5))

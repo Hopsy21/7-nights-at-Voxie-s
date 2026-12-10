@@ -324,11 +324,21 @@ func roam_tick(dt: float) -> void:
 	if Vector2(hp.x, hp.z).distance_to(Vector2(p.x, p.z)) < 1.25 and absf(hp.y) < 0.5 and not game.G.hare.get("dead", false) and not game.DEV.god and game.G.hare.get("flee", 0.0) <= 0:
 		game.jumpscare()
 
+const OC := preload("res://scripts/oc.gd")
+var oc: Dictionary
+var oc_bob := 0.0
 func roam_cam(dt: float) -> void:
 	var p = game.G.rp
+	if oc.is_empty():
+		oc = OC.build(game.cam, game)
 	var s: float = game.G.nausea
 	game.cam.position = Vector3(p.x, 1.6 + sin(p.bob * 2) * 0.03, p.z)
 	game.cam.rotation = Vector3(p.pitch + sin(game.t_now * 0.6) * 0.03 * s, p.yaw, sin(game.t_now * 0.7) * 0.08 * s * s)
+	OC.tick(oc, game.cam.position, p.yaw, game.cam.position.y, p.bob, p.bob != oc_bob, true, true)
+	oc_bob = p.bob
+func oc_hide() -> void:
+	if not oc.is_empty():
+		OC.tick(oc, Vector3.ZERO, 0, 1.6, 0, false, false, false)
 
 ## co je v dosahu k akci
 func target():

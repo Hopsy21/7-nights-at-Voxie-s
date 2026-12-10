@@ -40,6 +40,9 @@ var office = {}
 var office_cam: Camera3D
 var cams3d = {}
 var roam_cam: Camera3D
+const OC := preload("res://scripts/oc.gd")
+var oc: Dictionary
+var oc_bob := 0.0
 var show_cam: Camera3D
 var env: Environment
 var hemi_amb = 0.55
@@ -242,6 +245,9 @@ func _build_scene() -> void:
 	roam_cam.far = 60
 	roam_cam.rotation_order = EULER_ORDER_YXZ
 	add_child(roam_cam)
+	oc = OC.build(roam_cam, self)
+	oc.vm.visible = false
+	oc.body.visible = false
 	flash = SpotLight3D.new()
 	flash.light_color = Color("#fff3d0")
 	flash.spot_range = 16
@@ -1197,6 +1203,9 @@ func roam_reset() -> void:
 	roam.tired = false
 	roam.on = false
 	roam.flash = false
+	if oc:
+		oc.vm.visible = false
+		oc.body.visible = false
 	roam.joy = null
 	roam.look = null
 	roam.keys = {}
@@ -1698,6 +1707,9 @@ func update_roam_cam() -> void:
 	flash.global_position = roam_cam.position + fwd * 0.2 - Vector3(0, 0.15, 0)
 	if fwd.length() > 0:
 		flash.look_at(roam_cam.position + fwd * 5)
+	var eye_h: float = roam.get("eye", 1.6)
+	OC.tick(oc, roam_cam.position, roam.yaw, eye_h + roam.y, roam.bob, roam.bob != oc_bob, roam.flash and not G.out, roam.on)
+	oc_bob = roam.bob
 	flash.light_energy = (34.0 * (0.2 if randf() < 0.01 else 1.0) * LK) if roam.flash and not G.out else 0.0
 	var rid = room_at(roam.pos.x, roam.pos.z)
 	if rid != null and rid != "OFF":
