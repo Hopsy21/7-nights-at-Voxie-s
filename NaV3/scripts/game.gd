@@ -693,8 +693,48 @@ func new_night(n: int) -> void:
 		end_out.visible = false
 	G.kroupa = n > 1 and n < 8
 	sys.setup(n)
-func start_night(n: int) -> void:
+var vid_layer: CanvasLayer
+func _play_video(path: String, then: Callable) -> void:
+	S = "video"
+	vid_layer = CanvasLayer.new()
+	vid_layer.layer = 50
+	add_child(vid_layer)
+	var bg = ColorRect.new()
+	bg.color = Color.BLACK
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vid_layer.add_child(bg)
+	var vp = VideoStreamPlayer.new()
+	vp.stream = load(path)
+	vp.expand = true
+	vp.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vid_layer.add_child(vp)
+	var skip = Button.new()
+	skip.text = "PŘESKOČIT ▶"
+	skip.add_theme_font_size_override("font_size", 26)
+	skip.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	skip.position = Vector2(-260, -90)
+	skip.size = Vector2(230, 64)
+	skip.modulate.a = 0.75
+	vid_layer.add_child(skip)
+	var done := [false]
+	var fin = func():
+		if done[0]:
+			return
+		done[0] = true
+		vid_layer.queue_free()
+		vid_layer = null
+		then.call()
+	vp.finished.connect(fin)
+	skip.pressed.connect(fin)
+	vp.play()
+
+func start_night(n: int, skip_video := false) -> void:
 	audio.stop_menu_song()
+	if n == 3 and not skip_video:
+		# před 3. nocí: video – Tomáš (pan Kroupa) a jeho táta D., rok 1997
+		_play_video("res://video/tomas_a_tata.ogv", start_night.bind(3, true))
+		return
 	if n == 1:
 		start_arrive()
 		return
@@ -1343,6 +1383,8 @@ func to_menu() -> void:
 
 # ==================================================================
 func _process(delta: float) -> void:
+	if S != "menu" and S != "extras" and S != "custom" and audio.menu.playing:
+		audio.stop_menu_song()   # pojistka: písnička z menu nikdy nehraje ve hře
 	var dt = minf(delta, 0.1)
 	t_now += dt
 	scene_t += dt

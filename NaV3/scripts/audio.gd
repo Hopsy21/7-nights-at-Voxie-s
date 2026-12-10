@@ -76,14 +76,19 @@ func start_ambient() -> void:
 		ambient.play()
 func stop_ambient() -> void:
 	ambient.stop()
+var menu_tw: Tween
 func start_menu_song() -> void:
 	if menu.playing:
 		return
+	if menu_tw:
+		menu_tw.kill()
 	menu.volume_db = -40
 	menu.play()
-	create_tween().tween_property(menu, "volume_db", linear_to_db(0.8), 1.5)
+	menu_tw = create_tween()
+	menu_tw.tween_property(menu, "volume_db", linear_to_db(0.8), 1.5)
 func stop_menu_song() -> void:
-	if menu.playing:
-		var t = create_tween()
-		t.tween_property(menu, "volume_db", -40.0, 0.5)
-		t.tween_callback(menu.stop)
+	# okamžitě a vždy – dřív mohl dobíhající fade-in písničku nechat hrát ve hře
+	if menu_tw:
+		menu_tw.kill()
+		menu_tw = null
+	menu.stop()
