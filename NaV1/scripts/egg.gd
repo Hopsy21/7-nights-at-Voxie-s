@@ -276,7 +276,8 @@ func _upd_cocoa(dt: float) -> void:
 				m.emission_enabled = false
 			Input.vibrate_handheld(600)
 			_say_pain("Ema", "AÁÁ! To bolí! Pusť mě!", Color("#ffb0d8"), 2.0)
-			game.say_later(1.3, func(): if E.ph == "rip": _say_pain("Cocoa", "C̷O̴C̸O̵A̶.SYS – BOLEST… BOLEST… HLAVA ODPOJOVÁNA", Color("#ff8080"), 1.8))
+			game.say_later(1.0, func(): if E.ph == "rip": _say_pain("Ema", "Moje hlava… ne, ne, NE! Prosím, přestaň!", Color("#ffb0d8"), 1.4))
+			game.say_later(2.2, func(): if E.ph == "rip": _say_pain("Cocoa", "Au… au… bolí to… Emo, vydrž…", Color("#ff9a7a"), 1.2))
 		if E.get("tp", false):
 			E.gl = E.get("gl", 0.0) - dt
 			if E.gl <= 0:
