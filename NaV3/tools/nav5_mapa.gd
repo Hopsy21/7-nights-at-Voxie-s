@@ -290,7 +290,6 @@ func build() -> Node3D:
 		box(ch, Vector3(0.6, 2.0, 2.6), Vector3(-39.6, 1.0, -12 + i * 2.0), m("#4a4a54", 0.5, 0.5))   # kartotéky
 	for i in 3:
 		box(ch, Vector3(1.4, 1.0, 0.04), Vector3(-34 + i * 4.5, 2.0, -0.06), m(["#e0b838", "#b040ff", "#7a4a24"][i], 0.6), Vector3(0, PI, 0))
-	box(ch, Vector3(18, 0.12, 0.05), Vector3(-30, 1.0, -13.9), m("#e8b820", 0.5))   # žlutá linka na stěně
 	box(ch, Vector3(1.2, 1.9, 0.8), Vector3(-22, 0.95, -1.0), m("#202028", 0.5, 0.5))   # automat na kávu
 	box(ch, Vector3(0.8, 0.6, 0.04), Vector3(-22, 1.4, -1.42), m("#ff8030", 0.3, 0.0, 1.2))
 	cedule(ch, "CHODBA B – OCHRANKA >", Vector3(-30, 3.0, -0.2), PI, "#40ff80", 44)
@@ -306,15 +305,24 @@ func build() -> Node3D:
 	wall_x(hall, 30, -10, 22, 10, [[6, 4.0]])
 	wall_x(hall, -30, -10, 22, 10)
 	roof(roofs, -10, -30, 22, 30, 10)
+	# stěna hala ↔ skladiště s velkými vraty (dřív tu stěna chyběla a jediná cesta vedla přes kostymérnu)
+	wall_z(hall, 22, -30, 30, 10, [[-12, 4.0], [2, 6.0]], m("#2e2e38", 0.85))
+	for gz in [2.0, -12.0]:
+		var gw = 6.0 if gz == 2.0 else 4.0
+		box(hall, Vector3(0.4, 0.3, gw + 0.6), Vector3(22, 2.75, gz), m("#e8b820", 0.5, 0.3))
+		box(hall, Vector3(0.4, 2.6, 0.3), Vector3(22, 1.3, gz - gw * 0.5 - 0.15), m("#e8b820", 0.5, 0.3))
+		box(hall, Vector3(0.4, 2.6, 0.3), Vector3(22, 1.3, gz + gw * 0.5 + 0.15), m("#e8b820", 0.5, 0.3))
+		box(hall, Vector3(0.05, 0.3, 1.0), Vector3(21.75, 3.4, gz), m("#ff9020", 0.3, 0.0, 3.0))
+	cedule(hall, "SKLADIŠTĚ >", Vector3(21.8, 3.8, 2), -PI / 2, "#ffd040", 60)
 	cedule(hall, "MONTÁŽNÍ HALA", Vector3(6, 8.5, -29.8), 0.0, "#ffd040", 120)
 	# žluté pruhy, dvě linky
 	for x in [-1.5, 13.5]:
 		box(hall, Vector3(0.2, 0.012, 56), Vector3(x - 2.0, 0.006, 0), m("#e0c020", 0.7))
 		box(hall, Vector3(0.2, 0.012, 56), Vector3(x + 2.0, 0.006, 0), m("#e0c020", 0.7))
-		conveyor(hall, Vector3(x, 0, -2), 44)
-		for i in 5:
-			robot_arm(hall, Vector3(x - 2.6, 0, -18 + i * 8), 0.0)
-			robot_arm(hall, Vector3(x + 2.6, 0, -14 + i * 8), PI)
+		conveyor(hall, Vector3(x, 0, -2), 30)     # kratší pás – průchody na obou koncích
+		for i in 4:
+			robot_arm(hall, Vector3(x - 2.6, 0, -14 + i * 8), 0.0)
+			robot_arm(hall, Vector3(x + 2.6, 0, -11 + i * 8), PI)
 	cedule(hall, "LINKA A – VOXIE", Vector3(-1.5, 5.0, 21), 0.0, "#ffb060", 70)
 	cedule(hall, "LINKA B – HOLLOW BUNNY", Vector3(13.5, 5.0, 21), 0.0, "#ffe070", 70)
 	# stavební stanoviště: dva rozestavění Endo-Voxeli uprostřed (denní úkol)
@@ -428,9 +436,57 @@ func build() -> Node3D:
 		for j in 3:
 			lamp(sk, Vector3(28 + i * 9, 11.4, -30 + j * 22), "#e8f0ff", 1.5, 20)
 	lamp(sk, Vector3(52, 8, 4), "#ff4040", 1.5, 10)
-	# venkovní světla
+	# ---------------- VENKU: fasáda, vjezd, plot, kamiony
+	var ven = grp(W, "venku")
+	var glass = m("#203048", 0.15, 0.6, 0.35)
+	for i in 10:   # okna západního křídla
+		box(ven, Vector3(1.8, 1.2, 0.08), Vector3(-38 + i * 3.0, 2.2, 30.2), glass)
+		box(ven, Vector3(2.0, 0.1, 0.2), Vector3(-38 + i * 3.0, 1.55, 30.25), m("#8c8e96", 0.4, 0.8))
+	for i in 8:    # pás oken haly
+		box(ven, Vector3(3.0, 1.0, 0.08), Vector3(-8 + i * 4.0, 7.5, 30.2), glass)
+	box(ven, Vector3(8, 0.3, 4), Vector3(-25, 3.4, 32), m("#2b2e33", 0.5, 0.6))     # stříška nad vchodem
+	for sx in [-1, 1]:
+		cyl(ven, 0.12, 3.4, Vector3(-25 + 3.6 * sx, 1.7, 33.7), m("#8c8e96", 0.4, 0.8))
+	box(ven, Vector3(8, 0.08, 0.1), Vector3(-25, 3.2, 34.0), m("#e8b820", 0.4, 0.0, 1.5))
+	box(ven, Vector3(5, 0.05, 2.5), Vector3(-25, 0.03, 31.6), m("#1a1a1e", 0.9))    # rohožka
+	for i in 26:   # žluto-černý pruh po fasádě
+		box(ven, Vector3(1.0, 0.25, 0.06), Vector3(-39.5 + i * 2.4, 0.4, 30.2), m("#e8b820" if i % 2 == 0 else "#101010", 0.6))
+	# plot kolem pozemku
+	for i in 30:
+		cyl(ven, 0.05, 2.2, Vector3(-58 + i * 4.0, 1.1, 49.5), m("#5a5a62", 0.4, 0.8))
+	box(ven, Vector3(118, 1.8, 0.04), Vector3(1, 1.1, 49.5), m("#3a3a40", 0.6, 0.7, 0.0))
+	for i in 22:
+		cyl(ven, 0.05, 2.2, Vector3(-59.5, 1.1, -44 + i * 4.3), m("#5a5a62", 0.4, 0.8))
+	box(ven, Vector3(0.04, 1.8, 94), Vector3(-59.5, 1.1, 3), m("#3a3a40", 0.6, 0.7))
+	# závora a vrátnice
+	box(ven, Vector3(2.4, 2.8, 2.4), Vector3(-48, 1.4, 44), m("#d0c8b8", 0.6))
+	box(ven, Vector3(2.0, 0.9, 0.08), Vector3(-48, 1.9, 45.22), glass)
+	box(ven, Vector3(6, 0.15, 0.15), Vector3(-44, 1.1, 46), m("#e02020", 0.5))
+	# kamion u nakládací rampy
+	for t in [[46.0, 40.0], [55.0, 41.0]]:
+		var tr = grp(ven, "kamion", Vector3(t[0], 0, t[1]))
+		box(tr, Vector3(3.0, 3.4, 10), Vector3(0, 2.3, 0), m("#e0e0e4", 0.6))
+		cedule(tr, "VOXIEWORKS", Vector3(1.52, 2.6, 0), PI / 2, "#b040ff", 60)
+		box(tr, Vector3(2.8, 2.6, 2.6), Vector3(0, 1.8, 6.4), m("#2050a0", 0.5, 0.4))
+		box(tr, Vector3(2.4, 1.0, 0.05), Vector3(0, 2.4, 7.72), glass)
+		for z in [-3.5, -2.2, 5.8]:
+			for sx in [-1, 1]:
+				cyl(tr, 0.5, 0.4, Vector3(1.35 * sx, 0.5, z), m("#101010"), Vector3(0, 0, PI / 2))
+	box(ven, Vector3(12, 1.2, 4), Vector3(50, 0.6, 32), m("#4a4a50", 0.9))   # rampa
+	# zaparkovaná auta
+	for i in 6:
+		var cx = -36 + i * 9.0
+		var col = ["#802020", "#202060", "#606060", "#e0e0e0", "#204020", "#101010"][i]
+		box(ven, Vector3(1.9, 0.8, 4.2), Vector3(cx, 0.6, 40), m(col, 0.4, 0.5))
+		box(ven, Vector3(1.7, 0.6, 2.2), Vector3(cx, 1.3, 39.8), glass)
+	# stožárová světla
+	for i in 6:
+		var lx = -50 + i * 18.0
+		cyl(ven, 0.12, 7, Vector3(lx, 3.5, 46), m("#5a5a62", 0.4, 0.8))
+		box(ven, Vector3(1.2, 0.2, 0.6), Vector3(lx, 7.0, 45.6), m("#fff0c0", 0.3, 0.0, 3.0))
+		lamp(ven, Vector3(lx, 6.5, 45), "#ffd8a0", 1.4, 16)
 	for i in 4:
-		lamp(W, Vector3(-36 + i * 10, 6, 36), "#ffd8a0", 1.2, 14)
+		lamp(W, Vector3(-36 + i * 10, 6, 36), "#ffd8a0", 1.0, 14)
 	return W
 
 func save(n: Node3D, nm: String) -> void:

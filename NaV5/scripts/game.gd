@@ -139,6 +139,8 @@ func _ready() -> void:
 	_spawn_anims()
 	_build_ui()
 	_build_touch_hud()
+	_build_menu_stage()
+	_find_factory_motion()
 	_show_menu()
 	get_viewport().size_changed.connect(_fit_ui)
 	_fit_ui()
@@ -222,6 +224,100 @@ func _touch_hud_tick() -> void:
 	joy_base.modulate.a = 1.0 if joy_id >= 0 else 0.55
 	joy_knob.position = Vector2(52, 52) + joy_vec * 70.0
 
+# ---------------------------------------------------------------- MENU SCÉNA
+# Jako v jedničce: animatronici na pódiu ve tmě, blikají a glitchují.
+const STAGE := Vector3(0, -200, 0)
+var stage_root: Node3D
+var stage_figs := []
+var stage_spot: SpotLight3D
+var stage_red: OmniLight3D
+var glitch_t := 0.0
+
+func _build_menu_stage() -> void:
+	stage_root = Node3D.new()
+	add_child(stage_root)
+	stage_root.position = STAGE
+	_box(stage_root, Vector3(14, 0.4, 8), Vector3(0, -0.2, 0), "#1a1a1e")
+	_box(stage_root, Vector3(14, 8, 0.3), Vector3(0, 4, -3.5), "#120d16")
+	for i in 14:   # žluto-černý okraj pódia
+		_box(stage_root, Vector3(1.0, 0.12, 0.1), Vector3(-6.5 + i * 1.0, 0.02, 2.0), "#e8b820" if i % 2 == 0 else "#101010")
+	var defs = [["voxie_novy", "endo_voxie_posedly", Vector3(1.6, 0, 0), 0.25], ["hollow_bunny_novy", "endo_hollow_bunny_posedly", Vector3(4.2, 0, 0.4), -0.3]]
+	for d in defs:
+		var a = load("res://models/%s.glb" % d[0]).instantiate()
+		var b = load("res://models/%s.glb" % d[1]).instantiate()
+		for n in [a, b]:
+			stage_root.add_child(n)
+			n.position = d[2]
+			n.rotation.y = d[3]
+		b.visible = false
+		stage_figs.append({"a": a, "b": b, "base": d[2], "g": 0.0})
+	stage_spot = SpotLight3D.new()
+	stage_root.add_child(stage_spot)
+	stage_spot.position = Vector3(2.9, 7, 4)
+	stage_spot.look_at_from_position(stage_spot.position, STAGE + Vector3(2.9, 1.2, 0))
+	stage_spot.spot_angle = 30
+	stage_spot.light_energy = 6
+	stage_spot.spot_range = 14
+	stage_spot.light_color = Color("#fff0d0")
+	stage_red = OmniLight3D.new()
+	stage_root.add_child(stage_red)
+	stage_red.position = Vector3(3, 1.5, 2)
+	stage_red.light_color = Color("#ff2030")
+	stage_red.omni_range = 7
+	stage_red.light_energy = 0.0
+	stage_root.visible = false
+
+func _menu_stage_tick(dt: float) -> void:
+	stage_root.visible = true
+	var tm = Time.get_ticks_msec() / 1000.0
+	cam.global_position = STAGE + Vector3(-0.6, 1.3, 4.2) + Vector3(sin(tm * 0.3) * 0.15, 0, 0)
+	cam.look_at(STAGE + Vector3(1.2, 1.25, 0))
+	glitch_t -= dt
+	stage_spot.light_energy = 6.0 * (0.85 + 0.15 * sin(tm * 23.0)) * (0.1 if fmod(tm, 4.3) < 0.12 else 1.0)
+	stage_red.light_energy = maxf(0.0, stage_red.light_energy - dt * 6)
+	for f in stage_figs:
+		f.g -= dt
+		if f.g <= 0 and randf() < dt * 0.9:
+			f.g = randf_range(0.08, 0.45)
+			stage_red.light_energy = 3.0
+			if randf() < 0.3:
+				snd("spark", 0.25)
+		var on = f.g > 0
+		var j = Vector3(randf() - 0.5, (randf() - 0.5) * 0.3, randf() - 0.5) * 0.12 if on else Vector3.ZERO
+		f.a.position = f.base + j
+		f.b.position = f.base + j
+		# glitch: oblek probliká na endoskeleton
+		var endo = on and fmod(tm * 17.0, 1.0) < 0.5
+		f.a.visible = not endo
+		f.b.visible = endo
+		f.a.rotation.z = (randf() - 0.5) * 0.15 if on else 0.0
+
+# ---------------------------------------------------------------- ŽIVÁ TOVÁRNA
+var belt_parts := []   # [MeshInstance3D, z_min, z_max]
+var arms := []         # [Node3D, base_rot, phase]
+
+func _find_factory_motion() -> void:
+	for g in map.find_children("pas*", "Node3D", true, false):
+		var len := 0.0
+		for c in g.get_children():
+			if c is MeshInstance3D and c.position.y > 0.85 and c.position.y < 0.95:
+				len = maxf(len, c.get_aabb().size.z)
+		for c in g.get_children():
+			if c is MeshInstance3D and c.position.y > 1.1:
+				belt_parts.append([c, -len * 0.5 + 0.4, len * 0.5 - 0.4])
+	for g in map.find_children("robot_rameno*", "Node3D", true, false):
+		arms.append([g, g.rotation.y, randf() * TAU])
+
+func _factory_tick(dt: float) -> void:
+	var tm = Time.get_ticks_msec() / 1000.0
+	for b in belt_parts:
+		var mi: MeshInstance3D = b[0]
+		mi.position.z += dt * 0.9
+		if mi.position.z > b[2]:
+			mi.position.z = b[1]
+	for a in arms:
+		a[0].rotation.y = a[1] + sin(tm * 0.9 + a[2]) * 0.7
+
 # ---------------------------------------------------------------- SVĚT
 func _collisions() -> void:
 	var body = StaticBody3D.new()
@@ -230,6 +326,8 @@ func _collisions() -> void:
 		var bb: AABB = mi.get_aabb()
 		var xf: Transform3D = mi.global_transform
 		var sz = bb.size * xf.basis.get_scale()
+		if mi.get_parent().name.begins_with("robot_rameno") and mi.position.y > 0.5:
+			continue   # pohyblivé rameno – kolize jen u podstavce
 		if sz.x < 0.25 and sz.z < 0.25:
 			continue
 		if sz.y < 0.2 and bb.position.y + xf.origin.y > 2.5:
@@ -552,12 +650,12 @@ func _build_ui() -> void:
 	# menu
 	menu_ui = _full(ui)
 	var bg = ColorRect.new()
-	bg.color = Color("#101214", 0.88)
+	bg.color = Color("#101214", 0.25)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu_ui.add_child(bg)
 	_haz(menu_ui, Vector2(0, 0), Vector2(1280, 26))
 	_haz(menu_ui, Vector2(0, 694), Vector2(1280, 26))
-	var tp2 = _plate(menu_ui, Vector2(250, 70), Vector2(780, 190), true)
+	var tp2 = _plate(menu_ui, Vector2(40, 60), Vector2(780, 190), true)
 	var t = _lbl(tp2, "7 NIGHT'S AT VOXIE'S 5", 46, Vector2(0, 34), 780, C_YEL)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var t2 = _lbl(tp2, "V O X I E W O R K S", 30, Vector2(0, 96), 780, C_TXT)
@@ -852,6 +950,7 @@ func _start_day(n := 1) -> void:
 	state = "day"
 	cam.position = Vector3(0, 1.6, 0)
 	menu_ui.visible = false
+	stage_root.visible = false
 	dead_ui.visible = false
 	night_ui.visible = false
 	big.text = ""
@@ -1025,6 +1124,7 @@ func _start_night(n := 1) -> void:
 		_prop("hare", "", Vector3.ZERO)
 	cam.position = Vector3(0, 1.6, 0)
 	menu_ui.visible = false
+	stage_root.visible = false
 	dead_ui.visible = false
 	hud.visible = true
 	obj_l.text = ""
@@ -1276,12 +1376,11 @@ func _process(dt: float) -> void:
 	_os_tick(dt)
 	match state:
 		"menu":
-			yaw += dt * 0.05
-			cam.global_position = Vector3(-25, 6, 50)
-			cam.look_at(Vector3(-5, 3, 0))
+			_menu_stage_tick(dt)
 			return
 		"day":
 			_day_move(dt)
+			_factory_tick(dt)
 		"night":
 			_night_tick(dt)
 			look_yaw = lerp_angle(look_yaw, -look_side * PI / 2, minf(1.0, dt * 6))
