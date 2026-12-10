@@ -35,6 +35,8 @@ var hud: Control
 var obj_l: Label
 var msg_l: Label
 var big: Label
+var obj_plate: Panel
+var msg_plate: Panel
 var use_btn: Button
 var night_ui: Control
 var time_l: Label
@@ -296,23 +298,123 @@ func _lbl(p: Node, txt: String, size: int, pos: Vector2, w := 0.0, col := Color.
 	p.add_child(l)
 	return l
 
+## ---- průmyslový styl VoxieWorks: kov, nýty, výstražné pruhy, LED displeje
+const C_STEEL := Color("#2b2e33")
+const C_STEEL_D := Color("#1c1e22")
+const C_EDGE := Color("#565b63")
+const C_YEL := Color("#e8b820")
+const C_TXT := Color("#eee6d0")
+const C_LED := Color("#5aff6a")
+var HAZ: ImageTexture
+var HAZ_R: ImageTexture
+
+func _make_haz(a: Color, b: Color) -> ImageTexture:
+	var img = Image.create(48, 48, false, Image.FORMAT_RGBA8)
+	for y in 48:
+		for x in 48:
+			img.set_pixel(x, y, a if ((x + y) / 12) % 2 == 0 else b)
+	return ImageTexture.create_from_image(img)
+
+func _haz(p: Control, pos: Vector2, sz: Vector2, red := false) -> TextureRect:
+	if HAZ == null:
+		HAZ = _make_haz(C_YEL, Color("#141414"))
+		HAZ_R = _make_haz(Color("#c02020"), Color("#141414"))
+	var t = TextureRect.new()
+	t.texture = HAZ_R if red else HAZ
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_TILE
+	t.position = pos
+	t.size = sz
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(t)
+	return t
+
+func _steel(bg := C_STEEL, edge := C_EDGE, w := 3) -> StyleBoxFlat:
+	var sb = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = edge
+	sb.set_border_width_all(w)
+	sb.set_corner_radius_all(3)
+	sb.shadow_color = Color(0, 0, 0, 0.6)
+	sb.shadow_size = 6
+	sb.shadow_offset = Vector2(3, 4)
+	return sb
+
+func _rivets(p: Control, sz: Vector2) -> void:
+	for c in [Vector2(8, 8), Vector2(sz.x - 16, 8), Vector2(8, sz.y - 16), Vector2(sz.x - 16, sz.y - 16)]:
+		var r = Panel.new()
+		var sb = StyleBoxFlat.new()
+		sb.bg_color = Color("#8a9098")
+		sb.border_color = Color("#3a3d42")
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(4)
+		r.add_theme_stylebox_override("panel", sb)
+		r.position = c
+		r.size = Vector2(8, 8)
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(r)
+
+## kovová deska s nýty, volitelně výstražný pruh nahoře
+func _plate(p: Control, pos: Vector2, sz: Vector2, stripe := false, red := false) -> Panel:
+	var w = Panel.new()
+	w.position = pos
+	w.size = sz
+	w.add_theme_stylebox_override("panel", _steel())
+	w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(w)
+	if stripe:
+		_haz(w, Vector2(3, 3), Vector2(sz.x - 6, 10), red)
+	_rivets(w, sz)
+	return w
+
+## LED displej (černé okno, zelené číslice)
+func _led(p: Control, pos: Vector2, sz: Vector2, size: int) -> Label:
+	var w = Panel.new()
+	w.position = pos
+	w.size = sz
+	w.add_theme_stylebox_override("panel", _steel(Color("#050806"), Color("#3a3f46"), 4))
+	w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(w)
+	var l = _lbl(w, "", size, Vector2(0, 0), 0, C_LED)
+	l.size = sz
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_color_override("font_outline_color", Color("#0e4a1a"))
+	l.add_theme_constant_override("outline_size", 5)
+	return l
+
 func _btn(p: Control, txt: String, pos: Vector2, sz: Vector2, cb: Callable, col := Color("#3a2060")) -> Button:
 	var b = Button.new()
-	b.text = txt
+	b.text = txt.to_upper() if txt.length() < 24 else txt
 	b.position = pos
 	b.size = sz
 	b.add_theme_font_override("font", font)
-	b.add_theme_font_size_override("font_size", 22)
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = Color(col, 0.85)
-	sb.border_color = Color("#b080ff")
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
+	b.add_theme_font_size_override("font_size", 20)
+	var accent = C_YEL
+	if col.r > col.g + 0.15 and col.r > 0.35:
+		accent = Color("#e04030")
+	elif col.g > col.r + 0.1 and col.g > 0.3:
+		accent = Color("#40d060")
+	elif col.b > col.r + 0.15 and col.b > 0.4:
+		accent = Color("#40a0ff")
+	elif col.v < 0.15:
+		accent = Color("#80868e")
+	var sb = _steel(Color("#383c43"), accent, 3)
+	sb.border_width_left = 9
 	b.add_theme_stylebox_override("normal", sb)
-	var sp = sb.duplicate()
-	sp.bg_color = Color("#6a40b0")
-	b.add_theme_stylebox_override("pressed", sp)
 	b.add_theme_stylebox_override("hover", sb)
+	var sp = _steel(accent, accent.darkened(0.4), 3)
+	sp.border_width_left = 9
+	sp.shadow_size = 1
+	b.add_theme_stylebox_override("pressed", sp)
+	var sd = _steel(Color("#1a1c20"), Color("#33363b"), 3)
+	b.add_theme_stylebox_override("disabled", sd)
+	b.add_theme_color_override("font_color", C_TXT)
+	b.add_theme_color_override("font_hover_color", C_TXT)
+	b.add_theme_color_override("font_pressed_color", Color("#141414"))
+	b.add_theme_color_override("font_disabled_color", Color("#55595f"))
+	b.add_theme_color_override("font_outline_color", Color.BLACK)
+	b.add_theme_constant_override("outline_size", 4)
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(cb)
 	p.add_child(b)
@@ -329,40 +431,58 @@ func _build_ui() -> void:
 	ui = CanvasLayer.new()
 	add_child(ui)
 	hud = _full(ui)
-	obj_l = _lbl(hud, "", 22, Vector2(20, 16), 900, Color("#ffd870"))
-	msg_l = _lbl(hud, "", 24, Vector2(140, 560), 1000)
+	obj_plate = _plate(hud, Vector2(14, 12), Vector2(820, 78), true)
+	var ot = _lbl(obj_plate, "▶ PRACOVNÍ ÚKOL", 14, Vector2(18, 16), 0, C_YEL)
+	ot.add_theme_constant_override("outline_size", 0)
+	obj_l = _lbl(obj_plate, "", 19, Vector2(18, 36), 790, C_TXT)
+	msg_plate = _plate(hud, Vector2(150, 548), Vector2(980, 64))
+	msg_l = _lbl(msg_plate, "", 21, Vector2(10, 8), 960, C_TXT)
 	msg_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	use_btn = _btn(hud, "POUŽÍT (E)", Vector2(1060, 470), Vector2(190, 80), _use)
 	use_btn.visible = false
 	# noc
 	night_ui = _full(ui)
 	night_ui.visible = false
-	time_l = _lbl(night_ui, "", 34, Vector2(1080, 14), 0, Color("#ffffff"))
-	power_l = _lbl(night_ui, "", 22, Vector2(20, 640), 0, Color("#80ff90"))
+	var tp = _plate(night_ui, Vector2(1040, 10), Vector2(228, 96), true)
+	var tt = _lbl(tp, "SMĚNA", 13, Vector2(16, 16), 0, C_YEL)
+	tt.add_theme_constant_override("outline_size", 0)
+	time_l = _led(tp, Vector2(12, 34), Vector2(204, 52), 34)
+	var pp = _plate(night_ui, Vector2(10, 606), Vector2(310, 104), true)
+	var pt = _lbl(pp, "NAPÁJENÍ", 13, Vector2(16, 16), 0, C_YEL)
+	pt.add_theme_constant_override("outline_size", 0)
+	power_l = _led(pp, Vector2(12, 36), Vector2(286, 56), 22)
 	_btn(night_ui, "◀", Vector2(20, 300), Vector2(90, 110), func(): _turn(-1))
 	_btn(night_ui, "▶", Vector2(1170, 300), Vector2(90, 110), func(): _turn(1))
-	_btn(night_ui, "DVEŘE", Vector2(340, 620), Vector2(170, 76), _toggle_door)
-	_btn(night_ui, "SVĚTLO", Vector2(530, 620), Vector2(170, 76), _toggle_light)
-	_btn(night_ui, "VoxieOS", Vector2(760, 620), Vector2(200, 76), _toggle_os, Color("#203a80"))
+	_btn(night_ui, "DVEŘE", Vector2(350, 626), Vector2(180, 80), _toggle_door, Color("#c03020"))
+	_btn(night_ui, "SVĚTLO", Vector2(545, 626), Vector2(180, 80), _toggle_light)
+	_btn(night_ui, "VoxieOS", Vector2(760, 626), Vector2(210, 80), _toggle_os, Color("#2050a0"))
 	# VoxieOS
 	_build_os()
 	end_bg = ColorRect.new()
-	end_bg.color = Color(0, 0, 0, 0.88)
+	end_bg.color = Color("#0c0d0f", 0.94)
 	end_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	end_bg.visible = false
 	ui.add_child(end_bg)
-	big = _lbl(ui, "", 44, Vector2(0, 260), 1280)
+	_haz(end_bg, Vector2(0, 0), Vector2(1280, 22))
+	_haz(end_bg, Vector2(0, 698), Vector2(1280, 22))
+	big = _lbl(ui, "", 40, Vector2(0, 240), 1280, C_TXT)
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# menu
 	menu_ui = _full(ui)
 	var bg = ColorRect.new()
-	bg.color = Color(0, 0, 0, 0.75)
+	bg.color = Color("#101214", 0.88)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu_ui.add_child(bg)
-	var t = _lbl(menu_ui, "7 NIGHT'S AT VOXIE'S 5\nVOXIEWORKS", 52, Vector2(0, 150), 1280, Color("#d080ff"))
+	_haz(menu_ui, Vector2(0, 0), Vector2(1280, 26))
+	_haz(menu_ui, Vector2(0, 694), Vector2(1280, 26))
+	var tp2 = _plate(menu_ui, Vector2(250, 70), Vector2(780, 190), true)
+	var t = _lbl(tp2, "7 NIGHT'S AT VOXIE'S 5", 46, Vector2(0, 34), 780, C_YEL)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var st = _lbl(menu_ui, "Den = práce v továrně · Noc = hlídání", 22, Vector2(0, 300), 1280, Color("#c0c0d0"))
-	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var t2 = _lbl(tp2, "V O X I E W O R K S", 30, Vector2(0, 96), 780, C_TXT)
+	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var st = _led(tp2, Vector2(170, 140), Vector2(440, 36), 16)
+	st.text = "DEN = PRÁCE  ·  NOC = HLÍDÁNÍ"
+	var sub = _lbl(menu_ui, "VYBER SMĚNU", 18, Vector2(60, 340), 0, C_YEL)
 	var nb = Control.new()
 	nb.name = "nights"
 	menu_ui.add_child(nb)
@@ -370,33 +490,37 @@ func _build_ui() -> void:
 	dead_ui = _full(ui)
 	dead_ui.visible = false
 	var db = ColorRect.new()
-	db.color = Color(0.05, 0, 0, 0.92)
+	db.color = Color("#120606", 0.94)
 	db.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dead_ui.add_child(db)
-	var dl = _lbl(dead_ui, "KONEC SMĚNY\nDostali tě.", 48, Vector2(0, 220), 1280, Color("#ff4050"))
+	_haz(dead_ui, Vector2(0, 0), Vector2(1280, 30), true)
+	_haz(dead_ui, Vector2(0, 690), Vector2(1280, 30), true)
+	var dp = _plate(dead_ui, Vector2(290, 150), Vector2(700, 230), true, true)
+	var dl = _lbl(dp, "⚠ PORUCHA ⚠\nSMĚNA UKONČENA", 44, Vector2(0, 40), 700, Color("#ff5040"))
 	dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var dl2 = _led(dp, Vector2(150, 160), Vector2(400, 44), 18)
+	dl2.text = "PRACOVNÍK NEREAGUJE"
+	dl2.add_theme_color_override("font_color", Color("#ff4030"))
 	dl.name = "dl"
-	_btn(dead_ui, "ZKUSIT ZNOVU", Vector2(490, 440), Vector2(300, 80), func(): _start_night(night))
-	_btn(dead_ui, "MENU", Vector2(490, 540), Vector2(300, 64), _show_menu, Color("#202030"))
+	_btn(dead_ui, "ZKUSIT ZNOVU", Vector2(490, 420), Vector2(300, 80), func(): _start_night(night), Color("#40a040"))
+	_btn(dead_ui, "MENU", Vector2(490, 520), Vector2(300, 64), _show_menu, Color("#d0d4c8"))
 
 func _win_panel(p: Control, title: String, pos: Vector2, sz: Vector2) -> Control:
 	var w = Panel.new()
 	w.position = pos
 	w.size = sz
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = Color("#e8e6f0")
-	sb.border_color = Color("#3a2a70")
-	sb.set_border_width_all(2)
-	w.add_theme_stylebox_override("panel", sb)
+	w.add_theme_stylebox_override("panel", _steel(Color("#1d2024"), Color("#5a5f67"), 4))
 	p.add_child(w)
-	var bar = ColorRect.new()
-	bar.color = Color("#3a2a70")
-	bar.size = Vector2(sz.x, 34)
+	var bar = Panel.new()
+	bar.add_theme_stylebox_override("panel", _steel(Color("#33373e"), Color("#5a5f67"), 2))
+	bar.size = Vector2(sz.x, 36)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	w.add_child(bar)
-	var tl = _lbl(w, title, 18, Vector2(10, 5))
+	_haz(w, Vector2(4, 36), Vector2(sz.x - 8, 6))
+	var tl = _lbl(w, "▣ " + title.to_upper(), 16, Vector2(12, 7), 0, C_YEL)
 	tl.add_theme_constant_override("outline_size", 0)
-	var x = _btn(w, "X", Vector2(sz.x - 44, 2), Vector2(40, 30), func(): w.visible = false, Color("#a02030"))
-	x.add_theme_font_size_override("font_size", 16)
+	var x = _btn(w, "X", Vector2(sz.x - 46, 3), Vector2(42, 30), func(): w.visible = false, Color("#a02030"))
+	x.add_theme_font_size_override("font_size", 15)
 	return w
 
 func _build_os() -> void:
@@ -405,22 +529,26 @@ func _build_os() -> void:
 	os_ui.visible = false
 	var wall = ColorRect.new()
 	wall.set_anchors_preset(Control.PRESET_FULL_RECT)
-	wall.color = Color("#1a1040")
+	wall.color = Color("#16181b")
 	os_ui.add_child(wall)
-	var logo = _lbl(os_ui, "VoxieOS", 90, Vector2(0, 200), 1280, Color(0.7, 0.5, 1.0, 0.25))
+	_haz(os_ui, Vector2(0, 0), Vector2(1280, 14))
+	var logo2 = _lbl(os_ui, "V O X I E W O R K S", 34, Vector2(0, 330), 1280, Color(0.91, 0.72, 0.13, 0.18))
+	logo2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var logo = _lbl(os_ui, "VoxieOS", 96, Vector2(0, 220), 1280, Color(0.93, 0.9, 0.82, 0.12))
 	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# ikony na ploše
 	var icons = [["Kamery", "cams"], ["Animatronici", "set"], ["Mapa", "map"], ["Audio", "audio"], ["Systém", "sys"], ["Pošta", "mail"], ["Poznámky", "notes"]]
 	for i in icons.size():
-		var b = _btn(os_ui, icons[i][0], Vector2(20 + (i / 5) * 140, 20 + (i % 5) * 126), Vector2(130, 110), _os_open.bind(icons[i][1]), Color("#2a1a5a"))
+		var b = _btn(os_ui, icons[i][0], Vector2(16 + (i / 5) * 164, 24 + (i % 5) * 126), Vector2(156, 110), _os_open.bind(icons[i][1]), Color("#2a1a5a"))
 		b.add_theme_font_size_override("font_size", 18)
 	# hlavní panel
 	var bar = ColorRect.new()
-	bar.color = Color("#0c0820")
+	bar.color = Color("#2b2e33")
 	bar.position = Vector2(0, 664)
 	bar.size = Vector2(1280, 56)
 	os_ui.add_child(bar)
-	var sb = _btn(os_ui, "⊞ VoxieOS", Vector2(6, 670), Vector2(170, 44), func(): pass, Color("#5a30a0"))
+	_haz(os_ui, Vector2(0, 660), Vector2(1280, 5))
+	var sb = _btn(os_ui, "⚙ VoxieOS", Vector2(6, 670), Vector2(170, 44), func(): pass)
 	sb.add_theme_font_size_override("font_size", 18)
 	var close = _btn(os_ui, "ODHLÁSIT ✕", Vector2(1080, 670), Vector2(190, 44), _toggle_os, Color("#802030"))
 	close.add_theme_font_size_override("font_size", 18)
@@ -442,13 +570,13 @@ func _build_os() -> void:
 	tr.size = Vector2(640, 360)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	os_cam_win.add_child(tr)
-	var cl = _lbl(os_cam_win, "", 18, Vector2(20, 410), 620, Color("#202030"))
+	var cl = _lbl(os_cam_win, "", 18, Vector2(20, 410), 620, Color("#d0d4c8"))
 	cl.add_theme_constant_override("outline_size", 0)
 	cl.name = "camname"
 	for i in cams.size():
 		var b = _btn(os_cam_win, "CAM %d" % (i + 1), Vector2(670 + (i % 2) * 120, 50 + (i / 2) * 70), Vector2(110, 60), _set_cam.bind(i), Color("#30305a"))
 		b.add_theme_font_size_override("font_size", 18)
-	var noise = _lbl(os_cam_win, "Tip: světlem u dveří zkontroluj, kdo stojí venku.\nZavřené dveře berou proud.", 16, Vector2(20, 450), 880, Color("#303040"))
+	var noise = _lbl(os_cam_win, "Tip: světlem u dveří zkontroluj, kdo stojí venku.\nZavřené dveře berou proud.", 16, Vector2(20, 450), 880, Color("#d0d4c8"))
 	noise.add_theme_constant_override("outline_size", 0)
 	# Nastavení animatroniků
 	var sw = _win_panel(os_ui, "Nastavení animatroniků", Vector2(220, 60), Vector2(820, 520))
@@ -456,15 +584,15 @@ func _build_os() -> void:
 	sw.visible = false
 	var y = 60
 	for a in anims:
-		var nl = _lbl(sw, a.name, 22, Vector2(20, y), 0, Color("#2a1a50"))
+		var nl = _lbl(sw, a.name, 22, Vector2(20, y), 0, Color("#d0d4c8"))
 		nl.add_theme_constant_override("outline_size", 0)
-		var info = _lbl(sw, "", 16, Vector2(20, y + 34), 520, Color("#404050"))
+		var info = _lbl(sw, "", 16, Vector2(20, y + 34), 520, Color("#d0d4c8"))
 		info.add_theme_constant_override("outline_size", 0)
 		a["info"] = info
 		_btn(sw, "REŽIM SPÁNKU", Vector2(560, y), Vector2(230, 56), _sleep.bind(a), Color("#3a3a8a")).add_theme_font_size_override("font_size", 18)
-		_btn(sw, "RESTART → stav. místo", Vector2(560, y + 64), Vector2(230, 56), _reboot.bind(a), Color("#6a3a2a")).add_theme_font_size_override("font_size", 16)
+		_btn(sw, "RESTART - STAV. MÍSTO", Vector2(560, y + 64), Vector2(230, 56), _reboot.bind(a), Color("#6a3a2a")).add_theme_font_size_override("font_size", 16)
 		y += 160
-	var hint = _lbl(sw, "Režim spánku: animatronik se na chvíli nehýbe (−8 % proudu).\nRestart: pošle ho zpět na stavební místo (−15 % proudu). Sdílené chlazení 40 s.", 15, Vector2(20, 400), 780, Color("#404050"))
+	var hint = _lbl(sw, "Režim spánku: animatronik se na chvíli nehýbe (−8 % proudu).\nRestart: pošle ho zpět na stavební místo (−15 % proudu). Sdílené chlazení 40 s.", 15, Vector2(20, 400), 780, Color("#d0d4c8"))
 	hint.add_theme_constant_override("outline_size", 0)
 	# Pošta
 	var mw = _win_panel(os_ui, "Pošta – t.kroupa@voxieworks.cz", Vector2(260, 80), Vector2(760, 440))
@@ -478,7 +606,7 @@ func _build_os() -> void:
 	ml.position = Vector2(20, 50)
 	ml.size.x = 720
 	ml.autowrap_mode = TextServer.AUTOWRAP_WORD
-	ml.add_theme_color_override("font_color", Color("#202030"))
+	ml.add_theme_color_override("font_color", Color("#d0d4c8"))
 	ml.add_theme_constant_override("outline_size", 0)
 
 var map_dots := []
@@ -498,13 +626,13 @@ func _build_apps() -> void:
 	mw.visible = false
 	for r in [["Recepce", -40, 15, -10, 30], ["Kanceláře", -40, 0, -10, 15], ["Chodba", -40, -14, -20, 0], ["Ochranka", -20, -14, -10, 0], ["Serverovna", -40, -30, -20, -14], ["Montážní hala", -10, -30, 22, 30], ["Skladiště", 22, -40, 60, 30]]:
 		var c = ColorRect.new()
-		c.color = Color("#c8c4e0") if r[0] != "Ochranka" else Color("#a0e0b0")
+		c.color = Color("#3a3f47") if r[0] != "Ochranka" else Color("#2a6a3a")
 		var a = _mp(Vector3(r[1], 0, r[2]))
 		var b = _mp(Vector3(r[3], 0, r[4]))
 		c.position = a + Vector2(1, 1)
 		c.size = b - a - Vector2(2, 2)
 		mw.add_child(c)
-		var l = _lbl(mw, r[0], 13, a + Vector2(4, 3), 0, Color("#303050"))
+		var l = _lbl(mw, r[0], 13, a + Vector2(4, 3), 0, Color("#d0d4c8"))
 		l.add_theme_constant_override("outline_size", 0)
 	for a in anims:
 		var d = ColorRect.new()
@@ -517,31 +645,31 @@ func _build_apps() -> void:
 	me.color = Color("#2060ff")
 	me.position = _mp(SEAT) - Vector2(5, 5)
 	mw.add_child(me)
-	var lg = _lbl(mw, "■ Voxie   ■ Hollow Hare   ■ ty", 14, Vector2(20, 505), 0, Color("#303050"))
+	var lg = _lbl(mw, "■ Voxie   ■ Hollow Hare   ■ ty", 14, Vector2(20, 505), 0, Color("#d0d4c8"))
 	lg.add_theme_constant_override("outline_size", 0)
 	# Audio – lákadlo
 	var aw = _win_panel(os_ui, "Audio systém – reproduktory", Vector2(300, 100), Vector2(660, 420))
 	aw.name = "audio"
 	aw.visible = false
-	var al = _lbl(aw, "Přehraj zvuk dětského smíchu v místnosti. Animatronik poblíž se tam může vrátit.\nCena 5 % proudu, chlazení 20 s.", 15, Vector2(16, 44), 630, Color("#303040"))
+	var al = _lbl(aw, "Přehraj zvuk dětského smíchu v místnosti. Animatronik poblíž se tam může vrátit.\nCena 5 % proudu, chlazení 20 s.", 15, Vector2(16, 44), 630, Color("#d0d4c8"))
 	al.add_theme_constant_override("outline_size", 0)
 	var rooms = [["Stavební místo", 0], ["Montážní hala", 1], ["Kanceláře", 1], ["Západní chodba", 2]]
 	for i in rooms.size():
 		_btn(aw, "♪ " + rooms[i][0], Vector2(16 + (i % 2) * 320, 130 + (i / 2) * 90), Vector2(300, 74), _lure.bind(rooms[i][1]), Color("#3a5a3a")).add_theme_font_size_override("font_size", 18)
-	var res = _lbl(aw, "", 16, Vector2(16, 330), 630, Color("#203020"))
+	var res = _lbl(aw, "", 16, Vector2(16, 330), 630, Color("#d0d4c8"))
 	res.add_theme_constant_override("outline_size", 0)
 	res.name = "res"
 	# Systém
 	var sw = _win_panel(os_ui, "Systém VoxieWorks", Vector2(360, 120), Vector2(560, 380))
 	sw.name = "sys"
 	sw.visible = false
-	sys_l = _lbl(sw, "", 17, Vector2(16, 50), 530, Color("#202030"))
+	sys_l = _lbl(sw, "", 17, Vector2(16, 50), 530, Color("#d0d4c8"))
 	sys_l.add_theme_constant_override("outline_size", 0)
 	# Poznámky
 	var nw = _win_panel(os_ui, "Poznámky – Projekt Endo-Voxel", Vector2(280, 60), Vector2(720, 500))
 	nw.name = "notes"
 	nw.visible = false
-	var nl = _lbl(nw, "• Endoskeletony ze staré herny mají v řídicích čipech cizí kód (V.W. CORE ho nehlásí jako virus).\n• Den 1: příjem. Den 2: rozebrat. Den 3: vyjmout to, co je uvnitř Hollow Hare. ZABALIT. NEPTAT SE.\n• Den 4: ze Skladiště donést řídicí čipy (u staré Cocoy).\n• Den 6: dokončit Endo-Voxel Voxie a Endo-Voxel Hollow Bunny.\n• Den 7: vyúčtování u pana Kroupy.\n\n– někdo připsal tužkou: „Když slyšíš kroky u dveří, NEOTEVÍREJ.“", 16, Vector2(16, 50), 690, Color("#202030"))
+	var nl = _lbl(nw, "• Endoskeletony ze staré herny mají v řídicích čipech cizí kód (V.W. CORE ho nehlásí jako virus).\n• Den 1: příjem. Den 2: rozebrat. Den 3: vyjmout to, co je uvnitř Hollow Hare. ZABALIT. NEPTAT SE.\n• Den 4: ze Skladiště donést řídicí čipy (u staré Cocoy).\n• Den 6: dokončit Endo-Voxel Voxie a Endo-Voxel Hollow Bunny.\n• Den 7: vyúčtování u pana Kroupy.\n\n– někdo připsal tužkou: „Když slyšíš kroky u dveří, NEOTEVÍREJ.“", 16, Vector2(16, 50), 690, Color("#d0d4c8"))
 	nl.add_theme_constant_override("outline_size", 0)
 
 func _lure(step: int) -> void:
@@ -602,10 +730,10 @@ func _show_menu() -> void:
 	for n in range(1, 8):
 		var ok = n <= unlocked
 		var b = _btn(nb, ("%d. DEN\n%s" % [n, NIGHT_NAME[n]]) if ok else "%d. ???" % n, Vector2(60 + (n - 1) * 168, 380), Vector2(156, 96), _start_day.bind(n), Color("#3a2060") if ok else Color("#151520"))
-		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_font_size_override("font_size", 15)
 		b.disabled = not ok
 		if ok:
-			var bn = _btn(nb, "→ noc", Vector2(60 + (n - 1) * 168, 484), Vector2(156, 44), _start_night.bind(n), Color("#202030"))
+			var bn = _btn(nb, "> NOC", Vector2(60 + (n - 1) * 168, 484), Vector2(156, 44), _start_night.bind(n), Color("#d0d4c8"))
 			bn.add_theme_font_size_override("font_size", 16)
 	player.position = Vector3(-25, 0, 40)
 	yaw = PI * 0.0
@@ -684,7 +812,7 @@ func _start_day(n := 1) -> void:
 	_update_obj()
 
 func _update_obj() -> void:
-	obj_l.text = "ÚKOL: " + tasks[task_i][0] if task_i < tasks.size() else ""
+	obj_l.text = tasks[task_i][0] if task_i < tasks.size() else ""
 
 func _say(t: String, d := 3.5) -> void:
 	msg_l.text = t
@@ -907,7 +1035,7 @@ func _reboot(a: Dictionary) -> void:
 func _night_tick(dt: float) -> void:
 	t_night += dt
 	var hour = int(t_night / HOUR_LEN)
-	time_l.text = "%d AM" % (12 if hour == 0 else hour)
+	time_l.text = "%02d:%02d AM" % [12 if hour == 0 else hour, int(fmod(t_night, HOUR_LEN) / HOUR_LEN * 60)]
 	if hour >= 6:
 		_win()
 		return
@@ -922,8 +1050,8 @@ func _night_tick(dt: float) -> void:
 	if os_open:
 		drain += 0.12
 	power = maxf(0.0, power - drain * dt)
-	power_l.text = "PROUD: %d %%   %s" % [int(power), "■".repeat(int(drain / 0.12))]
-	power_l.add_theme_color_override("font_color", Color("#80ff90") if power > 25 else Color("#ff6060"))
+	power_l.text = "%03d %%  %s" % [int(power), "|".repeat(int(drain / 0.12))]
+	power_l.add_theme_color_override("font_color", C_LED if power > 25 else Color("#ff4030"))
 	if power <= 0:
 		for k in ["L", "R"]:
 			door_closed[k] = false
@@ -1060,6 +1188,8 @@ func _process(dt: float) -> void:
 	msg_t -= dt
 	if msg_t <= 0:
 		msg_l.text = ""
+	msg_plate.visible = msg_l.text != ""
+	obj_plate.visible = obj_l.text != ""
 	_os_tick(dt)
 	match state:
 		"menu":
