@@ -194,6 +194,84 @@ func _toggle_torch() -> void:
 	torch.visible = not torch.visible
 	snd("click", 0.5)
 
+# ---- ukazatel úkolu (žlutý paprsek + šipka) a vzdálenost
+var marker: Node3D
+var marker_arrow: Node3D
+
+func _marker_tick(dt: float) -> void:
+	if marker == null:
+		marker = Node3D.new()
+		add_child(marker)
+		_box(marker, Vector3(0.12, 7.0, 0.12), Vector3(0, 3.5, 0), "#e8b820", 2.0).material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		marker.get_child(0).material_override.albedo_color.a = 0.35
+		marker_arrow = Node3D.new()
+		marker.add_child(marker_arrow)
+		_box(marker_arrow, Vector3(0.5, 0.5, 0.12), Vector3(0, 0, 0), "#e8b820", 3.0).rotation.z = PI / 4
+		_box(marker_arrow, Vector3(0.18, 0.6, 0.12), Vector3(0, 0.45, 0), "#e8b820", 3.0)
+		var l = OmniLight3D.new()
+		l.light_color = Color("#e8b820")
+		l.omni_range = 4
+		l.light_energy = 1.2
+		l.position.y = 1.5
+		marker.add_child(l)
+	var on = state == "day" and task_i < tasks.size()
+	marker.visible = on
+	if not on:
+		return
+	var tp: Vector3 = tasks[task_i][1]
+	marker.position = Vector3(tp.x, 0, tp.z)
+	var tm = Time.get_ticks_msec() / 1000.0
+	marker_arrow.position.y = 2.4 + sin(tm * 3.0) * 0.2
+	marker_arrow.rotation.y = tm * 2.0
+	var d = Vector2(player.position.x - tp.x, player.position.z - tp.z).length()
+	obj_l.text = "%s   [%d m]" % [tasks[task_i][0], int(d)]
+
+# ---- postava hráče (pracovník VoxieWorks) – vidět při pohledu dolů
+var body: Node3D
+var legs := []
+var arms_b := []
+var walk_ph := 0.0
+var last_pos := Vector3.ZERO
+
+func _body_tick(dt: float) -> void:
+	if body == null:
+		body = Node3D.new()
+		player.add_child(body)
+		body.position.z = 0.16
+		_box(body, Vector3(0.46, 0.6, 0.26), Vector3(0, 1.12, 0.06), "#2a3550")      # montérky
+		_box(body, Vector3(0.48, 0.08, 0.28), Vector3(0, 1.2, 0.06), "#e8b820", 0.4)  # reflexní pruh
+		_box(body, Vector3(0.48, 0.08, 0.28), Vector3(0, 0.98, 0.06), "#e8b820", 0.4)
+		_box(body, Vector3(0.14, 0.12, 0.02), Vector3(0.12, 1.32, -0.08), "#d0d0d0")   # jmenovka
+		_box(body, Vector3(0.5, 0.08, 0.28), Vector3(0, 0.8, 0.06), "#1a1a1a")        # opasek
+		for sx in [-1, 1]:
+			var lg = Node3D.new()
+			lg.position = Vector3(0.12 * sx, 0.8, 0.06)
+			body.add_child(lg)
+			_box(lg, Vector3(0.18, 0.72, 0.2), Vector3(0, -0.38, 0), "#2a3550")
+			_box(lg, Vector3(0.2, 0.12, 0.3), Vector3(0, -0.76, -0.04), "#151515")   # boty
+			legs.append(lg)
+			var ar = Node3D.new()
+			ar.position = Vector3(0.3 * sx, 1.38, 0.06)
+			body.add_child(ar)
+			_box(ar, Vector3(0.14, 0.5, 0.16), Vector3(0, -0.25, 0), "#2a3550")
+			_box(ar, Vector3(0.12, 0.14, 0.14), Vector3(0, -0.55, 0), "#e0b090")    # ruka
+			arms_b.append(ar)
+	body.visible = state == "day"
+	var sp = Vector2(player.position.x - last_pos.x, player.position.z - last_pos.z).length() / maxf(dt, 0.001)
+	last_pos = player.position
+	if sp > 0.3 and player.is_on_floor():
+		walk_ph += dt * sp * 2.4
+	else:
+		walk_ph = lerpf(walk_ph, round(walk_ph / PI) * PI, minf(1.0, dt * 8))
+	var sw = sin(walk_ph) * 0.6
+	legs[0].rotation.x = sw
+	legs[1].rotation.x = -sw
+	arms_b[0].rotation.x = -sw * 0.8
+	arms_b[1].rotation.x = sw * 0.8
+	if not player.is_on_floor():
+		legs[0].rotation.x = 0.5
+		legs[1].rotation.x = -0.3
+
 var joy_base: Panel
 var joy_knob: Panel
 var cross: Control
@@ -403,7 +481,13 @@ func _prop(key: String, name: String, pos: Vector3, ry := 0.0) -> void:
 	if name == "":
 		return
 	var n: Node3D
-	if name == "pytel":
+	if name == "bedny":
+		n = Node3D.new()
+		for i in 2:
+			_box(n, Vector3(1.4, 1.2, 1.4), Vector3(i * 1.7, 0.6, 0), "#8a6a3a")
+			_box(n, Vector3(1.42, 0.15, 1.42), Vector3(i * 1.7, 0.95, 0), "#e8b820")
+			_box(n, Vector3(1.0, 0.4, 0.02), Vector3(i * 1.7, 0.55, 0.71), "#202020")
+	elif name == "pytel":
 		n = Node3D.new()
 		var b = _box(n, Vector3(0.7, 0.45, 1.8), Vector3(0, 0.25, 0), "#151515")
 		_box(n, Vector3(0.05, 0.47, 0.05), Vector3(0, 0.25, 0.85), "#c0a020")
@@ -977,6 +1061,8 @@ func _setup_world(n: int) -> void:
 		_set_model(anims[1], "hollow_hare")
 		_prop("hare", "hollow_hare_rozebrani_3", SH + Vector3(0, -0.15, 0))
 		anims[1].node.visible = false
+	if n == 1:
+		_prop("bedny", "bedny", Vector3(49.2, 0, 26.5))
 	for a in anims:
 		a.i = 0
 		_place(a)
@@ -1065,6 +1151,7 @@ func _use() -> void:
 			_os_open("mail")
 			os_cam_win.visible = false
 		"ship":
+			_prop("bedny", "", Vector3.ZERO)
 			_say("Řidič: „Dvě bedny ze staré herny Voxie's. Prý se v noci… hýbou. Hodně štěstí.“", 5)
 			for a in anims:
 				a.i = 0
@@ -1446,6 +1533,8 @@ func _process(dt: float) -> void:
 	if state == "day":
 		var near = task_i < tasks.size() and player.position.distance_to(tasks[task_i][1]) < 2.6
 		use_btn.visible = near
+	_marker_tick(dt)
+	_body_tick(dt)
 
 func _day_move(dt: float) -> void:
 	if os_ui.visible:
