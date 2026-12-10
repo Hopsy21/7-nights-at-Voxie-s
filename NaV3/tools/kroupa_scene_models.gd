@@ -137,31 +137,15 @@ func _init():
 	var out = OS.get_cmdline_user_args()[0]
 	var root = Node3D.new()
 	get_root().add_child(root)
-	var tom = P.person("Tomas_mlady_Kroupa", Color("#6a2a60"), Color("#2a2a34"), Color("#f0c8a0"), Color("#2e2620"), 1.55, false)
+	var tom = P.person("Tomas_mlady_Kroupa", Color("#3a8ad0"), Color("#2a3a6a"), Color("#f0c8a0"), Color("#3a2416"), 1.55, false)
 	var dman = P.person("D.", Color("#77777d"), Color("#26262a"), Color("#ecc4a0"), Color("#222226"), 1.82, false)
 	for n in [tom.root, dman.root]:
 		root.add_child(n)
 		strip_lids(n)
-	# Tomáš: dětská verze Kroupy z Remastered – brýle, stejný účes, fialový svetr s bílým límečkem
+	# Tomáš: modré tričko s bílým pruhem
 	var hd: Node3D = tom.parts.head
-	var blk = Color("#151515")
-	for sd in [-1, 1]:
-		var cx = 0.08 * sd
-		B(hd, "bryle_h", Vector3(0.1, 0.014, 0.012), blk, Vector3(cx, 0.285, 0.178))
-		B(hd, "bryle_d", Vector3(0.1, 0.014, 0.012), blk, Vector3(cx, 0.195, 0.178))
-		B(hd, "bryle_v1", Vector3(0.014, 0.1, 0.012), blk, Vector3(cx - 0.045, 0.24, 0.178))
-		B(hd, "bryle_v2", Vector3(0.014, 0.1, 0.012), blk, Vector3(cx + 0.045, 0.24, 0.178))
-		B(hd, "bryle_straz", Vector3(0.012, 0.014, 0.2), blk, Vector3(0.172 * sd, 0.27, 0.08))
-		B(hd, "tvar", Vector3(0.05, 0.03, 0.01), Color("#f0a0a0"), Vector3(0.11 * sd, 0.15, 0.163))
-		B(hd, "vlasy_bok", Vector3(0.02, 0.14, 0.2), Color("#2e2620"), Vector3(0.175 * sd, 0.33, -0.04))
-	B(hd, "bryle_most", Vector3(0.04, 0.012, 0.012), blk, Vector3(0, 0.26, 0.178))
-	B(hd, "vlasy_vrch", Vector3(0.37, 0.09, 0.3), Color("#2e2620"), Vector3(0, 0.44, -0.01))
-	B(hd, "vlasy_ofina", Vector3(0.36, 0.06, 0.05), Color("#3a3028"), Vector3(0, 0.39, 0.15))
 	var tb: Node3D = tom.parts.body
-	B(tb, "limecek", Vector3(0.3, 0.05, 0.29), Color("#f4f4f0"), Vector3(0, 1.47, 0.0))
-	B(tb, "limec_l", Vector3(0.08, 0.1, 0.02), Color("#f4f4f0"), Vector3(-0.06, 1.42, 0.145), Vector3(0, 0, 0.4))
-	B(tb, "limec_p", Vector3(0.08, 0.1, 0.02), Color("#f4f4f0"), Vector3(0.06, 1.42, 0.145), Vector3(0, 0, -0.4))
-	B(tb, "svetr_lem", Vector3(0.51, 0.06, 0.29), Color("#4a1a44"), Vector3(0, 0.89, 0))
+	B(tb, "pruh", Vector3(0.51, 0.08, 0.29), Color("#f0f0f0"), Vector3(0, 1.22, 0))
 	# dětské proporce: kratší nohy, užší tělo, větší hlava, tenisky
 	for c in tb.get_children():
 		if String(c.name).begins_with("leg") or c == tom.parts["leg-1"] or c == tom.parts["leg1"]:
