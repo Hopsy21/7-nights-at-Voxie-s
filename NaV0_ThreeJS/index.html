@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Night at Voxie's – 3D prototyp (three.js)</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Courier New",monospace;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+  #gl{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+  #fx{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 4px);box-shadow:inset 0 0 180px rgba(0,0,0,.9)}
+  #static{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;opacity:0;mix-blend-mode:screen}
+  .ui{position:fixed;z-index:5}
+  .btn{background:#c0c0c0;color:#000;font:bold 15px "Courier New",monospace;padding:8px 14px;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:0 0 0 2px #000;cursor:pointer;min-width:90px;text-align:center}
+  .btn:active,.btn.on{border-color:#404040 #fff #fff #404040;background:#a8a8a8}
+  .btn.on{background:#ffe46b}
+  .btn:disabled{color:#666;background:#8a8a8a}
+  #hud{display:none}
+  #tl{left:14px;top:10px;font-size:20px;text-shadow:2px 2px #000}
+  #tr{right:16px;top:8px;font-size:40px;font-weight:bold;text-shadow:3px 3px #000}
+  #bl{left:14px;bottom:70px;font-size:18px;text-shadow:2px 2px #000}
+  #lbtn{left:14px;top:46%;display:flex;flex-direction:column;gap:12px}
+  #rbtn{right:14px;top:46%;display:flex;flex-direction:column;gap:12px}
+  #cambtn{left:50%;bottom:10px;transform:translateX(-50%);min-width:300px}
+  #cammap{right:14px;bottom:70px;display:none;grid-template-columns:repeat(3,64px);gap:6px;background:rgba(0,0,0,.6);padding:8px;border:2px solid #7ff4ff}
+  #cammap .btn{min-width:0;padding:6px 0;font-size:13px}
+  #camname{left:50%;top:60px;transform:translateX(-50%);font-size:22px;color:#7ff4ff;display:none;text-shadow:2px 2px #000}
+  #rec{left:16px;top:60px;color:#f33;font-weight:bold;display:none}
+  #notebtn{left:50%;top:110px;transform:translateX(-50%);display:none}
+  #phone{left:50%;bottom:64px;transform:translateX(-50%);max-width:min(680px,80vw);background:rgba(0,0,0,.75);border:2px solid #ffe46b;padding:8px 12px;font-size:15px;line-height:1.35;color:#ffe46b;display:none}
+  #phone .btn{margin-top:6px;font-size:12px;padding:4px 8px;min-width:0}
+  .screen{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;text-align:center}
+  .logo{font-size:min(14vw,110px);font-weight:900;letter-spacing:4px;background:linear-gradient(#fff6a8,#ffb13b 45%,#ff2bd6 50%,#7a1fff);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #000;filter:drop-shadow(6px 6px 0 #5a0f52) drop-shadow(0 0 18px #ff2bd6)}
+  .tag{background:#7ff4ff;color:#000;padding:2px 12px;font-weight:bold;font-size:22px;box-shadow:0 0 0 2px #000}
+  .small{color:#aaa;font-size:14px;max-width:640px;padding:0 16px}
+  #note{display:none;background:rgba(0,0,0,.85)}
+  #note .paper{background:#e8e2cc;color:#222;max-width:min(560px,86vw);padding:22px 26px;text-align:left;font-size:16px;line-height:1.45;box-shadow:8px 8px 0 #000;transform:rotate(-1deg);white-space:pre-line}
+  #note h3{margin:0 0 10px;color:#3b1d6e}
+  #scare{display:none;background:transparent;pointer-events:none}
+  #msg{font-size:min(9vw,64px);font-weight:900}
+  #story{white-space:pre-line;color:#ccc;font-size:16px;line-height:1.5;max-width:640px;padding:0 16px;min-height:6em}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="static"></canvas>
+<div id="fx"></div>
+
+<div id="hud">
+  <div class="ui" id="tl">Noc 1</div>
+  <div class="ui" id="tr">12 AM</div>
+  <div class="ui" id="bl">Proud: 100 %<br>Spotřeba: ▮</div>
+  <div class="ui" id="lbtn"><button class="btn" id="dl">DVEŘE</button><button class="btn" id="ll">SVĚTLO</button></div>
+  <div class="ui" id="rbtn"><button class="btn" id="dr">DVEŘE</button><button class="btn" id="lr">SVĚTLO</button></div>
+  <button class="ui btn" id="cambtn">▲ KAMERY ▲</button>
+  <div class="ui" id="cammap"></div>
+  <div class="ui" id="camname">CAM 1A</div>
+  <div class="ui" id="rec">● REC</div>
+  <button class="ui btn" id="notebtn">📄 PŘEČÍST PAPÍR</button>
+  <div class="ui" id="phone"><span id="ptxt"></span><br><button class="btn" id="hang">ZAVĚSIT ✆</button></div>
+</div>
+
+<div class="screen" id="menu">
+  <div class="tag">NIGHT AT</div>
+  <div class="logo">VOXIE'S</div>
+  <div class="small">3D prototyp · Voxie's Fun Factory · léto 1997</div>
+  <button class="btn" id="bnew" style="min-width:260px">NOVÁ HRA</button>
+  <button class="btn" id="bcont" style="min-width:260px">POKRAČOVAT</button>
+  <button class="btn" id="bnotes" style="min-width:260px">NALEZENÉ PAPÍRY</button>
+  <div class="small">Myš/prst táhni do stran = rozhlížení · A/D dveře · Q/E světla · mezerník kamery</div>
+</div>
+<div class="screen" id="inter" style="display:none"><div id="msg"></div><div id="story"></div><button class="btn" id="bgo" style="display:none">POKRAČOVAT</button></div>
+<div class="screen" id="note"><div class="paper"><h3 id="nh"></h3><div id="nt"></div></div><button class="btn" id="nclose">ZAVŘÍT</button></div>
+<div class="screen" id="scare"></div>
+
+<script src="three.min.js"></script>
+<script>
+if (!window.THREE) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+</script>
+<script>
+// =====================================================================
+//  NIGHT AT VOXIE'S – 3D prototyp v three.js
+//  Kanceláře hlídače, 5 kamer, Voxie (levé dveře) a Cocoa (pravé dveře),
+//  každou noc jeden papír s kouskem příběhu.
+// =====================================================================
+const $ = id => document.getElementById(id);
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const load = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+
+// ---------------- PŘÍBĚH ----------------
+const INTRO = [
+  'Léto 1997.',
+  'Voxie\'s Fun Factory je po oslavě 14. června zavřená.\nMajitel, pan Vojtěch, se od té noci neozval.',
+  'Někdo přesto platí nočního hlídače.\nInzerát byl krátký: „Hlídat budovu. Nedotýkat se maskotů.“',
+  'Tohle je tvoje první noc.'
+];
+const CALLS = [
+  'Haló? Tady… no, říkej mi D. Hlídal jsem tu před tebou. Maskoti se v noci trochu hýbou – zámky, servo, nic hrozného. Voxie chodí ke LEVÝM dveřím. Když ho uvidíš ve světle, zavři. Hlavně šetři proud.',
+  'Zase já. Je tu nová – Cocoa, králík. Sestavil jsem ji sám v dílně. Ke kameře se stydí: když se na ni díváš, nehne se. U PRAVÝCH dveří ji světlo nevyleká – prostě zavři a počkej, ona to vzdá.',
+  'Viděl jsi ty papíry po budově? Nečti je. Pan Vojtěch měl… zvláštní nápady. Neber si je k srdci. A kdyby se Cocoa smála, to je jen nahrávka.',
+  'Volali mi z policie. Ptali se na Emu. Malá holka, dcera majitele. Řekl jsem jim, že nic nevím. …Ty taky nic nevíš, jasné?',
+  'Poslední noc. Zítra přijdu já a zamknu to tu nadobro. Ať najdeš cokoliv – nech to tam, kde to je.'
+];
+const NOTES = [
+  { cam: '1A', h: 'Plakát – PROGRAM OSLAVY', t: '14. 6. 1997 – VELKÁ OSLAVA!\nVoxie Bear zatančí s dětmi.\nPředstavíme NOVOU maskotku COCOA!\n\nRukou připsáno: „Pro Emu. I když tu není.“' },
+  { cam: '3', h: 'Leták PROHLEDÁVÁ SE', t: 'POHŘEŠOVANÁ: EMA, 9 let.\nNaposledy viděna v herně Voxie\'s Fun Factory na jaře 1997.\nMá ráda schovávanou a králíky.\n\nKdokoli, kdo něco ví, ať volá policii.' },
+  { cam: '5', h: 'Deník pana Vojtěcha', t: 'D. dnes dokončil Cocou. Kovová kostra, nohy, tělo, hlava.\nEma by ji milovala. Kdyby tu byla.\n\nKdyž jsem odcházel, něco v dílně zašeptalo „tati?“.\nMusím víc spát.' },
+  { cam: '9', h: 'Rozpis služeb', t: 'NOČNÍ HLÍDAČ: D.\nPoznámka vedení: D. si znovu půjčil starý kostým králíka z roku 1980.\nZámky v něm nejsou bezpečné! Zakázat!\n\n(podpis chybí)' },
+  { cam: '4', h: 'Dětská kresba', t: '[Pastelkami: holčička, žlutý králík a medvěd.]\n\nNAPSÁNO KŘIVĚ:\n„SCHOVÁVANÁ. ŽLUTÝ KRÁLÍK MĚ VŽDYCKY NAJDE.\nTATI, POJĎME DO AUTA.“' }
+];
+const END_TXT = 'Šest ráno. Pátá noc je za tebou.\n\nV kapse máš pět papírů. Teď víš, proč D. nechtěl, abys je četl.\nVenku zastaví auto. Vystoupí z něj muž s klíči.\n\nMůžeš odejít. Ale Cocoa se na tebe z pódia dívá –\na poprvé to vypadá, že chce, abys zůstal.\n\n— KONEC PROTOTYPU —';
+const END_BAD = 'Šest ráno. Pátá noc je za tebou.\n\nNěkteré papíry zůstaly ležet v budově. Možná je to tak lepší.\n(Najdi všech 5 papírů na kamerách pro celý konec.)\n\n— KONEC PROTOTYPU —';
+
+// ---------------- RENDERER (nízké rozlišení = retro pixely) ----------------
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+renderer.setPixelRatio(1);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x020104);
+scene.fog = new THREE.Fog(0x020104, 6, 26);
+const cam = new THREE.PerspectiveCamera(70, 16 / 9, .05, 80);
+function resize() {
+  const w = innerWidth, h = innerHeight, s = 3; // 1/3 rozlišení
+  renderer.setSize(Math.ceil(w / s), Math.ceil(h / s), false);
+  cam.aspect = w / h; cam.updateProjectionMatrix();
+  st.width = Math.ceil(w / 4); st.height = Math.ceil(h / 4);
+}
+const st = $('static'), sx = st.getContext('2d');
+addEventListener('resize', resize);
+
+// ---------------- POMOCNÉ STAVĚNÍ ----------------
+const M = {};
+function mat(c, e) { const k = c + '_' + (e || 0); return M[k] || (M[k] = new THREE.MeshLambertMaterial({ color: c, emissive: e || 0 })); }
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+function box(x, y, z, w, h, d, c, parent = scene, e) {
+  const m = new THREE.Mesh(BOX, mat(c, e)); m.position.set(x, y, z); m.scale.set(w, h, d); parent.add(m); return m;
+}
+// šachovnicová podlaha (textura z canvasu, ostré pixely)
+function checkerTex(a, b, n) {
+  const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? a : b; g.fillRect(i * 4, j * 4, 4, 4); }
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(n, n); return t;
+}
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({ map: checkerTex('#2c2340', '#141020', 15) }));
+floor.rotation.x = -Math.PI / 2; floor.position.z = -10; scene.add(floor);
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), mat(0x0c0a12)); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 3.2, -10); scene.add(ceil);
+
+const WALL = 0x2a1f3d, WALL2 = 0x3b1d6e;
+function wallX(x, z1, z2, c = WALL) { box(x, 1.6, (z1 + z2) / 2, .2, 3.2, Math.abs(z2 - z1), c); }
+function wallZ(z, x1, x2, c = WALL) { box((x1 + x2) / 2, 1.6, z, Math.abs(x2 - x1), 3.2, .2, c); }
+
+// --- kancelář (x -3..3, z -3..3) ---
+wallZ(3, -3, 3);                       // zadní stěna
+wallZ(-3, -3, -1.2, WALL2); wallZ(-3, 1.2, 3, WALL2); box(0, 2.6, -3, 2.4, 1.2, .2, WALL2); box(0, .5, -3, 2.4, 1, .2, WALL2); // okno
+wallX(-3, -3, -1.1); wallX(-3, 1.1, 3); box(-3, 2.85, 0, .2, .7, 2.2, WALL);  // levá stěna s otvorem
+wallX(3, -3, -1.1); wallX(3, 1.1, 3); box(3, 2.85, 0, .2, .7, 2.2, WALL);
+// stůl, monitor, ventilátor, pizza
+box(0, .8, -1.8, 3, .1, 1.2, 0x5a3a22); box(-1.3, .4, -1.8, .1, .8, 1.1, 0x3a2414); box(1.3, .4, -1.8, .1, .8, 1.1, 0x3a2414);
+box(0, 1.15, -2.1, .7, .6, .5, 0x777777); const scr = box(0, 1.17, -1.84, .56, .44, .02, 0x103010, scene, 0x0a3a0a);
+box(.95, .9, -1.6, .5, .08, .5, 0xd9b17a);
+const fan = new THREE.Group(); fan.position.set(-.9, 1.1, -1.9); scene.add(fan); box(0, -.15, 0, .08, .3, .08, 0x444444, fan);
+const blades = new THREE.Group(); fan.add(blades); for (let i = 0; i < 3; i++) { const b = box(0, .12, 0, .06, .26, .02, 0xaaaaaa, blades); b.rotation.z = i * 2.1; b.position.set(Math.sin(i * 2.1) * .12, Math.cos(i * 2.1) * .12, 0); }
+// plakát + neonový pruh
+box(-2.2, 1.9, -2.88, .9, 1.2, .04, 0xf7d046); box(-2.2, 1.9, -2.86, .78, 1.08, .04, 0x3b1d6e);
+box(2.2, 1.9, -2.88, .9, 1.2, .04, 0x00c8e0); box(2.2, 1.9, -2.86, .78, 1.08, .04, 0x1a1030);
+box(0, 2.25, 2.88, 5.8, .05, .04, 0x7ff4ff, scene, 0x3fa4af); box(0, 2.15, 2.88, 5.8, .04, .04, 0xff2bd6, scene, 0x8f1b86);
+// dveře (posuvné)
+const doorL = box(-3, 4.2, 0, .25, 2.3, 2.2, 0x55555f), doorR = box(3, 4.2, 0, .25, 2.3, 2.2, 0x55555f);
+// světlo kanceláře
+const lamp = new THREE.PointLight(0xffe2b0, .9, 7); lamp.position.set(0, 2.8, -.5); scene.add(lamp);
+scene.add(new THREE.AmbientLight(0x221a33, .35));
+
+// --- chodby, jídelna, pódium, zákulisí ---
+// levá spojka + levá chodba (CAM 4)
+wallZ(-1.1, -3, -6); wallZ(1.1, -3, -9); wallX(-9, 1.1, -10); wallX(-6, -1.1, -10);
+// pravá spojka + pravá chodba (CAM 9)
+wallZ(-1.1, 3, 6); wallZ(1.1, 3, 9); wallX(9, 1.1, -10); wallX(6, -1.1, -10);
+// jídelna x -9..9, z -10..-20
+wallZ(-10, -6, 6, WALL2); wallX(-9, -10, -20, WALL2); wallX(9, -10, -20, WALL2);
+for (let i = 0; i < 3; i++) { box(-4 + i * 4, .75, -15, 2.4, .08, 1.2, 0x8b1a4a); box(-4 + i * 4, .37, -15, .15, .74, .15, 0x333333); for (let k = -1; k <= 1; k += 2) box(-4 + i * 4 + k * .6, .82, -15, .12, .06, .12, 0xffe46b, scene, 0x553300); }
+// pódium z -20..-26
+wallZ(-26, -9, 11); box(0, .3, -23, 10, .6, 5, 0x3a2414); box(-5.2, 1.6, -23, .4, 3.2, 6, 0x8b0a1a); box(5.2, 1.6, -23, .4, 3.2, 6, 0x8b0a1a);
+box(0, 2.6, -25.85, 6, .5, .05, 0xff2bd6, scene, 0x7f1060);
+const stageLight = new THREE.SpotLight(0xffd0ff, 1.4, 14, .6, .5); stageLight.position.set(0, 3, -18); stageLight.target.position.set(0, 0, -23); scene.add(stageLight, stageLight.target);
+// zákulisí x 6..11 (CAM 5)
+wallZ(-20, 6, 11); wallX(11, -20, -26); box(9.5, .5, -24.5, 2, 1, 1, 0x555555); box(9.5, 1.2, -24.5, .6, .4, .4, 0x777777);
+for (let i = 0; i < 3; i++) box(7.2 + i * .9, .9 + (i % 2) * .2, -21, .5, .5, .5, 0x7a5030); // hlavy maskotů na regálu
+const backLight = new THREE.PointLight(0x7a5aff, .5, 6); backLight.position.set(8.5, 2.6, -23); scene.add(backLight);
+// slabá světla v chodbách (blikají)
+const hallL = new THREE.PointLight(0x6080ff, .25, 5); hallL.position.set(-7.5, 2.8, -5); scene.add(hallL);
+const hallR = new THREE.PointLight(0x6080ff, .25, 5); hallR.position.set(7.5, 2.8, -5); scene.add(hallR);
+const dinL = new THREE.PointLight(0x9050ff, .35, 9); dinL.position.set(0, 3, -15); scene.add(dinL);
+// světla u dveří
+const lightL = new THREE.SpotLight(0xfff2d0, 0, 7, .7, .4); lightL.position.set(-2.8, 2.6, 0); lightL.target.position.set(-5, 0, 0); scene.add(lightL, lightL.target);
+const lightR = new THREE.SpotLight(0xfff2d0, 0, 7, .7, .4); lightR.position.set(2.8, 2.6, 0); lightR.target.position.set(5, 0, 0); scene.add(lightR, lightR.target);
+
+// ---------------- MASKOTI (kostičkoví) ----------------
+function eye(g, x, y, z) { box(x, y, z, .09, .09, .04, 0xffffff, g, 0x666666); box(x, y, z + .02, .04, .04, .03, 0x111111, g); }
+function makeVoxie() {
+  const g = new THREE.Group(), B = 0x7a4a26, L = 0xc79a62;
+  box(0, .95, 0, .8, .9, .55, B, g); box(0, .95, .28, .5, .6, .02, L, g);                   // tělo + břicho
+  box(-.22, .3, 0, .28, .6, .32, B, g); box(.22, .3, 0, .28, .6, .32, B, g);                 // nohy
+  box(-.52, 1, 0, .22, .7, .25, B, g); box(.52, 1, 0, .22, .7, .25, B, g);                   // ruce
+  box(0, 1.65, 0, .62, .52, .5, B, g); box(0, 1.55, .26, .3, .2, .1, L, g); box(0, 1.6, .32, .1, .07, .04, 0x111111, g);
+  box(-.25, 1.97, 0, .16, .16, .12, B, g); box(.25, 1.97, 0, .16, .16, .12, B, g);
+  box(0, 1.33, .2, .3, .1, .2, 0xff2bd6, g);                                                   // motýlek
+  eye(g, -.14, 1.74, .26); eye(g, .14, 1.74, .26);
+  const glow = box(0, 1.74, .3, .5, .1, .01, 0xff0000, g, 0xff0000); glow.visible = false; g.userData.glow = glow;
+  return g;
+}
+function makeCocoa() {
+  const g = new THREE.Group(), P = 0xb7856a, L = 0xf3d9c4;
+  box(0, .95, 0, .7, .85, .5, P, g); box(0, .7, 0, .9, .3, .6, 0xff7ac8, g);                 // tělo + sukýnka
+  box(-.18, .3, 0, .22, .6, .28, P, g); box(.18, .3, 0, .22, .6, .28, P, g);
+  box(-.46, 1, 0, .18, .65, .22, P, g); box(.46, 1, 0, .18, .65, .22, P, g);
+  box(0, 1.6, 0, .56, .5, .46, P, g); box(0, 1.5, .24, .28, .18, .06, L, g); box(0, 1.56, .28, .08, .06, .04, 0xff6aa0, g);
+  box(-.15, 2.15, 0, .13, .62, .1, P, g); box(.15, 2.15, 0, .13, .62, .1, P, g);
+  box(-.15, 2.15, .05, .06, .5, .02, 0xffb0d0, g); box(.15, 2.15, .05, .06, .5, .02, 0xffb0d0, g);
+  box(0, 1.3, .2, .26, .09, .18, 0xff2bd6, g);
+  eye(g, -.13, 1.68, .24); eye(g, .13, 1.68, .24);
+  const glow = box(0, 1.68, .27, .44, .1, .01, 0x00ffcc, g, 0x00ffcc); glow.visible = false; g.userData.glow = glow;
+  return g;
+}
+const voxie = makeVoxie(), cocoa = makeCocoa(); scene.add(voxie, cocoa);
+const SPOTS = {
+  voxie: { '1A': [-2, .6, -23, 0], '3': [-5, 0, -14, .6], '4': [-7.5, 0, -6, 0], 'DOOR': [-4.4, 0, 0, Math.PI / 2] },
+  cocoa: { '1A': [2, .6, -23, 0], '3': [5, 0, -13, -.5], '9': [7.5, 0, -6, 0], 'DOOR': [4.4, 0, 0, -Math.PI / 2] }
+};
+const ROUTE = { voxie: ['1A', '3', '4', 'DOOR'], cocoa: ['1A', '3', '9', 'DOOR'] };
+function place(who) { const a = who === 'voxie' ? voxie : cocoa, p = SPOTS[who][G[who].at]; a.position.set(p[0], p[1], p[2]); a.rotation.y = p[3]; }
+
+// papír s příběhem
+const paper = box(0, .02, 0, .5, .02, .36, 0xe8e2cc, scene, 0x333322);
+const NOTE_POS = { '1A': [0, .62, -21.2], '3': [0, .8, -15], '5': [9.5, 1.01, -24.5], '9': [7.5, .02, -8.5], '4': [-7.5, .02, -8.5] };
+
+// ---------------- KAMERY ----------------
+const CAMS = {
+  '1A': { n: 'CAM 1A · PÓDIUM', p: [0, 2.8, -15], l: [0, 1.2, -23] },
+  '3': { n: 'CAM 3 · JÍDELNA', p: [-8.5, 3, -10.5], l: [2, .5, -16] },
+  '5': { n: 'CAM 5 · ZÁKULISÍ', p: [6.5, 2.9, -20.5], l: [9.5, .6, -24.5] },
+  '4': { n: 'CAM 4 · LEVÁ CHODBA', p: [-7.5, 2.9, -.5], l: [-7.5, .8, -9] },
+  '9': { n: 'CAM 9 · PRAVÁ CHODBA', p: [7.5, 2.9, -.5], l: [7.5, .8, -9] }
+};
+const camLight = new THREE.PointLight(0x9fffb0, 0, 14); scene.add(camLight);
+const map = $('cammap');
+['5', '1A', '3', '4', '', '9'].forEach(k => {
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = k ? 'CAM ' + k : 'TY';
+  if (k) b.onclick = () => { selectCam(k); }; else b.disabled = true; b.dataset.k = k; map.appendChild(b);
+});
+
+// ---------------- ZVUKY (WebAudio, nic se nestahuje) ----------------
+let AC = null;
+function au() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } return AC; }
+function beep(f, d, type = 'square', v = .08, slide = 0) {
+  const a = au(); if (!a) return; const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.value = f; if (slide) o.frequency.linearRampToValueAtTime(f + slide, a.currentTime + d);
+  g.gain.value = v; g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + d); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + d);
+}
+function noiseBurst(d, v = .3) {
+  const a = au(); if (!a) return; const n = a.createBuffer(1, a.sampleRate * d, a.sampleRate), c = n.getChannelData(0);
+  for (let i = 0; i < c.length; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / c.length);
+  const s = a.createBufferSource(), g = a.createGain(); g.gain.value = v; s.buffer = n; s.connect(g).connect(a.destination); s.start();
+}
+const SFX = {
+  door: () => { beep(90, .25, 'sawtooth', .12, -40); noiseBurst(.15, .12); },
+  click: () => beep(900, .04, 'square', .05),
+  cam: () => noiseBurst(.12, .08),
+  scare: () => { noiseBurst(1.2, .6); beep(220, 1.2, 'sawtooth', .25, -150); beep(233, 1.2, 'square', .15, 300); },
+  giggle: () => { [0, 120, 240].forEach((t, i) => setTimeout(() => beep(1200 + i * 150, .1, 'triangle', .07, 200), t)); },
+  step: () => beep(60, .12, 'sine', .15),
+  chime: () => [0, 300, 600, 900, 1200, 1500].forEach((t, i) => setTimeout(() => beep([523, 659, 784, 659, 784, 1046][i], .28, 'triangle', .1), t))
+};
+
+// ---------------- STAV HRY ----------------
+let G = null, state = 'menu', progress = load('v3d_progress', 1), found = load('v3d_notes', []);
+const AI = { voxie: [3, 5, 8, 11, 15], cocoa: [0, 4, 6, 9, 13] };
+function newGame(n) {
+  G = { night: n, t: 0, power: 100, dl: false, dr: false, ll: false, lr: false, cams: false, cur: '1A', yaw: 0, tyaw: 0,
+    voxie: { at: '1A', tick: 0, door: 0 }, cocoa: { at: '1A', tick: 0, door: 0, closed: 0 }, dead: false, call: true, noteFound: false };
+  place('voxie'); place('cocoa');
+  const np = NOTE_POS[NOTES[n - 1].cam]; paper.position.set(np[0], np[1], np[2]); paper.visible = !found.includes(n - 1);
+  cocoa.visible = n >= 2;
+  showInter('NOC ' + n, n === 1 ? INTRO : ['12:00 AM'], () => {
+    state = 'play'; $('hud').style.display = 'block'; phone(CALLS[n - 1]); updateUI();
+  });
+}
+function showInter(title, lines, done) {
+  state = 'inter'; $('hud').style.display = 'none'; $('menu').style.display = 'none';
+  const el = $('inter'); el.style.display = 'flex'; $('msg').textContent = title; $('story').textContent = ''; $('bgo').style.display = 'none';
+  let i = 0, ch = 0, txt = '';
+  const iv = setInterval(() => {
+    if (i >= lines.length) { clearInterval(iv); $('bgo').style.display = 'inline-block'; $('bgo').onclick = () => { el.style.display = 'none'; done(); }; return; }
+    const L = lines[i]; if (ch <= L.length) { $('story').textContent = txt + L.slice(0, ch); if (ch % 2 === 0 && L[ch] !== ' ') beep(1400, .015, 'square', .02); ch++; }
+    else { txt += L + '\n\n'; i++; ch = 0; }
+  }, 32);
+  $('inter').onclick = e => { if (e.target.id === 'bgo') return; while (i < lines.length) { txt += lines[i] + '\n\n'; i++; } ch = 0; $('story').textContent = txt; };
+}
+function phone(t) {
+  $('phone').style.display = 'block'; let k = 0; $('ptxt').textContent = '☎ ';
+  clearInterval(phone.iv); phone.iv = setInterval(() => { if (k >= t.length) return clearInterval(phone.iv); $('ptxt').textContent = '☎ ' + t.slice(0, ++k); }, 38);
+}
+$('hang').onclick = () => { clearInterval(phone.iv); $('phone').style.display = 'none'; SFX.click(); };
+
+// ---------------- OVLÁDÁNÍ ----------------
+function toggleDoor(s) { if (state !== 'play' || G.power <= 0) return; G['d' + s] = !G['d' + s]; SFX.door(); updateUI(); }
+function toggleLight(s) {
+  if (state !== 'play' || G.power <= 0) return; G['l' + s] = !G['l' + s]; SFX.click();
+  if (G['l' + s]) { const o = s === 'l' ? 'r' : 'l'; G['l' + o] = false; }
+  updateUI();
+}
+function toggleCams() { if (state !== 'play' || G.power <= 0) return; G.cams = !G.cams; G.ll = G.lr = false; SFX.cam(); updateUI(); }
+function selectCam(k) { G.cur = k; SFX.cam(); flash = .6; updateUI(); }
+$('dl').onclick = () => toggleDoor('l'); $('dr').onclick = () => toggleDoor('r');
+$('ll').onclick = () => toggleLight('l'); $('lr').onclick = () => toggleLight('r');
+$('cambtn').onclick = toggleCams;
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'a') toggleDoor('l'); if (k === 'd') toggleDoor('r'); if (k === 'q') toggleLight('l'); if (k === 'e') toggleLight('r');
+  if (k === ' ') { e.preventDefault(); toggleCams(); }
+});
+// rozhlížení tažením / pohybem myši u okrajů
+let drag = null;
+canvas.addEventListener('pointerdown', e => { au(); drag = e.clientX; });
+addEventListener('pointerup', () => drag = null);
+addEventListener('pointermove', e => {
+  if (!G || G.cams) return;
+  if (drag !== null && e.pointerType !== 'mouse') { G.tyaw += (e.clientX - drag) / innerWidth * 2.6; drag = e.clientX; }
+  else if (e.pointerType === 'mouse') { const f = e.clientX / innerWidth - .5; G.tyaw = -f * 2.4; }
+  G.tyaw = Math.max(-1.25, Math.min(1.25, G.tyaw));
+});
+
+function updateUI() {
+  if (!G) return;
+  $('dl').classList.toggle('on', G.dl); $('dr').classList.toggle('on', G.dr);
+  $('ll').classList.toggle('on', G.ll); $('lr').classList.toggle('on', G.lr);
+  $('cambtn').textContent = G.cams ? '▼ ZAVŘÍT KAMERY ▼' : '▲ KAMERY ▲';
+  $('cammap').style.display = G.cams ? 'grid' : 'none';
+  $('camname').style.display = $('rec').style.display = G.cams ? 'block' : 'none';
+  $('camname').textContent = CAMS[G.cur].n;
+  ['lbtn', 'rbtn'].forEach(id => $(id).style.visibility = G.cams ? 'hidden' : 'visible');
+  [...map.children].forEach(b => b.classList.toggle('on', b.dataset.k === G.cur));
+  const note = NOTES[G.night - 1];
+  $('notebtn').style.display = G.cams && G.cur === note.cam && paper.visible ? 'block' : 'none';
+}
+$('notebtn').onclick = () => {
+  const i = G.night - 1; if (!found.includes(i)) { found.push(i); save('v3d_notes', found); }
+  paper.visible = false; openNote(i); updateUI();
+};
+function openNote(i) { $('nh').textContent = NOTES[i].h; $('nt').textContent = NOTES[i].t; $('note').style.display = 'flex'; SFX.click(); }
+$('nclose').onclick = () => $('note').style.display = 'none';
+
+// ---------------- AI ----------------
+function usage() { return 1 + (G.dl ? 1 : 0) + (G.dr ? 1 : 0) + (G.ll || G.lr ? 1 : 0) + (G.cams ? 1 : 0); }
+function watched(who) { return G.cams && G[who].at === G.cur; }
+function moveTry(who, dt) {
+  const a = G[who], lvl = AI[who][G.night - 1]; if (!lvl) return;
+  a.tick += dt; if (a.tick < 4.2) return; a.tick = 0;
+  if (a.at === 'DOOR') return;
+  if (who === 'cocoa' && watched('cocoa')) return;            // Cocoa ztuhne na kameře
+  if (Math.random() * 20 < lvl) {
+    const r = ROUTE[who]; a.at = r[r.indexOf(a.at) + 1]; place(who); SFX.step();
+    if (G.cams && (G.cur === r[r.indexOf(a.at) - 1] || G.cur === a.at)) flash = 1;
+  }
+}
+function doorLogic(who, dt) {
+  const a = G[who]; if (a.at !== 'DOOR') return;
+  const closed = who === 'voxie' ? G.dl : G.dr;
+  a.door += dt;
+  if (who === 'voxie') {
+    if (closed && a.door > 1.5) { a.at = '1A'; a.door = 0; place('voxie'); SFX.step(); }
+    else if (!closed && a.door > 7 - G.night * .6) scare('voxie');
+  } else {
+    if (closed) { a.closed += dt; if (a.closed > 3) { a.at = '1A'; a.door = 0; a.closed = 0; place('cocoa'); SFX.giggle(); } }
+    else if (a.door > 6.5 - G.night * .5) scare('cocoa');
+  }
+}
+
+function scare(who) {
+  if (state !== 'play') return; state = 'scare'; G.cams = false; updateUI(); $('hud').style.display = 'none';
+  const a = who === 'voxie' ? voxie : cocoa; a.userData.glow.visible = true;
+  a.position.set(0, -.25, -.2); a.rotation.y = 0; scareLight.intensity = 1.2; G.yaw = G.tyaw = 0; scareT = 0; scareWho = a;
+  SFX.scare();
+  setTimeout(() => {
+    a.userData.glow.visible = false; scareLight.intensity = 0; state = 'over';
+    showInter('KONEC HRY', [who === 'voxie' ? 'Voxie tě našel.' : 'Cocoa se zasmála. Hra na schovávanou skončila.', 'Zkus to znovu.'], () => newGame(G.night));
+  }, 1600);
+}
+const scareLight = new THREE.PointLight(0xff4040, 0, 4); scareLight.position.set(0, 1.6, .6); scene.add(scareLight);
+let scareT = 0, scareWho = null, flash = 0;
+
+function win() {
+  state = 'win'; $('hud').style.display = 'none'; SFX.chime();
+  const n = G.night;
+  if (n < 5) { progress = Math.max(progress, n + 1); save('v3d_progress', progress);
+    showInter('6:00 AM', ['Noc ' + n + ' přežita!', found.includes(n - 1) ? 'Papír č. ' + n + ' máš v kapse.' : 'Někde na kamerách ležel papír… (CAM ' + NOTES[n - 1].cam + ')'], () => newGame(n + 1));
+  } else {
+    progress = 5; save('v3d_progress', 5);
+    showInter('6:00 AM', [found.length >= 5 ? END_TXT : END_BAD], () => { $('menu').style.display = 'flex'; state = 'menu'; });
+  }
+}
+
+// ---------------- SMYČKA ----------------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now; const t = now / 1000;
+  blades.rotation.z += dt * 14;
+  hallL.intensity = Math.random() < .03 ? 0 : .25; hallR.intensity = Math.random() < .03 ? 0 : .25;
+  if (state === 'play') {
+    G.t += dt; const hour = Math.floor(G.t / 15);
+    $('tr').textContent = (hour === 0 ? 12 : hour) + ' AM'; $('tl').textContent = 'Noc ' + G.night;
+    if (G.power > 0) { G.power -= usage() * dt * (.18 + G.night * .02); if (G.power <= 0) { G.power = 0; G.dl = G.dr = G.ll = G.lr = G.cams = false; updateUI(); SFX.door(); G.outT = 0; } }
+    else { G.outT += dt; if (G.outT > 8) scare('voxie'); }
+    $('bl').innerHTML = 'Proud: ' + Math.ceil(G.power) + ' %<br>Spotřeba: ' + '▮'.repeat(usage());
+    moveTry('voxie', dt); if (G.night >= 2) moveTry('cocoa', dt);
+    doorLogic('voxie', dt); if (G.night >= 2) doorLogic('cocoa', dt);
+    if (G.t >= 90) win();
+  }
+  // dveře
+  if (G) {
+    doorL.position.y += ((G.dl ? 1.15 : 4.2) - doorL.position.y) * Math.min(1, dt * 12);
+    doorR.position.y += ((G.dr ? 1.15 : 4.2) - doorR.position.y) * Math.min(1, dt * 12);
+    lightL.intensity = G.ll ? (Math.random() < .06 ? .4 : 2.2) : 0; lightR.intensity = G.lr ? (Math.random() < .06 ? .4 : 2.2) : 0;
+    lamp.intensity = G.power > 0 ? .9 : (Math.sin(t * 9) > .7 ? .2 : 0);
+    scr.material = G.power > 0 ? mat(0x103010, 0x0a3a0a) : mat(0x050505);
+  }
+  // kamera
+  if (G && G.cams && state === 'play') {
+    const c = CAMS[G.cur]; cam.position.set(...c.p); cam.lookAt(c.l[0] + Math.sin(t * .4) * 1.2, c.l[1], c.l[2]);
+    camLight.position.set(...c.p); camLight.intensity = 1.1; lamp.visible = false;
+  } else {
+    camLight.intensity = 0; lamp.visible = true;
+    if (G) { G.yaw += (G.tyaw - G.yaw) * Math.min(1, dt * 6); }
+    const yaw = G ? G.yaw : Math.sin(t * .2) * .5;
+    if (state === 'menu') { cam.position.set(0, 2, -17); cam.lookAt(Math.sin(t * .3) * 2, 1.2, -23); }
+    else { cam.position.set(0, 1.55, .9); cam.rotation.set(0, yaw, 0, 'YXZ'); }
+    if (state === 'scare' && scareWho) { scareT += dt; cam.position.x += (Math.random() - .5) * .08; cam.position.y += (Math.random() - .5) * .08; scareWho.position.z = -1.6 + Math.min(1, scareT * 6); }
+  }
+  renderer.render(scene, cam);
+  drawStatic(G && G.cams && state === 'play' ? .22 + flash : state === 'menu' ? .1 + (Math.random() < .04 ? .3 : 0) : flash * .4);
+  flash = Math.max(0, flash - dt * 1.5);
+  requestAnimationFrame(frame);
+}
+function drawStatic(a) {
+  st.style.opacity = a; if (a <= .01) return;
+  const im = sx.createImageData(st.width, st.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255 | 0; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+  sx.putImageData(im, 0, 0);
+}
+
+// ---------------- MENU ----------------
+voxie.position.set(-1.6, .6, -23); cocoa.position.set(1.6, .6, -23); paper.visible = false;
+$('bnew').onclick = () => { au(); progress = Math.max(1, progress); newGame(1); };
+$('bcont').onclick = () => { au(); newGame(progress); };
+$('bcont').textContent = 'POKRAČOVAT · NOC ' + progress;
+$('bnotes').onclick = () => {
+  if (!found.length) { $('nh').textContent = 'NALEZENÉ PAPÍRY'; $('nt').textContent = 'Zatím nic. Papíry leží v budově – hledej je na kamerách.'; $('note').style.display = 'flex'; return; }
+  $('nh').textContent = 'NALEZENÉ PAPÍRY (' + found.length + '/5)';
+  $('nt').textContent = found.slice().sort().map(i => '— ' + NOTES[i].h + ' —\n' + NOTES[i].t).join('\n\n');
+  $('note').style.display = 'flex';
+};
+resize(); requestAnimationFrame(frame);
+window.__v3d = { get G() { return G; }, place, get state() { return state; }, newGame, toggleDoor, toggleLight, toggleCams, selectCam, scare, skip() { $('bgo').click(); } };
+</script>
+</body>
+</html>
