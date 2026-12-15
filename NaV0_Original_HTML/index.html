@@ -75,6 +75,26 @@ function txt(s, x, y, size, col, align = 'left', weight = 'bold') {
   ctx.font = `${weight} ${size}px ${FONT}`; ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
   ctx.fillText(s, x, y);
 }
+function retroLogo(s, x, y, size, t) {
+  // arkádové 3D písmo: vysunuté kostky, chromový přechod, glitch
+  ctx.save(); ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const gl = Math.random() < .04 ? (Math.random() * 10 - 5) : 0;
+  for (let i = 10; i > 0; i--) { ctx.fillStyle = i > 8 ? '#000' : (i % 2 ? '#5a0f52' : '#7a1670'); ctx.fillText(s, x + i * 1.5, y + i * 1.5); }
+  ctx.lineWidth = 6; ctx.strokeStyle = '#000'; ctx.lineJoin = 'miter'; ctx.strokeText(s, x, y);
+  const g = ctx.createLinearGradient(0, y - size * .8, 0, y);
+  g.addColorStop(0, '#fff6a8'); g.addColorStop(.45, '#ffb13b'); g.addColorStop(.5, '#ff2bd6'); g.addColorStop(1, '#7a1fff');
+  ctx.fillStyle = g; ctx.fillText(s, x + gl, y);
+  // pixelové pruhy přes písmo
+  ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(0,0,0,.22)';
+  for (let yy = y - size; yy < y + 4; yy += 6) ctx.fillRect(x - 10, yy, size * 6, 2);
+  ctx.globalCompositeOperation = 'source-over';
+  // odlesk hvězdička
+  const w = ctx.measureText(s).width, sp = (t * .35) % 1;
+  ctx.globalAlpha = Math.max(0, 1 - Math.abs(sp - .5) * 4); ctx.fillStyle = '#fff';
+  const sx = x + w * sp, sy = y - size * .62; ctx.fillRect(sx - 9, sy - 2, 18, 4); ctx.fillRect(sx - 2, sy - 9, 4, 18);
+  ctx.restore();
+  return w;
+}
 function neon(s, x, y, size, col, blur = 18, align = 'center') {
   ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = blur; txt(s, x, y, size, col, align); txt(s, x, y, size, '#ffffff', align); ctx.globalAlpha = .55; txt(s, x, y, size, col, align); ctx.restore();
 }
@@ -318,7 +338,7 @@ let progress = load('voxies_night', 1);
 let beaten = load('voxies_beaten', false);
 let retro = load('voxies_retro', false);
 let custom = load('voxies_custom', { v: 10, c: 10 });
-let buttons = [], hoverBtn = null, mouse = { x: -1, y: -1 };
+let buttons = [], hoverBtn = null, mouse = { x: -1, y: -1 }, mouseDown = false;
 
 function newGame(n) {
   G = {
@@ -935,10 +955,17 @@ function drawCams(t) {
 // ====================================================================
 function addBtn(x, y, w, h, id, cb) { buttons.push({ x, y, w, h, id, cb }); }
 function bigBtn(x, y, w, h, label, id, cb, enabled = true) {
-  const hov = hoverBtn === id && enabled;
-  rr(x, y, w, h, 12); ctx.fillStyle = enabled ? (hov ? '#ff2bd6' : 'rgba(255,43,214,.18)') : 'rgba(255,255,255,.05)'; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = enabled ? '#ff2bd6' : '#444'; ctx.stroke();
-  txt(label, x + w / 2, y + h / 2 + 8, 22, enabled ? '#fff' : '#666', 'center');
+  // retro tlačítko jako klasické HTML/Win95 – šedá krabice se zkosenými hranami
+  const hov = hoverBtn === id && enabled, down = hov && mouseDown;
+  const face = enabled ? (hov ? '#d4d0c8' : '#c0c0c0') : '#8a8a8a';
+  rect(x, y, w, h, '#000');                                   // černý obrys
+  rect(x + 2, y + 2, w - 4, h - 4, down ? '#808080' : '#ffffff'); // světlá hrana
+  rect(x + 4, y + 4, w - 6, h - 6, down ? '#ffffff' : '#404040'); // tmavá hrana
+  rect(x + 4, y + 4, w - 8, h - 8, face);
+  if (hov && !down) { ctx.strokeStyle = '#000'; ctx.setLineDash([2, 2]); ctx.lineWidth = 1; ctx.strokeRect(x + 9, y + 8, w - 18, h - 16); ctx.setLineDash([]); }
+  const o = down ? 2 : 0;
+  txt(label, x + w / 2 + o, y + h / 2 + 8 + o, 22, enabled ? '#000' : '#555', 'center');
+  if (!enabled) txt(label, x + w / 2 + 1, y + h / 2 + 9, 22, 'rgba(255,255,255,.35)', 'center');
   if (enabled) addBtn(x, y, w, h, id, cb);
 }
 function drawHUD() {
@@ -951,11 +978,7 @@ function drawHUD() {
     const u = usage();
     for (let i = 0; i < 5; i++) rect(140 + i * 26, 676, 20, 22, i < u ? ['#4cff6b', '#4cff6b', '#ffe46b', '#ff9b3b', '#ff3b3b'][i] : '#2a2a2a');
     // lišta kamer
-    const hov = hoverBtn === 'cams';
-    rr(400, 664, 480, 46, 10); ctx.fillStyle = hov ? 'rgba(127,244,255,.35)' : 'rgba(127,244,255,.15)'; ctx.fill();
-    ctx.strokeStyle = '#7ff4ff'; ctx.lineWidth = 2; ctx.stroke();
-    txt(G.cams ? '▼  ZAVŘÍT KAMERY  ▼' : '▲  KAMERY  ▲', 640, 695, 22, '#e8fdff', 'center');
-    addBtn(400, 656, 480, 64, 'cams', toggleCams);
+    bigBtn(400, 664, 480, 46, G.cams ? '▼  ZAVŘÍT KAMERY  ▼' : '▲  KAMERY  ▲', 'cams', toggleCams);
   }
   // telefon
   const c = G.call;
@@ -982,8 +1005,9 @@ function drawMenu(t) {
   G = saved;
   scanlines(); noise(.13 + (Math.random() < .05 ? .3 : 0)); vignette(.9);
   rect(0, 0, 560, H, 'rgba(0,0,0,.55)');
-  neon('NIGHT AT', 60, 130, 46, '#7ff4ff', 14, 'left');
-  neon('VOXIE\'S', 60, 210, 92, '#ff2bd6', 26, 'left');
+  rect(60, 92, 196, 34, '#000'); rect(62, 94, 192, 30, '#7ff4ff');
+  txt('NIGHT AT', 158, 118, 26, '#000', 'center');
+  retroLogo('VOXIE\'S', 60, 212, 92, t);
   txt('Voxie\'s Fun Factory · zavřeno od 1997', 64, 250, 18, '#ccc');
   bigBtn(60, 300, 400, 56, 'NOVÁ HRA', 'new', () => { progress = Math.max(1, progress); newGame(1); });
   bigBtn(60, 372, 400, 56, 'POKRAČOVAT · NOC ' + progress, 'cont', () => newGame(progress), progress > 1);
@@ -1158,7 +1182,7 @@ function retroFilter() {
 function toLogical(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
 function hit(p) { for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return b; } return null; }
 cv.addEventListener('pointerdown', e => {
-  e.preventDefault(); initAudio();
+  e.preventDefault(); initAudio(); mouseDown = true; setTimeout(() => mouseDown = false, 140);
   const b = hit(toLogical(e));
   if (b) { b.cb(); return; }
   if (scene === 'intro') { scene = 'play'; sceneT = 0; startAmbient(); }
