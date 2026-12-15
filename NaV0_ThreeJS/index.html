@@ -23,9 +23,10 @@
   #cambtn{left:50%;bottom:10px;transform:translateX(-50%);min-width:300px}
   #cammap{right:14px;bottom:70px;display:none;grid-template-columns:repeat(3,64px);gap:6px;background:rgba(0,0,0,.6);padding:8px;border:2px solid #7ff4ff}
   #cammap .btn{min-width:0;padding:6px 0;font-size:13px}
-  #camname{left:50%;top:60px;transform:translateX(-50%);font-size:22px;color:#7ff4ff;display:none;text-shadow:2px 2px #000}
+  #camname{left:50%;top:84px;transform:translateX(-50%);font-size:22px;color:#7ff4ff;display:none;text-shadow:2px 2px #000}
+  #hint{left:50%;top:52px;transform:translateX(-50%);color:#ffe46b;font-weight:bold;text-shadow:2px 2px #000;text-align:center;max-width:80vw;font-size:15px}
   #rec{left:16px;top:60px;color:#f33;font-weight:bold;display:none}
-  #notebtn{left:50%;top:110px;transform:translateX(-50%);display:none}
+  #notebtn{left:50%;top:124px;transform:translateX(-50%);display:none}
   #phone{left:50%;bottom:64px;transform:translateX(-50%);max-width:min(680px,80vw);background:rgba(0,0,0,.75);border:2px solid #ffe46b;padding:8px 12px;font-size:15px;line-height:1.35;color:#ffe46b;display:none}
   #phone .btn{margin-top:6px;font-size:12px;padding:4px 8px;min-width:0}
   .screen{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;text-align:center}
@@ -55,6 +56,7 @@
   <div class="ui" id="cammap"></div>
   <div class="ui" id="camname">CAM 1A</div>
   <div class="ui" id="rec">● REC</div>
+  <div class="ui" id="hint"></div>
   <button class="ui btn" id="notebtn">📄 PŘEČÍST PAPÍR</button>
   <div class="ui" id="phone"><span id="ptxt"></span><br><button class="btn" id="hang">ZAVĚSIT ✆</button></div>
 </div>
@@ -65,6 +67,7 @@
   <div class="small">3D prototyp · Voxie's Fun Factory · léto 1997</div>
   <button class="btn" id="bnew" style="min-width:260px">NOVÁ HRA</button>
   <button class="btn" id="bcont" style="min-width:260px">POKRAČOVAT</button>
+  <div id="nsel" style="display:flex;gap:8px"></div>
   <button class="btn" id="bnotes" style="min-width:260px">NALEZENÉ PAPÍRY</button>
   <div class="small">Myš/prst táhni do stran = rozhlížení · A/D dveře · Q/E světla · mezerník kamery</div>
 </div>
@@ -194,32 +197,105 @@ const dinL = new THREE.PointLight(0x9050ff, .35, 9); dinL.position.set(0, 3, -15
 const lightL = new THREE.SpotLight(0xfff2d0, 0, 7, .7, .4); lightL.position.set(-2.8, 2.6, 0); lightL.target.position.set(-5, 0, 0); scene.add(lightL, lightL.target);
 const lightR = new THREE.SpotLight(0xfff2d0, 0, 7, .7, .4); lightR.position.set(2.8, 2.6, 0); lightR.target.position.set(5, 0, 0); scene.add(lightR, lightR.target);
 
-// ---------------- MASKOTI (kostičkoví) ----------------
-function eye(g, x, y, z) { box(x, y, z, .09, .09, .04, 0xffffff, g, 0x666666); box(x, y, z + .02, .04, .04, .03, 0x111111, g); }
+// ---------------- MASKOTI – přesně podle 2D kostiček z HTML verze ----------------
+// Souřadnice jsou ze 2D drawVoxie/drawCocoa (jednotka u, y nahoru = minus), převedené do 3D.
+const U = .092;
+const GT = {};
+function gridTex(col) {            // srst s mřížkou kostiček jako ve 2D
+  if (GT[col]) return GT[col];
+  const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d');
+  g.fillStyle = col; g.fillRect(0, 0, 8, 8); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 7, 8, 1); g.fillRect(7, 0, 1, 8);
+  const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return GT[col] = t;
+}
+function part(parent, x0, y0, x1, y1, col, depth = 6, z = 0, grid = false, emis = 0) {
+  const w = (x1 - x0) * U, h = (y1 - y0) * U, dz = depth * U;
+  let m;
+  if (grid) {
+    const t = gridTex(col).clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, x1 - x0), Math.max(1, y1 - y0));
+    m = new THREE.Mesh(BOX, new THREE.MeshLambertMaterial({ map: t }));
+  } else m = new THREE.Mesh(BOX, mat(new THREE.Color(col).getHex(), emis));
+  m.scale.set(w, h, dz); m.position.set((x0 + x1) / 2 * U, -(y0 + y1) / 2 * U, z * U); parent.add(m); return m;
+}
+// plochý detail na přední stěně (oči, břicho…)
+function face(parent, x0, y0, x1, y1, col, zFront, emis = 0) { return part(parent, x0, y0, x1, y1, col, .25, zFront + .12, false, emis); }
+
 function makeVoxie() {
-  const g = new THREE.Group(), B = 0x7a4a26, L = 0xc79a62;
-  box(0, .95, 0, .8, .9, .55, B, g); box(0, .95, .28, .5, .6, .02, L, g);                   // tělo + břicho
-  box(-.22, .3, 0, .28, .6, .32, B, g); box(.22, .3, 0, .28, .6, .32, B, g);                 // nohy
-  box(-.52, 1, 0, .22, .7, .25, B, g); box(.52, 1, 0, .22, .7, .25, B, g);                   // ruce
-  box(0, 1.65, 0, .62, .52, .5, B, g); box(0, 1.55, .26, .3, .2, .1, L, g); box(0, 1.6, .32, .1, .07, .04, 0x111111, g);
-  box(-.25, 1.97, 0, .16, .16, .12, B, g); box(.25, 1.97, 0, .16, .16, .12, B, g);
-  box(0, 1.33, .2, .3, .1, .2, 0xff2bd6, g);                                                   // motýlek
-  eye(g, -.14, 1.74, .26); eye(g, .14, 1.74, .26);
-  const glow = box(0, 1.74, .3, .5, .1, .01, 0xff0000, g, 0xff0000); glow.visible = false; g.userData.glow = glow;
+  const g = new THREE.Group();
+  const FUR = '#8a5a2b', DARK = '#5a3716', BELLY = '#d6a064', BOW = '#ff2bd6';
+  // nohy + boty
+  part(g, -3.4, -4, -.6, 0, FUR, 5, 0, true); part(g, .6, -4, 3.4, 0, FUR, 5, 0, true);
+  part(g, -3.8, -1.2, -.3, 0, DARK, 6, .4); part(g, .3, -1.2, 3.8, 0, DARK, 6, .4);
+  // tělo + břicho + V
+  part(g, -4, -12, 4, -4, FUR, 6, 0, true); face(g, -2.6, -10.6, 2.6, -5, BELLY, 3);
+  face(g, -.9, -8.8, -.3, -6.6, '#7b3f9e', 3.1).rotation.z = .35; face(g, .3, -8.8, .9, -6.6, '#7b3f9e', 3.1).rotation.z = -.35;
+  // ruce (skupina kvůli zvednutí)
+  const arms = new THREE.Group(); arms.position.y = 11.5 * U; g.add(arms);
+  const A = new THREE.Group(); A.position.y = -11.5 * U; arms.add(A);
+  part(A, -6.3, -12, -4, -5, FUR, 4.5, 0, true); part(A, 4, -12, 6.3, -5, FUR, 4.5, 0, true);
+  part(A, -6.3, -5.8, -4, -4.6, DARK, 4.8); part(A, 4, -5.8, 6.3, -4.6, DARK, 4.8);
+  // motýlek
+  part(g, -2.2, -12.9, -.25, -11.3, BOW, 1.4, 3.2); part(g, .25, -12.9, 2.2, -11.3, BOW, 1.4, 3.2); part(g, -.6, -12.6, .6, -11.6, '#b0108f', 1.6, 3.3);
+  // hlava
+  const head = new THREE.Group(); g.add(head);
+  part(head, -4.7, -21, 4.7, -14.6, FUR, 7, 0, true);
+  part(head, -5.1, -23.2, -2.5, -20.6, FUR, 2.5, 0, true); part(head, 2.5, -23.2, 5.1, -20.6, FUR, 2.5, 0, true);
+  face(head, -4.4, -22.5, -3.2, -21.2, '#e88aa0', 1.25); face(head, 3.2, -22.5, 4.4, -21.2, '#e88aa0', 1.25);
+  part(head, -2.3, -16.4, 2.3, -14.2, BELLY, 2, 3.8); part(head, -.95, -16.6, .95, -15.5, '#2a1608', 1, 4.9);
+  face(head, -3.5, -19.8, -1.3, -17.6, '#f2f2ea', 3.5); face(head, 1.3, -19.8, 3.5, -17.6, '#f2f2ea', 3.5);
+  const pl = face(head, -2.9, -19.2, -1.9, -18.2, '#111111', 3.6), pr = face(head, 1.9, -19.2, 2.9, -18.2, '#111111', 3.6);
+  // tlama + čelist (otvírá se při lekačce)
+  part(head, -3.6, -14.6, 3.6, -12.6, '#120606', 5, .2);
+  for (let i = 0; i < 6; i++) part(head, -3.4 + i * 1.2, -14.6, -2.7 + i * 1.2, -13.9, '#f1ead2', .6, 3.0);
+  const jaw = new THREE.Group(); jaw.position.set(0, -14.6 * -U, -3.5 * U); head.add(jaw);
+  const J = new THREE.Group(); J.position.set(0, 14.6 * -U, 3.5 * U); jaw.add(J);
+  part(J, -4.7, -14.6, 4.7, -12.4, FUR, 7, 0, true);
+  for (let i = 0; i < 6; i++) part(J, -3.4 + i * 1.2, -15.1, -2.7 + i * 1.2, -14.5, '#f1ead2', .6, 3.0);
+  g.userData = { head, jaw, arms, pupils: [pl, pr], kind: 'voxie' };
   return g;
 }
 function makeCocoa() {
-  const g = new THREE.Group(), P = 0xb7856a, L = 0xf3d9c4;
-  box(0, .95, 0, .7, .85, .5, P, g); box(0, .7, 0, .9, .3, .6, 0xff7ac8, g);                 // tělo + sukýnka
-  box(-.18, .3, 0, .22, .6, .28, P, g); box(.18, .3, 0, .22, .6, .28, P, g);
-  box(-.46, 1, 0, .18, .65, .22, P, g); box(.46, 1, 0, .18, .65, .22, P, g);
-  box(0, 1.6, 0, .56, .5, .46, P, g); box(0, 1.5, .24, .28, .18, .06, L, g); box(0, 1.56, .28, .08, .06, .04, 0xff6aa0, g);
-  box(-.15, 2.15, 0, .13, .62, .1, P, g); box(.15, 2.15, 0, .13, .62, .1, P, g);
-  box(-.15, 2.15, .05, .06, .5, .02, 0xffb0d0, g); box(.15, 2.15, .05, .06, .5, .02, 0xffb0d0, g);
-  box(0, 1.3, .2, .26, .09, .18, 0xff2bd6, g);
-  eye(g, -.13, 1.68, .24); eye(g, .13, 1.68, .24);
-  const glow = box(0, 1.68, .27, .44, .1, .01, 0x00ffcc, g, 0x00ffcc); glow.visible = false; g.userData.glow = glow;
+  const g = new THREE.Group();
+  const FUR = '#9c6244', DARK = '#6a3e26', BELLY = '#e8c49a', BOW = '#ff7ab8', IN = '#f2a0b8';
+  part(g, -3.2, -4, -.6, 0, FUR, 4.6, 0, true); part(g, .6, -4, 3.2, 0, FUR, 4.6, 0, true);
+  part(g, -3.8, -1.2, -.3, 0, DARK, 5.6, .4); part(g, .3, -1.2, 3.8, 0, DARK, 5.6, .4);
+  part(g, -3.6, -11.5, 3.6, -4, FUR, 5.4, 0, true);
+  part(g, -4.3, -5.6, 4.3, -3.6, '#c0507c', 6.6);                       // sukýnka
+  face(g, -2.3, -10.4, 2.3, -6, BELLY, 2.7);
+  const arms = new THREE.Group(); arms.position.y = 11 * U; g.add(arms);
+  const A = new THREE.Group(); A.position.y = -11 * U; arms.add(A);
+  part(A, -5.8, -11.5, -3.6, -5, FUR, 4, 0, true); part(A, 3.6, -11.5, 5.8, -5, FUR, 4, 0, true);
+  part(A, -5.8, -5.6, -3.6, -4.4, DARK, 4.3); part(A, 3.6, -5.6, 5.8, -4.4, DARK, 4.3);
+  part(g, -2.2, -12.4, -.25, -10.9, BOW, 1.3, 2.9); part(g, .25, -12.4, 2.2, -10.9, BOW, 1.3, 2.9); part(g, -.6, -12.1, .6, -11.2, '#c0407c', 1.5, 3);
+  const head = new THREE.Group(); g.add(head);
+  // uši (pravé lehce ohnuté) + mašlička
+  part(head, -3.6, -28, -1.4, -19.5, FUR, 2, 0, true); face(head, -3.0, -27.3, -2.0, -20.2, IN, 1);
+  const earR = new THREE.Group(); earR.position.set(2.5 * U, 19.5 * U, 0); head.add(earR); earR.rotation.z = -.18;
+  const ER = new THREE.Group(); ER.position.set(-2.5 * U, -19.5 * U, 0); earR.add(ER);
+  part(ER, 1.4, -28, 3.6, -19.5, FUR, 2, 0, true); face(ER, 2.0, -27.3, 3.0, -20.2, IN, 1);
+  part(head, 1.0, -21.2, 2.4, -19.9, BOW, 1.2, 1.5); part(head, 2.6, -21.2, 4.0, -19.9, BOW, 1.2, 1.5);
+  part(head, -4.4, -20, 4.4, -12.4, FUR, 6.6, 0, true);
+  part(head, -2.4, -15.6, 2.4, -13.0, BELLY, 1.8, 3.6); part(head, -.8, -15.8, .8, -14.9, '#d04a7a', .9, 4.6);
+  face(head, -1.3, -13.7, -.2, -13.0, '#f4f0e6', 4.5); face(head, .2, -13.7, 1.3, -13.0, '#f4f0e6', 4.5);   // zuby
+  face(head, -3.4, -18.8, -1.2, -16.4, '#f2f2ea', 3.3); face(head, 1.2, -18.8, 3.4, -16.4, '#f2f2ea', 3.3);
+  const pl = face(head, -2.7, -18.1, -1.7, -17.0, '#2a7a5a', 3.4), pr = face(head, 1.9, -18.1, 2.9, -17.0, '#2a7a5a', 3.4);
+  face(head, -3.6, -19.3, -1.0, -18.8, '#1a0e08', 3.3); face(head, 1.0, -19.3, 3.6, -18.8, '#1a0e08', 3.3);           // obočí
+  face(head, -3.9, -16.0, -2.7, -15.2, '#e07a96', 3.3); face(head, 2.7, -16.0, 3.9, -15.2, '#e07a96', 3.3);           // tvářičky
+  const jaw = new THREE.Group(); jaw.position.set(0, 12.4 * U, -3 * U); head.add(jaw);
+  const J = new THREE.Group(); J.position.set(0, -12.4 * U, 3 * U); jaw.add(J);
+  part(J, -3.6, -12.6, 3.6, -11.6, FUR, 5.6, 0, true);
+  g.userData = { head, jaw, arms, pupils: [pl, pr], kind: 'cocoa' };
   return g;
+}
+// rudé oči / animace (lekačka, kývání hlavy)
+function setEvil(a, on) {
+  const red = a.userData.kind === 'voxie' ? 0xff1a1a : 0xff3a8a;
+  a.userData.pupils.forEach(p => { p.material = on ? mat(red, red) : mat(a.userData.kind === 'voxie' ? 0x111111 : 0x2a7a5a); });
+}
+function animBot(a, t, mode) {
+  const u = a.userData;
+  if (mode === 'scare') { u.jaw.rotation.x = .35 + Math.sin(t * 40) * .12; u.arms.rotation.x = -1.2; u.head.rotation.z = Math.sin(t * 30) * .08; }
+  else { u.jaw.rotation.x = 0; u.arms.rotation.x = 0; u.head.rotation.z = Math.sin(t * .7 + (u.kind === 'cocoa' ? 2 : 0)) * .05; u.head.rotation.y = Math.sin(t * .5) * .12; }
 }
 const voxie = makeVoxie(), cocoa = makeCocoa(); scene.add(voxie, cocoa);
 const SPOTS = {
@@ -297,7 +373,7 @@ function showInter(title, lines, done) {
 }
 function phone(t) {
   $('phone').style.display = 'block'; let k = 0; $('ptxt').textContent = '☎ ';
-  clearInterval(phone.iv); phone.iv = setInterval(() => { if (k >= t.length) return clearInterval(phone.iv); $('ptxt').textContent = '☎ ' + t.slice(0, ++k); }, 38);
+  clearInterval(phone.iv); phone.iv = setInterval(() => { if (k >= t.length) { clearInterval(phone.iv); setTimeout(() => $('phone').style.display = 'none', 7000); return; } $('ptxt').textContent = '☎ ' + t.slice(0, ++k); }, 38);
 }
 $('hang').onclick = () => { clearInterval(phone.iv); $('phone').style.display = 'none'; SFX.click(); };
 
@@ -349,6 +425,16 @@ $('notebtn').onclick = () => {
 function openNote(i) { $('nh').textContent = NOTES[i].h; $('nt').textContent = NOTES[i].t; $('note').style.display = 'flex'; SFX.click(); }
 $('nclose').onclick = () => $('note').style.display = 'none';
 
+// nápověda pro nové hráče
+function hint() {
+  let h = '';
+  if (G.night === 1 && G.t < 30) h = 'TIP: Rozhlédni se doleva, rozsviť SVĚTLO. Když uvidíš Voxieho, zavři DVEŘE.';
+  else if (G.night === 2 && G.t < 25) h = 'TIP: Cocoa chodí k PRAVÝM dveřím. Na kameře se nehne – sleduj ji!';
+  else if (G.cams && paper.visible && G.cur !== NOTES[G.night - 1].cam && G.t > 20 && G.t < 40) h = 'Někde na kamerách leží papír…';
+  else if (G.voxie.at === 'DOOR' && !G.dl && G.ll) h = '!!! VOXIE U LEVÝCH DVEŘÍ !!!';
+  else if (G.cocoa.at === 'DOOR' && !G.dr && G.lr) h = '!!! COCOA U PRAVÝCH DVEŘÍ !!!';
+  if ($('hint').textContent !== h) $('hint').textContent = h;
+}
 // ---------------- AI ----------------
 function usage() { return 1 + (G.dl ? 1 : 0) + (G.dr ? 1 : 0) + (G.ll || G.lr ? 1 : 0) + (G.cams ? 1 : 0); }
 function watched(who) { return G.cams && G[who].at === G.cur; }
@@ -358,7 +444,7 @@ function moveTry(who, dt) {
   if (a.at === 'DOOR') return;
   if (who === 'cocoa' && watched('cocoa')) return;            // Cocoa ztuhne na kameře
   if (Math.random() * 20 < lvl) {
-    const r = ROUTE[who]; a.at = r[r.indexOf(a.at) + 1]; place(who); SFX.step();
+    const r = ROUTE[who]; a.at = r[r.indexOf(a.at) + 1]; place(who); SFX.step(); if (a.at === 'DOOR') setTimeout(SFX.step, 250); if (who === 'cocoa' && a.at === '9') SFX.giggle();
     if (G.cams && (G.cur === r[r.indexOf(a.at) - 1] || G.cur === a.at)) flash = 1;
   }
 }
@@ -377,11 +463,11 @@ function doorLogic(who, dt) {
 
 function scare(who) {
   if (state !== 'play') return; state = 'scare'; G.cams = false; updateUI(); $('hud').style.display = 'none';
-  const a = who === 'voxie' ? voxie : cocoa; a.userData.glow.visible = true;
-  a.position.set(0, -.25, -.2); a.rotation.y = 0; scareLight.intensity = 1.2; G.yaw = G.tyaw = 0; scareT = 0; scareWho = a;
+  const a = who === 'voxie' ? voxie : cocoa; setEvil(a, true);
+  a.position.set(0, who === 'cocoa' ? -.75 : -.4, -2); a.rotation.y = 0; scareLight.intensity = 1.2; G.yaw = G.tyaw = 0; scareT = 0; scareWho = a;
   SFX.scare();
   setTimeout(() => {
-    a.userData.glow.visible = false; scareLight.intensity = 0; state = 'over';
+    setEvil(a, false); scareLight.intensity = 0; state = 'over';
     showInter('KONEC HRY', [who === 'voxie' ? 'Voxie tě našel.' : 'Cocoa se zasmála. Hra na schovávanou skončila.', 'Zkus to znovu.'], () => newGame(G.night));
   }, 1600);
 }
@@ -395,12 +481,13 @@ function win() {
     showInter('6:00 AM', ['Noc ' + n + ' přežita!', found.includes(n - 1) ? 'Papír č. ' + n + ' máš v kapse.' : 'Někde na kamerách ležel papír… (CAM ' + NOTES[n - 1].cam + ')'], () => newGame(n + 1));
   } else {
     progress = 5; save('v3d_progress', 5);
-    showInter('6:00 AM', [found.length >= 5 ? END_TXT : END_BAD], () => { $('menu').style.display = 'flex'; state = 'menu'; });
+    showInter('6:00 AM', [found.length >= 5 ? END_TXT : END_BAD], () => { $('menu').style.display = 'flex'; state = 'menu'; menuRefresh(); });
   }
 }
 
 // ---------------- SMYČKA ----------------
 let last = performance.now();
+document.addEventListener('visibilitychange', () => { last = performance.now(); });
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now; const t = now / 1000;
   blades.rotation.z += dt * 14;
@@ -408,7 +495,7 @@ function frame(now) {
   if (state === 'play') {
     G.t += dt; const hour = Math.floor(G.t / 15);
     $('tr').textContent = (hour === 0 ? 12 : hour) + ' AM'; $('tl').textContent = 'Noc ' + G.night;
-    if (G.power > 0) { G.power -= usage() * dt * (.18 + G.night * .02); if (G.power <= 0) { G.power = 0; G.dl = G.dr = G.ll = G.lr = G.cams = false; updateUI(); SFX.door(); G.outT = 0; } }
+    if (G.power > 0) { G.power -= usage() * dt * (.36 + G.night * .05); if (G.power <= 0) { G.power = 0; G.dl = G.dr = G.ll = G.lr = G.cams = false; updateUI(); SFX.door(); G.outT = 0; } }
     else { G.outT += dt; if (G.outT > 8) scare('voxie'); }
     $('bl').innerHTML = 'Proud: ' + Math.ceil(G.power) + ' %<br>Spotřeba: ' + '▮'.repeat(usage());
     moveTry('voxie', dt); if (G.night >= 2) moveTry('cocoa', dt);
@@ -433,8 +520,11 @@ function frame(now) {
     const yaw = G ? G.yaw : Math.sin(t * .2) * .5;
     if (state === 'menu') { cam.position.set(0, 2, -17); cam.lookAt(Math.sin(t * .3) * 2, 1.2, -23); }
     else { cam.position.set(0, 1.55, .9); cam.rotation.set(0, yaw, 0, 'YXZ'); }
-    if (state === 'scare' && scareWho) { scareT += dt; cam.position.x += (Math.random() - .5) * .08; cam.position.y += (Math.random() - .5) * .08; scareWho.position.z = -1.6 + Math.min(1, scareT * 6); }
+    if (state === 'scare' && scareWho) { scareT += dt; cam.position.x += (Math.random() - .5) * .08; cam.position.y += (Math.random() - .5) * .08; scareWho.position.z = -2 + Math.min(1.15, scareT * 7); }
   }
+  animBot(voxie, t, state === 'scare' && scareWho === voxie ? 'scare' : 'idle');
+  animBot(cocoa, t, state === 'scare' && scareWho === cocoa ? 'scare' : 'idle');
+  if (state === 'play') hint();
   renderer.render(scene, cam);
   drawStatic(G && G.cams && state === 'play' ? .22 + flash : state === 'menu' ? .1 + (Math.random() < .04 ? .3 : 0) : flash * .4);
   flash = Math.max(0, flash - dt * 1.5);
@@ -451,7 +541,11 @@ function drawStatic(a) {
 voxie.position.set(-1.6, .6, -23); cocoa.position.set(1.6, .6, -23); paper.visible = false;
 $('bnew').onclick = () => { au(); progress = Math.max(1, progress); newGame(1); };
 $('bcont').onclick = () => { au(); newGame(progress); };
-$('bcont').textContent = 'POKRAČOVAT · NOC ' + progress;
+function menuRefresh() {
+  $('bcont').textContent = 'POKRAČOVAT · NOC ' + progress; $('nsel').innerHTML = '';
+  for (let n = 1; n <= 5; n++) { const b = document.createElement('button'); b.className = 'btn'; b.style.minWidth = '44px'; b.textContent = n; b.disabled = n > progress; b.onclick = () => { au(); newGame(n); }; $('nsel').appendChild(b); }
+}
+menuRefresh();
 $('bnotes').onclick = () => {
   if (!found.length) { $('nh').textContent = 'NALEZENÉ PAPÍRY'; $('nt').textContent = 'Zatím nic. Papíry leží v budově – hledej je na kamerách.'; $('note').style.display = 'flex'; return; }
   $('nh').textContent = 'NALEZENÉ PAPÍRY (' + found.length + '/5)';
