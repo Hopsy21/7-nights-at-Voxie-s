@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>Night at Voxie's</title>
+<title>Night at Voxie's – Plus</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: block; }
@@ -173,6 +173,8 @@ const SFX = {
   ring() { for (let r = 0; r < 2; r++) for (let i = 0; i < 10; i++) { tone(440, 'square', .05, .03, .4, r * 1.4 + i * .06); tone(480, 'square', .05, .03, .4, r * 1.4 + i * .06); } },
   powerDown() { tone(240, 'sawtooth', 1.8, .2, 0, 0, 25); noiseHit(1.2, .2, 200); },
   arcade(pan) { const b = pick([523, 587, 659, 784]); for (let i = 0; i < 4; i++) tone(b * [1, 1.25, 1.5, 2][i], 'square', .08, .018, pan, i * .09); },
+  giggle(pan = .8) { for (let i = 0; i < 5; i++) tone(880 + (i % 2) * 220, 'triangle', .09, .05, pan, i * .11, 760 + (i % 2) * 200); },
+  musicSoft(pan = .8) { [659, 784, 880, 784].forEach((f, i) => tone(f, 'sine', .3, .04, pan, i * .3)); },
   clank(pan) { tone(620, 'triangle', .3, .1, pan, 0, 580); tone(930, 'triangle', .25, .05, pan); noiseHit(.15, .1, 3000, 'bandpass', pan, 0, 6); },
 };
 function startAmbient() {
@@ -229,6 +231,14 @@ const VOX_LEVELS = [
   [10, 11, 12, 13, 14, 15],
   [13, 14, 15, 17, 18, 20],
 ];
+// Cocoa the Bunny – od 2. noci (v 1. noci jen stojí na pódiu)
+const COC_LEVELS = [
+  [0, 0, 0, 0, 0, 0],
+  [2, 3, 3, 4, 5, 6],
+  [4, 5, 6, 7, 8, 9],
+  [7, 8, 9, 10, 11, 12],
+  [9, 10, 12, 13, 14, 15],
+];
 const DRAIN = [.095, .1, .105, .11, .115];
 const CALLS = [
   [
@@ -236,6 +246,7 @@ const CALLS = [
     'Nahrál jsem ti pár rad. Já tu dělal noční směny... no, dřív. Než se to tu zavřelo.',
     'Animatronici mají v noci volný režim. Prý aby jim neztuhly klouby. Takže se trochu procházejí.',
     'Hlavně Voxie. Ten velký medvěd z kostiček. Rád chodí levou chodbou až k tvým dveřím.',
+    'Vedle něj na pódiu stojí Cocoa, naše králičice. Ta je zatím v klidu.',
     'Když uslyšíš kroky vlevo, rozsviť světlo ve dveřích. Napočítej do dvou a zhasni. Světlo ho vyleká a odejde.',
     'Ale nesviť na něj moc dlouho. Nemá rád, když se na něj někdo dívá. Fakt nemá. Když mu zčervenají oči, je pozdě.',
     'Dveře ho zastaví taky, jenže žerou hodně proudu. A když dojde proud... no, prostě ať nedojde.',
@@ -247,6 +258,9 @@ const CALLS = [
     'Dneska bude Voxie čilejší. Čím dál v týdnu, tím líp mu jdou nohy.',
     'Pořád platí to samé: kroky vlevo, posvítit, napočítat do dvou, zhasnout.',
     'Jo, a kdybys v trubkovém bludišti zaslechl škrábání... to je asi Pixel. Ta by měla být vypnutá.',
+    'A Cocoa... od dneška chodí taky. Bludištěm, skladem a pravou chodbou k pravým dveřím.',
+    'Je stydlivá. Když se na ni díváš kamerou, nepohne se. Ale kamera žere proud.',
+    'Když stojí u pravých dveří, světlo ji nevyleká. Zavři dveře a počkej, až se zahihňá a odejde.',
     'Proč herna zavřela? No... v devadesát sedmém tu byla jedna narozeninová oslava. Ale o tom jindy.',
     'Šetři proudem. Dobrou noc.',
   ],
@@ -285,19 +299,25 @@ const TIPS = [
   'Zavřené dveře ho zastaví, ale proud mizí dvakrát rychleji.',
   'Kamery nenechávej zapnuté pořád – berou proud.',
   'Když je Voxie u dveří a ty koukáš do kamer, zaútočí, jakmile tablet sklopíš.',
+  'Cocoa se nehýbe, dokud se na ni díváš kamerou.',
+  'Cocoa u pravých dveří: světlo nepomůže – zavři dveře a vydrž, až se zahihňá.',
+  'Hihňání vpravo = Cocoa je blízko pravých dveří.',
 ];
 const CAMS = {
   '1A': 'Pódium', '1B': 'Herna s automaty', '2': 'Pizzerie', '3': 'Trubkové bludiště', '4': 'Sklad',
   '5': 'Výdej lístků', '6': 'Toalety', '7': 'Vchod', '8': 'Levá chodba', '9': 'Pravá chodba',
 };
+const COC_NEXT = { '1A': ['3'], '3': ['4', '9'], '4': ['9'], '9': ['DOOR'] };
 const VOX_NEXT = { '1A': ['1B'], '1B': ['2', '2', '6'], '6': ['2'], '2': ['8'], '8': ['DOOR'] };
 
 // ====================================================================
 //  STAV HRY
 // ====================================================================
-let scene = 'menu', sceneT = 0, G = null;
+let scene = 'boot', sceneT = 0, G = null;
 let progress = load('voxies_night', 1);
 let beaten = load('voxies_beaten', false);
+let retro = load('voxies_retro', false);
+let custom = load('voxies_custom', { v: 10, c: 10 });
 let buttons = [], hoverBtn = null, mouse = { x: -1, y: -1 };
 
 function newGame(n) {
@@ -305,14 +325,18 @@ function newGame(n) {
     night: n, t: 0, power: 100,
     doorL: false, doorR: false, aL: 0, aR: 0, light: null, cams: false, camA: 0, cam: '1A', camStatic: 0,
     vox: { pos: '1A', timer: 0, lit: 0, seen: false, warned: false, attack: false, attackT: 0, retreatT: 0 },
+    coc: { pos: '1A', timer: 2.5, shut: 0, attack: false, attackT: 0 },
+    custom: n === 8,
     out: false, outT: 0, outPhase: 0, outDur: [0, 0, 0],
-    call: { i: -1, t: 0, on: true, ring: 3.2, lines: CALLS[n - 1] || [] },
+    call: { i: -1, t: 0, on: n < 8, ring: 3.2, lines: CALLS[n - 1] || [] },
     flick: 0, ambT: rand(12, 25), fanA: 0, killer: null,
   };
   scene = 'intro'; sceneT = 0;
 }
 function hourOf() { return Math.min(6, Math.floor(G.t / HOUR)); }
-function voxLevel() { return VOX_LEVELS[G.night - 1][Math.min(5, hourOf())]; }
+function voxLevel() { return G.custom ? custom.v : VOX_LEVELS[G.night - 1][Math.min(5, hourOf())]; }
+function cocLevel() { return G.custom ? custom.c : COC_LEVELS[G.night - 1][Math.min(5, hourOf())]; }
+function nightData(i) { return Math.min(i, 4); }
 function usage() { return G.out ? 0 : 1 + (G.doorL ? 1 : 0) + (G.doorR ? 1 : 0) + (G.light ? 1 : 0) + (G.cams ? 1 : 0); }
 
 function toggleDoor(side) {
@@ -381,6 +405,37 @@ function voxUpdate(dt) {
     else { v.attack = true; v.attackT = 0; }
   } else voxMoveTo(pick(VOX_NEXT[v.pos]));
 }
+// ---------- Cocoa the Bunny ----------
+// cesta: Pódium → Bludiště → (Sklad) → Pravá chodba → pravé dveře
+// * když se na ni díváš kamerou, nehýbe se (stydí se)
+// * u pravých dveří ji světlo nevyleká – musíš zavřít pravé dveře na 3 s
+function cocMoveTo(np) {
+  const c = G.coc, old = c.pos;
+  c.pos = np;
+  if (G.cams && (G.cam === old || G.cam === np)) G.camStatic = 1.1;
+  if (np === '9') SFX.giggle(.55);
+  if (np === 'DOOR') { SFX.steps(.9, 3, .25, .35); SFX.giggle(.9); c.shut = 0; }
+}
+function cocUpdate(dt) {
+  const c = G.coc;
+  if (c.attack) {
+    c.attackT += dt;
+    if (!G.cams || c.attackT > 2.5) { if (G.cams) G.cams = false; G.killer = 'cocoa'; jumpscare(); }
+    return;
+  }
+  if (c.pos === 'DOOR') {
+    if (G.doorR) { c.shut += dt; if (c.shut > 3) { SFX.knock(.9); SFX.giggle(.8); c.pos = pick(['3', '4']); c.timer = -3; c.shut = 0; } }
+    else c.shut = Math.max(0, c.shut - dt * 2);
+  }
+  if (cocLevel() <= 0 || G.t < 25) return;
+  if (G.cams && G.cam === c.pos) { c.timer = Math.min(c.timer, 2); return; } // stydí se
+  c.timer += dt;
+  if (c.timer < MOVE_INT * 1.1) return;
+  c.timer -= MOVE_INT * 1.1;
+  if (Math.random() * 20 >= cocLevel()) return;
+  if (c.pos === 'DOOR') { if (!G.doorR) { c.attack = true; c.attackT = 0; } }
+  else cocMoveTo(pick(COC_NEXT[c.pos]));
+}
 function powerOut() {
   G.out = true; G.power = 0;
   if (G.doorL || G.doorR) SFX.door(0);
@@ -398,11 +453,13 @@ function outUpdate(dt) {
 }
 function jumpscare() {
   if (scene !== 'play') return;
+  if (!G.killer) G.killer = 'voxie';
   scene = 'scare'; sceneT = 0; setBuzz(false); stopMusicBox(); stopAmbient(); hush(); SFX.scare();
   try { navigator.vibrate && navigator.vibrate([300, 80, 400]); } catch (e) {}
 }
 function win() {
   scene = 'win'; sceneT = 0; setBuzz(false); stopMusicBox(); stopAmbient(); hush(); SFX.chime();
+  if (G.custom) return;
   if (G.night < 5) { progress = Math.max(progress, G.night + 1); save('voxies_night', progress); }
   else { beaten = true; save('voxies_beaten', true); progress = Math.max(progress, 5); save('voxies_night', progress); }
 }
@@ -410,6 +467,7 @@ function win() {
 function update(dt) {
   sceneT += dt;
   if (scene !== 'play') {
+    if (scene === 'boot' && sceneT > 9) { scene = 'menu'; sceneT = 0; }
     if (scene === 'intro' && sceneT > 3) { scene = 'play'; sceneT = 0; startAmbient(); }
     if (scene === 'scare' && sceneT > 1.25) { scene = 'dead'; sceneT = 0; }
     return;
@@ -423,9 +481,12 @@ function update(dt) {
   G.fanA += dt * 18;
   G.flick = Math.random() < .015 ? rand(.05, .2) : Math.max(0, G.flick - dt);
   if (G.out) { outUpdate(dt); return; }
-  G.power -= usage() * DRAIN[G.night - 1] * dt;
+  G.power -= usage() * DRAIN[nightData(G.night - 1)] * dt;
   if (G.power <= 0) { powerOut(); return; }
   voxUpdate(dt);
+  if (scene !== 'play') return;
+  cocUpdate(dt);
+  if (scene !== 'play') return;
   // telefon
   const c = G.call;
   if (c.on) {
@@ -484,6 +545,43 @@ function drawVoxie(cx, base, s, o = {}) {
   lastEyes = { l: [cx + (-2.4 + px) * u, base - 18.7 * u], r: [cx + (2.4 + px) * u, base - 18.7 * u], s: u, red: !!o.red };
   return lastEyes;
 }
+// Cocoa the Bunny – stejný kostičkový styl jako Voxie
+function drawCocoa(cx, base, s, o = {}) {
+  const u = s * 10, d = u * 1.1, g = u;
+  const FUR = '#9c6244', DARK = '#6a3e26', BELLY = '#e8c49a', BOW = '#ff7ab8', IN = '#f2a0b8';
+  const B = (x0, y0, x1, y1, col, dd = d, grid = 0) => cube(cx + x0 * u, base + y0 * u, (x1 - x0) * u, (y1 - y0) * u, dd, col, grid);
+  const F = (x0, y0, x1, y1, col) => rect(cx + x0 * u, base + y0 * u, (x1 - x0) * u, (y1 - y0) * u, col);
+  B(-3.2, -4, -.6, 0, FUR, d, g); B(.6, -4, 3.2, 0, FUR, d, g);
+  B(-3.8, -1.2, -.3, 0, DARK); B(.3, -1.2, 3.8, 0, DARK);
+  B(-3.6, -11.5, 3.6, -4, FUR, d, g);
+  B(-4.3, -5.6, 4.3, -3.6, '#c0507c', d);
+  F(-2.3, -10.4, 2.3, -6, BELLY);
+  const ay = o.arms ? -3 : 0;
+  B(-5.8, -11.5 + ay, -3.6, -5 + ay, FUR, d, g); B(3.6, -11.5 + ay, 5.8, -5 + ay, FUR, d, g);
+  B(-5.8, -5.6 + ay, -3.6, -4.4 + ay, DARK); B(3.6, -5.6 + ay, 5.8, -4.4 + ay, DARK);
+  B(-2.2, -12.4, -.25, -10.9, BOW, u * .4); B(.25, -12.4, 2.2, -10.9, BOW, u * .4); B(-.6, -12.1, .6, -11.2, '#c0407c', u * .3);
+  const tilt = o.tilt || 0;
+  B(-3.6 + tilt, -28, -1.4 + tilt, -19.5, FUR, d, g); B(1.4, -28 - tilt, 3.6, -19.5, FUR, d, g);
+  F(-3.0 + tilt, -27.3, -2.0 + tilt, -20.2, IN); F(2.0, -27.3 - tilt, 3.0, -20.2, IN);
+  B(1.0, -21.2, 2.4, -19.9, BOW, u * .4); B(2.6, -21.2, 4.0, -19.9, BOW, u * .4);
+  const jo = (o.open || 0) * 2.6;
+  if (o.open) {
+    F(-3.4, -14.2, 3.4, -12.4 + jo, '#120606');
+    for (let i = 0; i < 5; i++) { F(-3.1 + i * 1.3, -14.2, -2.4 + i * 1.3, -13.4, '#f1ead2'); F(-3.1 + i * 1.3, -13.2 + jo, -2.4 + i * 1.3, -12.4 + jo, '#f1ead2'); }
+  }
+  B(-4.4, -20, 4.4, -12.4 + (o.open ? jo * .3 : 0), FUR, d, g);
+  B(-2.4, -15.6, 2.4, -13.0, BELLY, u * .8);
+  B(-.8, -15.8, .8, -14.9, '#d04a7a', u * .4);
+  F(-.15, -14.9, .15, -13.8, '#4a2416');
+  F(-1.3, -13.7, -.2, -13.0, '#f4f0e6'); F(.2, -13.7, 1.3, -13.0, '#f4f0e6');
+  F(-3.4, -18.8, -1.2, -16.4, o.red ? '#1a0004' : '#f2f2ea'); F(1.2, -18.8, 3.4, -16.4, o.red ? '#1a0004' : '#f2f2ea');
+  const pc = o.red ? '#ff3a8a' : '#2a7a5a', px = o.look || 0;
+  F(-2.7 + px, -18.1, -1.7 + px, -17.0, pc); F(1.9 + px, -18.1, 2.9 + px, -17.0, pc);
+  F(-3.6, -19.3, -1.0, -18.8, '#1a0e08'); F(1.0, -19.3, 3.6, -18.8, '#1a0e08');
+  if (!o.red) { F(-3.9, -16.0, -2.7, -15.2, 'rgba(255,110,150,.6)'); F(2.7, -16.0, 3.9, -15.2, 'rgba(255,110,150,.6)'); }
+  lastEyes = { l: [cx + (-2.2 + px) * u, base - 17.55 * u], r: [cx + (2.4 + px) * u, base - 17.55 * u], s: u * .8, red: !!o.red };
+  return lastEyes;
+}
 function glowEyes(e, col = '#ffffff', a = 1) {
   if (!e) return;
   ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = col; ctx.shadowBlur = e.s * 2.2; ctx.fillStyle = col;
@@ -508,6 +606,9 @@ function doorway(P, side, closedA, lit) {
     ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 3;
     for (let i = 0; i < 6; i++) { const y = 470 + i * i * 6; ctx.beginPath(); ctx.moveTo(side === 'L' ? 40 : 1040, y); ctx.lineTo(side === 'L' ? 240 : 1240, y); ctx.stroke(); }
     rect(cx - 40, 250, 80, 140, 'rgba(0,0,0,.35)'); // konec chodby
+    if (side === 'R' && G.coc.pos === 'DOOR') {
+      drawCocoa(cx, 648, 1.75, { look: -.3, tilt: Math.sin(sceneT * 2) * .3 });
+    }
     if (side === 'L' && v.pos === 'DOOR') {
       drawVoxie(cx, 648, 2.0, { red: v.lit > 2.3 && Math.random() < .7, look: .3 });
       if (v.lit > 2.3) glowEyes(lastEyes, '#ff2020', .6);
@@ -688,6 +789,7 @@ function drawRoom(id, t) {
       cube(820, 360, 150, 70, 40, '#1d1d24'); ctx.beginPath(); ctx.arc(860, 362, 22, 0, 7); ctx.fillStyle = '#111'; ctx.fill(); ctx.beginPath(); ctx.arc(930, 362, 22, 0, 7); ctx.fill();
       txt('DJ REWIND', 895, 405, 16, '#ff8a3b', 'center'); txt('MIMO PROVOZ', 895, 424, 12, '#ffffff88', 'center');
       if (v.pos === '1A') drawVoxie(560, 432, 1.25, { look: Math.sin(t * .3) * .2 });
+      { const cp = G ? G.coc.pos : '1A'; if (cp === '1A') { const e1 = lastEyes; drawCocoa(730, 432, 1.05, { look: Math.sin(t * .4 + 1) * .2 }); if (e1) { glowEyes(e1, '#ffffff', .6); } } }
       // reflektory
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .08;
       poly([300, 0, 380, 0, 700, 470, 420, 470], '#ffe46b'); poly([980, 0, 900, 0, 580, 470, 860, 470], '#7ff4ff');
@@ -727,6 +829,7 @@ function drawRoom(id, t) {
       // jen záblesk očí v trubce (Pixel spí... snad)
       if (G && G.night >= 2 && Math.sin(t * .7) > .97) glowEyes({ l: [745, 250], r: [775, 250], s: 6 }, '#7cff6b', .9);
       txt('BLUDIŠTĚ', 640, 100, 30, '#7cff6b', 'center');
+      if (G && G.coc.pos === '3') drawCocoa(560, 560, 1.4, { look: .3, tilt: .4 });
       darkness = .6; break;
     }
     case '4': {
@@ -739,6 +842,7 @@ function drawRoom(id, t) {
       const bulb = Math.sin(t * 9) > .3;
       ctx.save(); if (bulb) { ctx.shadowColor = '#fff3c4'; ctx.shadowBlur = 30; } ctx.beginPath(); ctx.arc(640, 130, 10, 0, 7); ctx.fillStyle = bulb ? '#fff3c4' : '#444'; ctx.fill(); ctx.restore();
       txt('ZÁKAZ VSTUPU', 360, 440, 18, '#ff3b3b', 'center');
+      if (G && G.coc.pos === '4') drawCocoa(560, 600, 1.45, { look: -.2, red: bulb ? false : true });
       darkness = bulb ? .6 : .8; break;
     }
     case '5': {
@@ -778,6 +882,7 @@ function drawRoom(id, t) {
     case '8': case '9': {
       hall(id === '8' ? 'L' : 'R', t);
       if (id === '8' && v.pos === '8') drawVoxie(640, 640, 1.7, { look: .2 });
+      if (id === '9' && G.coc.pos === '9') drawCocoa(640, 640, 1.55, { look: -.2, tilt: .2 });
       darkness = .6; break;
     }
   }
@@ -838,7 +943,7 @@ function bigBtn(x, y, w, h, label, id, cb, enabled = true) {
 }
 function drawHUD() {
   const h = hourOf();
-  txt('Noc ' + G.night, 24, 42, 26, '#fff');
+  txt(G.custom ? 'Vlastní noc' : 'Noc ' + G.night, 24, 42, 26, '#fff');
   txt((h === 0 ? '0' : h) + ':00', W - 24, 54, 46, '#fff', 'right');
   if (!G.out) {
     txt('Proud: ' + Math.max(0, Math.ceil(G.power)) + ' %', 24, 662, 24, G.power < 20 ? '#ff6b6b' : '#fff');
@@ -883,20 +988,69 @@ function drawMenu(t) {
   bigBtn(60, 300, 400, 56, 'NOVÁ HRA', 'new', () => { progress = Math.max(1, progress); newGame(1); });
   bigBtn(60, 372, 400, 56, 'POKRAČOVAT · NOC ' + progress, 'cont', () => newGame(progress), progress > 1);
   txt('Výběr noci:', 64, 470, 18, '#aaa');
-  for (let n = 1; n <= 7; n++) {
-    const ok = n <= 5 && n <= progress;
-    bigBtn(60 + (n - 1) * 58, 482, 50, 46, n <= 5 ? String(n) : '🔒', 'n' + n, () => newGame(n), ok);
+  for (let n = 1; n <= 5; n++) {
+    const ok = n <= progress;
+    bigBtn(60 + (n - 1) * 58, 482, 50, 46, String(n), 'n' + n, () => newGame(n), ok);
   }
-  txt('Noci 6 a 7 a další animatronici: brzy.', 64, 556, 16, '#888');
-  if (beaten) txt('★ Přežil jsi všech 5 nocí', 64, 584, 18, '#ffe46b');
+  bigBtn(360, 482, 100, 46, beaten ? 'VLASTNÍ' : '🔒', 'cust', () => { scene = 'custom'; sceneT = 0; }, beaten);
+  bigBtn(60, 544, 195, 44, retro ? 'RETRO: ZAP' : 'RETRO: VYP', 'retro', () => { retro = !retro; save('voxies_retro', retro); SFX.click(); });
+  bigBtn(265, 544, 195, 44, 'EXTRAS', 'extras', () => { scene = 'extras'; sceneT = 0; });
+  if (beaten) txt('★ Přežil jsi všech 5 nocí', 64, 616, 18, '#ffe46b');
+  if (Math.sin(t * 3) > 0) txt('INSERT COIN', 1180, 690, 18, '#ffe46b', 'right');
+  txt('HI-SCORE  NOC ' + progress + (beaten ? ' ★' : ''), 1180, 40, 18, '#7ff4ff', 'right');
   txt('Ovládání: dotykem tlačítek, nebo A/D dveře, Q/E světla, mezerník kamery', 64, 690, 15, '#777');
+}
+// ---------- retro: bootovací obrazovka (písmenka jako na starém PC) ----------
+const BOOT = ['VOXIE-OS BIOS v1.0  (C) 1997 VOXIE\'S FUN FACTORY', 'PAMĚŤ: 640K OK', 'ANIMATRONIKA: VOXIE ........ OK', 'ANIMATRONIKA: COCOA ........ OK',
+  'KAMERY: 10 ................ OK', 'NAPÁJENÍ ................... 100%', '', 'NAČÍTÁM NIGHT AT VOXIE\'S...'];
+function drawBoot() {
+  rect(0, 0, W, H, '#000');
+  let tt = sceneT;
+  BOOT.forEach((l, i) => { const st = i * .45; if (tt > st) typeTxt(l, 60, 90 + i * 40, 24, '#5dff8a', (tt - st) * 1.6, 'left'); });
+  // retro loading bar z kostiček
+  const lp = clamp((sceneT - 3.4) / 2.2, 0, 1);
+  if (sceneT > 3.4) {
+    drawVoxie(1080, 470, .55, { look: Math.sin(sceneT * 3) * .3 }); drawCocoa(1180, 470, .52, { tilt: Math.sin(sceneT * 4) * .4 });
+    rect(60, 500, 820, 44, '#5dff8a'); rect(64, 504, 812, 36, '#000');
+    for (let i = 0; i < Math.floor(lp * 25); i++) rect(70 + i * 32, 510, 26, 24, i % 2 ? '#ff2bd6' : '#7ff4ff');
+    txt('LOADING ' + Math.floor(lp * 100) + '%', 60, 580, 24, '#5dff8a');
+  }
+  if (lp >= 1 && Math.sin(sceneT * 8) > 0) txt('▶ KLEPNI PRO START', 640, 640, 26, '#ffe46b', 'center');
+  scanlines(); vignette(.7);
+}
+// ---------- vlastní noc ----------
+function drawCustom() {
+  rect(0, 0, W, H, '#0a0612'); scanlines();
+  neon('VLASTNÍ NOC', 640, 90, 54, '#ff2bd6', 20);
+  const items = [['VOXIE', 'v', 380], ['COCOA', 'c', 900]];
+  for (const [name, k, x] of items) {
+    if (k === 'v') drawVoxie(x, 420, .85, {}); else drawCocoa(x, 420, .8, {});
+    txt(name, x, 470, 26, '#fff', 'center');
+    txt(String(custom[k]).padStart(2, '0'), x, 540, 48, '#ffe46b', 'center');
+    bigBtn(x - 160, 500, 70, 56, '−', 'm' + k, () => { custom[k] = Math.max(0, custom[k] - 1); save('voxies_custom', custom); SFX.click(); });
+    bigBtn(x + 90, 500, 70, 56, '+', 'p' + k, () => { custom[k] = Math.min(20, custom[k] + 1); save('voxies_custom', custom); SFX.click(); });
+  }
+  bigBtn(440, 590, 400, 56, 'START', 'cgo', () => newGame(8));
+  bigBtn(40, 640, 200, 50, 'ZPĚT', 'back', () => { scene = 'menu'; sceneT = 0; });
+}
+// ---------- extras: galerie ----------
+function drawExtras() {
+  rect(0, 0, W, H, '#0a0612');
+  neon('EXTRAS', 640, 80, 54, '#7ff4ff', 18);
+  rect(120, 120, 460, 460, '#1a0c2a'); rect(700, 120, 460, 460, '#1a0c2a');
+  drawVoxie(350, 500, 1.25, { look: Math.sin(sceneT) * .3 });
+  drawCocoa(930, 500, 1.2, { look: Math.sin(sceneT + 1) * .3, tilt: Math.sin(sceneT * 2) * .3 });
+  txt('VOXIE BEAR', 350, 545, 26, '#ff8bea', 'center'); txt('Chodí levou chodbou. Posviť 1–3 s.', 350, 570, 16, '#ccc', 'center');
+  txt('COCOA THE BUNNY', 930, 545, 26, '#ffd2e6', 'center'); txt('Pravá chodba. Kamera ji zastaví, dveře odeženou.', 930, 570, 16, '#ccc', 'center');
+  bigBtn(440, 620, 400, 56, 'ZPĚT', 'back', () => { scene = 'menu'; sceneT = 0; });
+  scanlines();
 }
 function drawIntro() {
   rect(0, 0, W, H, '#000');
   const a = clamp(Math.min(sceneT, 3 - sceneT) * 1.5, 0, 1);
   ctx.save(); ctx.globalAlpha = a;
   txt('0:00', 640, 330, 90, '#fff', 'center');
-  txt('Noc ' + G.night, 640, 400, 40, '#ff8bea', 'center');
+  typeTxt(G.custom ? 'Vlastní noc' : 'Noc ' + G.night, 640, 400, 40, '#ff8bea', sceneT);
   ctx.restore();
   noise(.05);
 }
@@ -906,8 +1060,8 @@ function drawScare() {
   rect(0, 0, W, H, '#050208');
   ctx.save(); ctx.translate(sx, sy);
   const s = 4.5 + k * 2.5, u = s * 10;
-  drawVoxie(640, 380 + 16.6 * u, s, { open: Math.min(1, sceneT * 6), red: true, arms: true });
-  glowEyes(lastEyes, '#ff2020', .8);
+  if (G.killer === 'cocoa') { const s2 = s * .72, u2 = s2 * 10; drawCocoa(640, 380 + 15.6 * u2, s2, { open: Math.min(1, sceneT * 6), red: true, arms: true }); glowEyes(lastEyes, '#ff3a8a', .8); }
+  else { drawVoxie(640, 380 + 16.6 * u, s, { open: Math.min(1, sceneT * 6), red: true, arms: true }); glowEyes(lastEyes, '#ff2020', .8); }
   ctx.restore();
   if (sceneT < .06) rect(0, 0, W, H, '#fff');
   noise(.15 + Math.random() * .2);
@@ -917,7 +1071,7 @@ function drawDead() {
   noise(Math.max(.15, .9 - sceneT));
   if (sceneT < 1) return;
   txt('KONEC HRY', 640, 250, 72, '#ff3b3b', 'center');
-  txt(G.out ? 'Došel proud… a Voxie si tě našel.' : 'Voxie tě našel.', 640, 310, 26, '#fff', 'center');
+  txt(G.out ? 'Došel proud… a Voxie si tě našel.' : G.killer === 'cocoa' ? 'Cocoa tě našla.' : 'Voxie tě našel.', 640, 310, 26, '#fff', 'center');
   if (!G.tip) G.tip = pick(TIPS);
   wrap('Tip: ' + G.tip, 800, 18).forEach((l, i) => txt(l, 640, 360 + i * 24, 18, '#aaa', 'center'));
   bigBtn(440, 440, 400, 56, 'ZKUSIT ZNOVU', 'retry', () => newGame(G.night));
@@ -931,8 +1085,9 @@ function drawWin() {
   txt('6:00', 640, 450 - roll * 140, 100, '#fff', 'center');
   ctx.restore();
   if (sceneT > 2) {
-    txt('Noc ' + G.night + ' přežita!', 640, 400, 34, '#ffe46b', 'center');
-    if (G.night >= 5) bigBtn(440, 460, 400, 56, 'POKRAČOVAT', 'end', () => { scene = 'ending'; sceneT = 0; });
+    typeTxt(G.custom ? 'Vlastní noc přežita!' : 'Noc ' + G.night + ' přežita!', 640, 400, 34, '#ffe46b', sceneT - 2);
+    if (G.custom) bigBtn(440, 460, 400, 56, 'ZNOVU', 'next', () => newGame(8));
+    else if (G.night >= 5) bigBtn(440, 460, 400, 56, 'POKRAČOVAT', 'end', () => { scene = 'ending'; sceneT = 0; });
     else bigBtn(440, 460, 400, 56, 'DALŠÍ NOC', 'next', () => newGame(G.night + 1));
     bigBtn(440, 532, 400, 56, 'MENU', 'menu', () => { scene = 'menu'; sceneT = 0; });
   }
@@ -950,11 +1105,20 @@ function drawEnding() {
   if (sceneT > 3) bigBtn(440, 570, 400, 56, 'MENU', 'menu', () => { scene = 'menu'; sceneT = 0; });
 }
 
+// psací stroj – písmenko po písmenku (retro)
+function typeTxt(s, x, y, size, col, t, align = 'center') {
+  const n = Math.min(s.length, Math.floor(t * 28));
+  txt(s.slice(0, n) + (n < s.length && Math.sin(t * 20) > 0 ? '█' : ''), x, y, size, col, align);
+  if (n < s.length && AC && Math.floor(t * 28) !== Math.floor((t - .016) * 28)) tone(1200, 'square', .02, .015);
+}
 function render(t) {
   buttons = [];
   ctx.setTransform(K, 0, 0, K, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  if (scene === 'menu') drawMenu(t);
+  if (scene === 'boot') drawBoot();
+  else if (scene === 'custom') drawCustom();
+  else if (scene === 'extras') drawExtras();
+  else if (scene === 'menu') drawMenu(t);
   else if (scene === 'intro') drawIntro();
   else if (scene === 'play') {
     if (G.camA < 1) {
@@ -968,7 +1132,24 @@ function render(t) {
   else if (scene === 'dead') drawDead();
   else if (scene === 'win') drawWin();
   else if (scene === 'ending') drawEnding();
+  if (retro) retroFilter();
   cv.style.cursor = hoverBtn ? 'pointer' : 'default';
+}
+// RETRO: celý obraz se zmenší na 640×360, omezí barvy a zvětší s ostrými pixely
+const lo = document.createElement('canvas'); lo.width = 640; lo.height = 360;
+const lx = lo.getContext('2d');
+function retroFilter() {
+  lx.imageSmoothingEnabled = true;
+  lx.drawImage(cv, 0, 0, 640, 360);
+  const im = lx.getImageData(0, 0, 640, 360), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { d[i] = (d[i] >> 5) * 36.4; d[i + 1] = (d[i + 1] >> 5) * 36.4; d[i + 2] = (d[i + 2] >> 6) * 85; }
+  lx.putImageData(im, 0, 0);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(lo, 0, 0, cv.width, cv.height);
+  ctx.globalAlpha = .25; ctx.fillStyle = '#000';
+  const step = cv.height / 360;
+  for (let y = 0; y < 360; y += 2) ctx.fillRect(0, Math.floor(y * step + step * .7), cv.width, Math.max(1, step * .3));
+  ctx.restore();
 }
 
 // ====================================================================
@@ -981,6 +1162,7 @@ cv.addEventListener('pointerdown', e => {
   const b = hit(toLogical(e));
   if (b) { b.cb(); return; }
   if (scene === 'intro') { scene = 'play'; sceneT = 0; startAmbient(); }
+  else if (scene === 'boot') { scene = 'menu'; sceneT = 0; SFX.chime && tone(660, 'square', .12, .06); }
 });
 cv.addEventListener('pointermove', e => { mouse = toLogical(e); const b = hit(mouse); hoverBtn = b ? b.id : null; });
 addEventListener('keydown', e => {
@@ -1010,7 +1192,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__voxies = { get G() { return G; }, get scene() { return scene; }, newGame, toggleDoor, setLight, toggleCams, selectCam };
+window.__voxies = { get G() { return G; }, get scene() { return scene; }, set scene(v) { scene = v; sceneT = 0; }, setRetro(v) { retro = v; }, newGame, toggleDoor, setLight, toggleCams, selectCam };
 </script>
 </body>
 </html>
