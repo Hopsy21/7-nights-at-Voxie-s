@@ -75,9 +75,11 @@ function txt(s, x, y, size, col, align = 'left', weight = 'bold') {
   ctx.font = `${weight} ${size}px ${FONT}`; ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
   ctx.fillText(s, x, y);
 }
-function retroLogo(s, x, y, size, t) {
+function retroLogo(s, x, y, size, t, center = false, off = false) {
   // arkádové 3D písmo: vysunuté kostky, chromový přechod, glitch
   ctx.save(); ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  if (center) x -= ctx.measureText(s).width / 2;
+  if (off) { for (let i = 6; i > 0; i--) { ctx.fillStyle = '#0a0410'; ctx.fillText(s, x + i, y + i); } ctx.fillStyle = '#2a1030'; ctx.fillText(s, x, y); ctx.restore(); return; }
   const gl = Math.random() < .04 ? (Math.random() * 10 - 5) : 0;
   for (let i = 10; i > 0; i--) { ctx.fillStyle = i > 8 ? '#000' : (i % 2 ? '#5a0f52' : '#7a1670'); ctx.fillText(s, x + i * 1.5, y + i * 1.5); }
   ctx.lineWidth = 6; ctx.strokeStyle = '#000'; ctx.lineJoin = 'miter'; ctx.strokeText(s, x, y);
@@ -336,7 +338,7 @@ const VOX_NEXT = { '1A': ['1B'], '1B': ['2', '2', '6'], '6': ['2'], '2': ['8'], 
 let scene = 'boot', sceneT = 0, G = null;
 let progress = load('voxies_night', 1);
 let beaten = load('voxies_beaten', false);
-let retro = load('voxies_retro', false);
+let retro = load('voxies_retro', true);
 let custom = load('voxies_custom', { v: 10, c: 10 });
 let buttons = [], hoverBtn = null, mouse = { x: -1, y: -1 }, mouseDown = false;
 
@@ -666,6 +668,7 @@ function panelBtn(x, y, r, on, onCol, offCol, label, id, cb) {
 }
 function drawOffice() {
   const dark = G.out;
+  const t = performance.now() / 1000;
   // zeď
   const g = ctx.createLinearGradient(0, 0, 0, 540);
   g.addColorStop(0, '#120a20'); g.addColorStop(1, '#24133a');
@@ -680,8 +683,11 @@ function drawOffice() {
   floorGrid(240, 1040, 540, -200, 1480, 720, 14, 6, '#1a1426', '#2c2340');
   rect(0, 534, W, 8, '#0c0814');
   // neon VOXIE'S
-  if (!dark && Math.random() > .02) neon('VOXIE\'S', 640, 105, 64, '#ff2bd6', 26);
-  else txt('VOXIE\'S', 640, 105, 64, '#3a1238', 'center');
+  // cedule: černá krabice s žárovkami + arkádové logo
+  rect(452, 40, 376, 84, '#000'); rect(456, 44, 368, 76, dark ? '#0d0812' : '#1c0f2a');
+  for (let i = 0; i < 18; i++) { const on = !dark && ((i + Math.floor(t * 4)) % 3); rect(462 + i * 20.5, 48, 6, 6, on ? '#ffe46b' : '#3a2a10'); rect(462 + i * 20.5, 110, 6, 6, on ? '#ffe46b' : '#3a2a10'); }
+  if (!dark && Math.random() > .02) { ctx.save(); ctx.shadowColor = '#ff2bd6'; ctx.shadowBlur = 22; retroLogo('VOXIE\'S', 640, 103, 56, t, true); ctx.restore(); }
+  else retroLogo('VOXIE\'S', 640, 103, 56, t, true, true);
   txt('FUN FACTORY', 640, 140, 22, dark ? '#1a1a2a' : '#7ff4ff', 'center');
   // plakát vlevo
   rect(300, 170, 150, 200, '#f7d046'); rect(306, 176, 138, 188, '#3b1d6e');
@@ -1161,18 +1167,27 @@ function render(t) {
 }
 // RETRO: celý obraz se zmenší na 640×360, omezí barvy a zvětší s ostrými pixely
 const lo = document.createElement('canvas'); lo.width = 640; lo.height = 360;
-const lx = lo.getContext('2d');
+const lx = lo.getContext('2d', { willReadFrequently: true });
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function retroFilter() {
   lx.imageSmoothingEnabled = true;
   lx.drawImage(cv, 0, 0, 640, 360);
   const im = lx.getImageData(0, 0, 640, 360), d = im.data;
-  for (let i = 0; i < d.length; i += 4) { d[i] = (d[i] >> 5) * 36.4; d[i + 1] = (d[i + 1] >> 5) * 36.4; d[i + 2] = (d[i + 2] >> 6) * 85; }
+  // Bayer 4×4 dithering + paleta 3-3-2 bity (jako stará VGA)
+  for (let y = 0, i = 0; y < 360; y++) for (let x = 0; x < 640; x++, i += 4) {
+    const b = (BAYER[(y & 3) * 4 + (x & 3)] / 16 - .5);
+    d[i] = Math.min(7, Math.max(0, Math.round(d[i] / 36.4 + b))) * 36.4;
+    d[i + 1] = Math.min(7, Math.max(0, Math.round(d[i + 1] / 36.4 + b))) * 36.4;
+    d[i + 2] = Math.min(3, Math.max(0, Math.round(d[i + 2] / 85 + b))) * 85;
+  }
   lx.putImageData(im, 0, 0);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(lo, 0, 0, cv.width, cv.height);
   ctx.globalAlpha = .25; ctx.fillStyle = '#000';
   const step = cv.height / 360;
   for (let y = 0; y < 360; y += 2) ctx.fillRect(0, Math.floor(y * step + step * .7), cv.width, Math.max(1, step * .3));
+  ctx.globalAlpha = 1; const vg = ctx.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * .45, cv.width / 2, cv.height / 2, cv.width * .62);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.restore();
 }
 
