@@ -521,9 +521,9 @@ func _build_chars() -> void:
 			var sm = mm.get_active_material(si)
 			if sm is StandardMaterial3D:
 				var lo: StandardMaterial3D = sm.duplicate()
-				lo.metallic = 0.0
-				lo.metallic_specular = 0.3
-				lo.roughness = 0.75
+				lo.metallic = 0.12
+				lo.metallic_specular = 0.45
+				lo.roughness = 0.5
 				mm.set_surface_override_material(si, lo)
 	var heads = []
 	for mi in COC.model.find_children("*", "MeshInstance3D", true, false):
@@ -532,6 +532,8 @@ func _build_chars() -> void:
 	if heads.is_empty():
 		heads = COC.model.find_children("*", "MeshInstance3D", true, false)
 	for mi in heads:
+		if String(mi.name).begins_with("BowTie"):
+			continue
 		var m: MeshInstance3D = mi
 		for si in m.mesh.get_surface_count():
 			var src = m.get_active_material(si)
