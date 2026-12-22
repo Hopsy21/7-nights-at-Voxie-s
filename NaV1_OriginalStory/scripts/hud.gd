@@ -1238,6 +1238,8 @@ func draw_extras(t: float) -> void:
 			EX.scare = 0.0
 			var who = ["V", "C", "V"][EX.idx]
 			game.audio.scare(who)
+			if EX.idx == 2:
+				game.SQ["talk"] = game.t_now + game.audio.voice("S|" + game.pick(game.T.LINES_S.scare), 0.9, 0.0, false)
 			if EX.idx < 2:
 				game.audio.voice(("Vex|" if who == "V" else "Cex|") + game.pick(game._ai_def(who).lines.scare), 0.8, 0.0, false), EX.scare < 0, 18)
 		big_btn(x + 250, 500, 220, 56, ["COCOA ▶", "SQUIRM ▶", "VOXIE ▶"][EX.idx], "exn", func():

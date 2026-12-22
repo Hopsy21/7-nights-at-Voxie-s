@@ -1,73 +1,72 @@
 {
  "CALLS": [
   [
-   "Hello, hello! Congrats on the new job at Voxie's Fun Factory. I hear you applied all by yourself.",
-   "Because of Cocoa, the bunny girl from the commercials? You saw her on TV as a kid, huh? \"Come play with Cocoa!\" Well… now you get to play with her.",
-   "And the money helps, I get it. The pay is decent because nobody lasts long here.",
-   "Voxie comes from the left: flash the light, count to two and turn it off. Don't keep it on him too long.",
-   "Cocoa comes from the right. Shine the light on her and she'll leave. Just don't ignore her when she knocks.",
-   "Save power. The doors and cameras eat it up. Good night."
+   "Hello, hello! Welcome to Voxie's Fun Factory. I used to work the night shift before you...",
+   "actually, long before you. Just ignore the fact that the animatronics move at night.",
+   "They have a free-roam mode so their joints do not lock up. Voxie comes down the left hallway.",
+   "Shine your light on him, count to two, and turn it off. Cocoa comes from the right, and a flash of light is enough for her.",
+   "And save your power. If it runs out... well, you will hear a song. Good night."
   ],
   [
-   "So, did you meet her? Tonight Cocoa wants to talk to you. Shine the light on her at the right door, or go see her.",
-   "Did you know they shot those commercials right here, back in '97? She was supposed to be the star of the new season.",
-   "Her first show was on June fourteenth, at a birthday party. It was also her last.",
-   "Ask her why. She never told me. Good night."
+   "So, you survived? Excellent. Let me tell you why this place is so quiet.",
+   "On June fourteenth, nineteen ninety-seven, there was a birthday party here.",
+   "Voxie was handing out cakes, but back then, there was no robot inside him.",
+   "There was a man inside. Mr. Vojtech, the owner. Then the lights went out...",
+   "Cocoa wants to talk to you tonight. Shine your light on her at the right door.",
+   "Trust her."
   ],
   [
-   "Night three. You've got an extra task tonight: bake a pizza in the kitchen. Leave the desk, grab the flashlight and hurry.",
-   "The owner, Mr. Vojtěch, wanted it that way. Every night ended with a pizza for the guard. Nice guy.",
-   "He wore the Voxie suit himself, because the robot wasn't finished.",
-   "That night at the party, the lights went out. Cocoa hid a little girl in the tubes. Ema.",
-   "Mr. Vojtěch stayed in the suit on the stage. And the place never opened again."
+   "Night three. You have an extra job tonight: bake a pizza in the pizzeria.",
+   "Do not ask why. The owner always wanted it that way. You see, a little girl went missing that night.",
+   "Ema. They say Cocoa hid her in the pipes, so nobody would find her in the dark.",
+   "But after that, nobody found her at all. Her parents searched for weeks...",
+   "If you hear a child laughing from the pipes, do not go there."
   ],
   [
-   "Hello… Cocoa is broken. Someone damaged her. She's sitting in Parts and Service and not moving.",
-   "You came here for her, so help her now. You need a VX84 semiconductor, it's in the crates.",
-   "Voxie is switched off tonight, standing on the stage. But don't make noise.",
-   "And if you hear her call out a strange name during the repair, like \"Ema\"… don't panic. It's just a glitch. Probably."
+   "Hello... I have bad news. Cocoa is broken. She is sitting in Parts and Service, and she is not moving.",
+   "You have to repair her. You need a VX84 semiconductor. It is in the crates.",
+   "Voxie is switched off tonight, so do not worry. But listen... when you open Cocoa, you might hear two voices.",
+   "One is hers. The other one... it is better if you say nothing."
   ],
   [
-   "Hello. June fourteenth. The anniversary. I owe you the truth.",
-   "I was the guard that night. Mr. Vojtěch was calling for help inside the suit. The locks jammed.",
-   "I had the key to the office with the suit's switch… and I ran. I was only here for the job too.",
-   "Captain Ticket guards five tickets. Whoever finds them opens the office.",
-   "The camera system keeps crashing. The server is at the end of the corridor. When the cameras go dark, restart it.",
-   "Don't make my mistake."
+   "Friday, June fourteenth. The anniversary. I owe you the truth. I was the guard here that night.",
+   "I heard Mr. Vojtech calling for help from inside the suit. The locks had jammed.",
+   "I had the key to the office, where the switch was... and I ran away. Captain Ticket guards five tickets.",
+   "Whoever finds them can open the office. And the cameras will keep going down tonight.",
+   "The server is by the register. Forgive me."
   ],
   [
-   "You're still here? Voxie broke after the anniversary. He doesn't react to the light like before.",
-   "If you watch him, even through a camera, he'll run at you.",
-   "And now I get why Cocoa wanted to see you so badly. Thousands of kids saw those commercials. But only one came back. You.",
-   "Ema was a fan too, you know? She came to the party for Cocoa. Just like you came here. Good luck."
+   "You are still here? Voxie broke after the anniversary. He does not react to the light like he used to.",
+   "If you watch him on the camera, he will come running for you. And Cocoa...",
+   "I heard she sings at night now. A lullaby. The kind mothers sing to little girls.",
+   "Take care of yourself."
   ],
   [
-   "Last message. This is the last time I call.",
-   "There's a fire axe in Parts and Service. Mr. Vojtěch put it there himself… maybe he knew why.",
-   "You can hold out until six, take your paycheck and go home.",
-   "Or you can do what I couldn't: let Mr. Vojtěch out. Three hits to the suit.",
-   "You came for the job and for Cocoa. So finish both. Thanks, buddy."
+   "This is my last message. There is a fire axe in the storage room. Mr. Vojtech put it there himself.",
+   "Maybe he knew why. You can survive until six, like always. Or you can let him out.",
+   "Three strikes into the suit. And when he is free... tell Cocoa to let Ema go too.",
+   "Thank you. For everything I failed to do."
   ]
  ],
  "LINES_V": {
   "start": [
-   "The show starts at midnight!",
-   "Hahaha... a new guard!",
-   "Kdo chce dort?"
+   "The show begins at midnight!",
+   "Hahaha... a new night guard!",
+   "Who wants cake?"
   ],
   "hall": [
    "I can hear you breathing.",
-   "Coming, coming!",
+   "I'm coming, I'm coming!",
    "The party isn't over yet."
   ],
   "door": [
    "Knock knock. Let me in.",
    "Open up. I have cake for you.",
-   "Nobody leaves until the party's over."
+   "No one leaves until the party is over."
   ],
   "closed": [
    "Why did you close it? That's not fair!",
-   "The locks... always the locks."
+   "Locks... always the locks."
   ],
   "flash": [
    "Ow! That light burns...",
@@ -83,16 +82,16 @@
   ],
   "dark": [
    "Darkness... just like back then.",
-   "Now we play my way."
+   "Now we'll play my way."
   ],
   "win": [
-   "We'll play again tomorrow."
+   "Tomorrow we'll play again."
   ],
   "glitch": [
-   "I-i-I see you.",
-   "Out… let… me… OUT.",
-   "T-t-the party ISN'T OVER.",
-   "Po-pomoc… pomoc… POMOC."
+   "I-I-I see you.",
+   "Out... let... me... OUT.",
+   "Th-the party is NOT OVER.",
+   "H-help... help... HELP."
   ],
   "scare": [
    "GOT YOU!"
@@ -100,20 +99,20 @@
  },
  "LINES_C": {
   "pizza": [
-   "I brought you pizza! Hehe.",
+   "I brought you pizza! Hee hee.",
    "Guess what I have? Pizza! For you."
   ],
   "thanks": [
-   "Happy to help! Bye-bye!",
-   "Hehe, enjoy!"
+   "I'm glad I could help! Bye bye!",
+   "Hee hee, enjoy your meal!"
   ],
   "start": [
    "Hi! Are you the new one? I'm Cocoa!",
-   "Hehe, finally someone's here.",
-   "Wanna play hide and seek?"
+   "Hee hee, finally, someone is here.",
+   "Do you want to play hide and seek?"
   ],
   "hall": [
-   "Jdu za tebou! Neboj se.",
+   "I'm coming to you! Don't be scared.",
    "Can I keep you company?"
   ],
   "door": [
@@ -121,100 +120,100 @@
    "Will you let me in? I just want to hug you."
   ],
   "closed": [
-   "Aww... tomorrow then.",
+   "Oh no... maybe tomorrow, then.",
    "Okay, I won't bother you."
   ],
   "flash": [
-   "Ooh, a little light! I'll go then.",
+   "Oh, a little light! I'll go, then.",
    "Sorry, I'm going, I'm going!"
   ],
   "camera": [
    "Hi! I see you!",
    "I'm waving at you!",
-   "Did you know Voxie used to be nice?"
+   "Did you know Voxie used to be kind?"
   ],
   "meet": [
-   "You know me? You came here because of me?",
-   "Nobody has visited me in so long... Thank you."
+   "You know me? Did you come here because of me?",
+   "No one has come to see me for so long... Thank you."
   ],
   "help": [
-   "Watch out! Voxie is heading to your left door!",
-   "Psst... Voxie is in the hall!",
-   "Quick, left light!"
+   "Watch out! Voxie is going to your left door!",
+   "Psst... Voxie is in the hallway!",
+   "Quick, light on the left!"
   ],
   "lore": [
-   "Back then I hid a little girl in the tubes. They found her. But not Mr. Vojtěch.",
+   "Back then, I hid a little girl in the pipes. They found her. But not Mr. Vojtech.",
    "Voxie isn't evil. He just can't get out.",
    "Five tickets. Captain Ticket knows where they are."
   ],
   "win": [
-   "Good morning! Will you come tomorrow?"
+   "Good morning! Will you come back tomorrow?"
   ],
   "broken": [
-   "P-p-pomoc…",
-   "I c-can't see…",
-   "I-it hurts…"
+   "P-p-please help...",
+   "I-I can't see...",
+   "I-it hurts..."
   ],
   "fixed": [
-   "I… I can see again! Thank you, buddy!",
+   "I... I can see again! Thank you, friend!",
    "You fixed me. Now I'll watch over you."
   ],
   "scare": [
    "Sorry... I had to!"
   ],
   "n4_scan": [
-   "E... m... a...? Kde... to... jsem...?",
-   "Ne... nejsem... sama... Co... mi to... tam...",
-   "Q-quiet... dark... I feel... two... voices..."
+   "E... m... a...? Where... am... I...?",
+   "No... I'm not... alone... What... is that... inside...",
+   "Q-quiet... darkness... I can feel... two... voices..."
   ],
   "n4_open": [
-   "Au... au... AU. Ne... nesahej... tam...",
+   "Ow... ow... OW. No... don't touch... there...",
    "I-it hurts... Ema... is screaming... inside...",
-   "Jsem... Co-Cocoa... ne... E... ema...?"
+   "I'm... Co-Cocoa... no... E... Ema...?"
   ],
   "n4_search": [
-   "D-don't... leave me... here... alone...",
+   "D-don't leave... me... here... alone...",
    "Ema... is afraid... of the dark... help... her...",
    "C-can you hear her...? In there... inside..."
   ],
   "n4_wrong": [
-   "SH-SHORT—AAA... no... that's... NOT it...",
+   "SH-SHORT CIRCUIT—AAAH... no... that's NOT it...",
    "I-it hurts... this... no... no... no...",
    "E-Ema... is screaming... stop... stop..."
   ],
   "n4_mount": [
    "I-it's cold... It's... sharp... Hold... me...",
-   "I f-feel... like I'm... splitting... in two..."
+   "I-I feel... like I'm... falling apart... into two..."
   ],
   "n4_calib": [
-   "Two... voices... What... Ema...? I'm... Coco...",
-   "No... no... not yet... I don't... want to disappear..."
+   "Two... voices... Co... Ema...? I... Coco...",
+   "No... no... not yet... I don't want... to disappear..."
   ],
   "n4_boot": [
-   "E... m... a...? Is... that... me...? Th-thank you...",
-   "I feel... w-warm... Ema isn't... screaming anymore... She's... asleep..."
+   "E... m... a...? Is that... me...? Th-thank you...",
+   "I feel... w-warmth... Ema isn't... screaming anymore... Sh-she's sleeping..."
   ],
   "n4_kitchen": [
-   "Wait here... I'll run to the kitchen. I have something for you!",
-   "I'll be right back! Just getting something..."
+   "Wait here... I'll pop into the kitchen. I have something for you!",
+   "I'll be right back! I'm just bringing something..."
   ],
   "n4_bring": [
    "I have pizza! For you... as a thank you.",
-   "I'm back. This is for you, hehe."
+   "I'm back. This is for you, hee hee."
   ],
   "n4_sit": [
-   "Thank you for fixing me... I'll sit next to you, just for a bit.",
-   "Enjoy... and thank you. For everything."
+   "Thank you for fixing me... I'll sit beside you, just for a little while.",
+   "Enjoy your meal... and thank you. For everything."
   ],
   "n4_zap": [
-   "Zzzt... c-careful... I'm sparking...",
-   "A-aaa... short circuit... s-sorry...",
-   "Zzz... E-ema... stop... it hurts..."
+   "Zzzt... w-watch out... I'm sparking...",
+   "A-aaah... short circuit... s-sorry...",
+   "Zzz... E-Ema... stop... it... hurts..."
   ],
   "n4_pain": [
    "It... hurts... Help... me...",
-   "I c-can't see... anyone... just... darkness... and E... ma...",
-   "Who... is... Ema...? Why... is she crying... i-inside me..."
+   "I-I can't see... anyone... only... darkness... and E... Ema...",
+   "Who... is... Ema...? Why is she crying... i-inside me..."
   ]
  },
  "DIALOG": {
@@ -226,7 +225,7 @@
      "fan"
     ],
     [
-     "Kdo jsi doopravdy?",
+     "Who are you, really?",
      "who"
     ],
     [
@@ -236,7 +235,7 @@
    ]
   },
   "fan": {
-   "t": "Hehe! Nobody's said that to me in ages. In '97 I had my very first show. And my last.",
+   "t": "Hee hee! No one has said that to me for so long. In ninety-seven, I had my very first performance. And my last one, right away.",
    "o": [
     [
      "Co se tehdy stalo?",
@@ -249,7 +248,7 @@
    ]
   },
   "who": {
-   "t": "I'm Cocoa. A robot. But I think I feel something. Like fear. For Mr. Vojtěch.",
+   "t": "I'm Cocoa. A robot. But I think I feel something. Fear, maybe. For Mr. Vojtech.",
    "o": [
     [
      "Who is Mr. Vojtěch?",
@@ -262,7 +261,7 @@
    ]
   },
   "what": {
-   "t": "The lights went out. I hid a little girl in the tubes. And then I heard Mr. Vojtěch. He was in the Voxie suit, calling for help. The locks jammed…",
+   "t": "The lights went out. I hid a little girl in the pipes. And then I heard Mr. Vojtech. He was in the Voxie suit, calling for help. The locks got stuck...",
    "o": [
     [
      "Can he still be helped?",
@@ -275,7 +274,7 @@
    ]
   },
   "help": {
-   "t": "Maybe. Captain Ticket guards five tickets. Whoever collects them opens the office. The suit's switch is there. Will you help me?",
+   "t": "Maybe. Captain Ticket guards five tickets. Whoever collects them can open the office. The suit switch is there. Will you help me?",
    "o": [
     [
      "I'll help you. I promise.",
@@ -298,7 +297,7 @@
    "fx": "friend"
   },
   "promise": {
-   "t": "Thank you… Tomorrow I'll show you where to look for the first ticket. And I'll watch over you, buddy.",
+   "t": "Thank you... Tomorrow I'll show you where to look for the first ticket. And I'll watch over you, friend.",
    "o": [
     [
      "See you tomorrow.",
@@ -308,7 +307,7 @@
    "fx": "promise"
   },
   "bye": {
-   "t": "See you! And watch the left door!",
+   "t": "See you soon! And watch the left door!",
    "o": [
     [
      "[Konec]",
@@ -1650,5 +1649,67 @@
   0.9216524497241027,
   0.2127225129924354,
   0.22727586386132792
- ]
+ ],
+ "LINES_S": {
+  "start": [
+   "Check, one, two… IS THAT YOU? My number one fan is BACK!",
+   "You got taller, kid. I didn't. Ha!",
+   "Tonight's show? Just for you. Like in ninety-eight."
+  ],
+  "hall_left": [
+   "Left side! Front row's this way, right?",
+   "You remember the chorus? You sang it so loud…"
+  ],
+  "hall_right": [
+   "Right side now! Can't hide from the band!",
+   "Don't leave the show early. Nobody leaves early."
+  ],
+  "switch": [
+   "Surprise! I took the other stage door!",
+   "Left, right, left… like a drum beat!",
+   "You watched the wrong door, kid."
+  ],
+  "hall": [
+   "Hear that riff? That's me, walking your way!",
+   "Twenty-five years of silence. I tuned my strings every night.",
+   "Which door, which door… eeny, meeny, ROCK!",
+   "Two doors, one fan. I like these odds.",
+   "You close the left, I knock on the right!"
+  ],
+  "door": [
+   "Knock knock! VIP pass for my favorite fan!",
+   "Open up. I just want you to stay. Forever's a long encore."
+  ],
+  "closed": [
+   "Closed doors don't stop rock and roll!",
+   "You used to run TO the stage…"
+  ],
+  "flash": [
+   "Spotlight! Okay, okay, I'll go warm up."
+  ],
+  "camera": [
+   "Is this the live broadcast? Wave to the crowd!"
+  ],
+  "lore": [
+   "Cocoa and me, we're the new ones. No springs. Just chips and wires.",
+   "The old suits had springs. People went inside them. Not me. There's nobody in me.",
+   "My chip learns what kids love. It learned… you.",
+   "Ninety-eight. Your birthday. Inflatable guitar. Best show of my life."
+  ],
+  "protect": [
+   "Back off, Voxie! NOBODY touches my fan!",
+   "I'll play loud. They hate loud. Stay behind me!"
+  ],
+  "win": [
+   "Show's over… come back tomorrow? Promise?"
+  ],
+  "broken": [
+   "Str-str-strings… snapped…",
+   "Ch-chip… overheating… still… remember… you…",
+   "Encore… encore… en—"
+  ],
+  "scare": [
+   "FRONT ROW, FOREVER!"
+  ]
+ }
 }

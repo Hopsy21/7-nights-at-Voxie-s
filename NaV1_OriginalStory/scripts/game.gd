@@ -669,6 +669,18 @@ func _build_menu_stage() -> void:
 
 const SQ_ARM := 1.15  # paže dolů z T-pózy
 
+## animace mluvení: pusa (pokud má kost jaw) + kývání hlavou a rytmus slabik
+func _talk_anim(ch, t: float) -> void:
+	var left: float = ch.C.get("talk", 0.0) - t_now
+	if left <= 0:
+		return
+	var fade := clampf(left * 4.0, 0, 1)
+	var syl := absf(sin(t * 13.0)) * (0.6 + 0.4 * sin(t * 3.1))
+	if ch.has("jaw"):
+		ch.rotW("jaw", 0.45 * syl * fade, 0, 0)
+	ch.rotW("head", (0.07 * syl - 0.03) * fade, sin(t * 2.3) * 0.08 * fade, sin(t * 1.7) * 0.06 * fade)
+	ch.rotW("chest", 0.03 * syl * fade, 0, 0)
+
 func _squirm_pose(t: float) -> void:
 	if SQ.sk == null:
 		return
@@ -682,7 +694,9 @@ func _squirm_pose(t: float) -> void:
 			sk.set_bone_pose_rotation(SQ.b[k], SQ.rest[k] * Quaternion.from_euler(e))
 	rot.call("torso", Vector3(0, b * 0.18 * d, b * 0.08 * d))
 	rot.call("chest", Vector3(0.06 * absf(b) * d, -b * 0.14 * d, 0))
-	rot.call("head", Vector3(0.15 * absf(b) * d + tw * 0.3, tw * 0.6, b * 0.2 * d + tw * 0.9))
+	var tk := clampf((SQ.get("talk", 0.0) - t_now) * 4.0, 0, 1)
+	var syl := absf(sin(t * 13.0)) * tk
+	rot.call("head", Vector3(0.15 * absf(b) * d + tw * 0.3 + 0.12 * syl, tw * 0.6 + sin(t * 2.3) * 0.1 * tk, b * 0.2 * d + tw * 0.9))
 	rot.call("L_arm", Vector3(0.35, 0, SQ_ARM - 0.5 * maxf(b, 0) * d))
 	rot.call("R_arm", Vector3(0.35, 0, -SQ_ARM + 0.5 * maxf(-b, 0) * d))
 	rot.call("tail", Vector3(0, b * 0.4, 0))
@@ -965,6 +979,7 @@ func say_a(a: Dictionary, kind: String, o := {}) -> void:
 	var creep: bool = not d.nice and (G.night >= 3 or o.get("creep", false))
 	var key = ("C" if a.id == "C" else ("Vc" if creep else "V")) + "|" + text
 	var dur: float = audio.voice(key, vol, pan, radio)
+	d.ch.C["talk"] = t_now + dur
 	speech = {"who": d.ch.name + (" (reproduktor)" if o.get("speaker", false) else ""), "text": text, "t": 0.0, "dur": maxf(dur, 1.6), "col": Color("#ffc9a0") if d.nice else Color("#ff8bea"), "heard": vol > 0.2 or o.get("speaker", false)}
 
 func say_later(sec: float, f: Callable) -> void:
@@ -1201,7 +1216,16 @@ func win() -> void:
 func phone_line() -> void:
 	var c: Dictionary = G.call
 	var text: String = c.lines[c.i]
-	var d: float = audio.voice("phone|" + text, 0.35, 0.3, false)
+	var d: float
+	var cf = AUD.get("calls", {}).get(str(G.night))
+	if cf != null:
+		# celý nahraný hovor; titulky po větách podle délky textu
+		if c.i == 0:
+			audio.play_file(cf.f, 0.9, 0.3)
+			c["full"] = true
+		d = cf.dur * float(text.length()) / float(cf.chars) - 0.4
+	else:
+		d = audio.voice("phone|" + text, 0.35, 0.3, false)
 	c.dur = maxf(3.0, d + 0.4)
 	speech = {"who": "phone", "text": text, "t": 0.0, "dur": c.dur, "col": Color("#fff7c9"), "heard": true}
 
@@ -1375,6 +1399,8 @@ func update(dt: float) -> void:
 				c.t = 0.0
 				if c.i >= c.lines.size():
 					c.on = false
+					if c.get("full", false):
+						audio.stop_voice()
 				else:
 					phone_line()
 	G.ambT -= dt
@@ -2316,7 +2342,7 @@ func open_dialog() -> void:
 
 func dialog_say() -> void:
 	var n: Dictionary = T.DIALOG[G.dialog]
-	audio.voice("C|" + n.t, 0.5, 0.0 if roam.on else 0.6, false)
+	COC.C["talk"] = t_now + audio.voice("C|" + n.t, 0.5, 0.0 if roam.on else 0.6, false)
 
 func choose(next) -> void:
 	audio.sfx("click")
@@ -2796,6 +2822,7 @@ func render(t: float) -> void:
 				ch.root.rotation = Vector3(0, EX.rot, 0)
 				ch.C.look = 0.0
 			ch.pose(t, mode, EX.scare)
+			_talk_anim(ch, t)
 			continue
 		if scene_ == "scare" and killer and _ai_def(killer.id).ch == ch:
 			mode = "scare"
@@ -2853,6 +2880,7 @@ func render(t: float) -> void:
 		if ch == VOX:
 			VOX.C["sing"] = G != null and G.out and scene_ == "play" and G.get("outPhase", 0) == 1
 		ch.pose(t, mode, scare_t)
+		_talk_anim(ch, t)
 		if ch == VOX:
 			var red: bool = G != null and G.damaged and scene_ != "extras"
 			var col = EYE_GREEN

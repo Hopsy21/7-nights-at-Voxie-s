@@ -112,11 +112,16 @@ func steps(pan: float, n: int, vol: float, gap := 0.48, fade := 0.0) -> void:
 
 ## vrací délku repliky v sekundách
 func voice(key: String, vol: float, pan: float, radio: bool) -> float:
-	var v = AUD.voice.get(key)
+	var v = AUD.get("voice_en", {}).get(key.substr(key.find("|") + 1))
+	if v == null:
+		v = AUD.voice.get(key)
 	if v == null:
 		return 2.0
 	_play(_stream("res://voice/" + v.f), vol / 0.9 * (1.4 if radio else 1.0), pan, radio)
 	return v.dur
+
+func play_file(f: String, vol: float, pan: float) -> void:
+	_play(_stream("res://voice/" + f), vol, pan, false)
 
 func stop_voice() -> void:
 	for c in get_children():
