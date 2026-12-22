@@ -111,7 +111,10 @@ func build():
 	cyl(r, 0.18, 0.32, mat(Color(1,0.8,0.1), 0.4), Vector3(-1.4, 0.16, 3.6), Vector3.ZERO, "MopBucket", 0.2)
 	cyl(r, 0.015, 1.3, mat(Color(0.55,0.4,0.25)), Vector3(-1.35, 0.75, 3.55), Vector3(0, 0, 0.18), "MopStick")
 	var ws = Node3D.new(); ws.name = "WetFloorSign"; r.add_child(ws); ws.position = Vector3(0.2, 0, -2.5); ws.rotation.y = 0.5
-	for sgn in [-1, 1]: box(ws, Vector3(0.32, 0.62, 0.015), mat(Color(1,0.85,0.05), 0.4), Vector3(0, 0.3, sgn * 0.1), Vector3(sgn * 0.3, 0, 0), "SignSide")
+	for sgn in [-1, 1]:
+		box(ws, Vector3(0.32, 0.62, 0.015), mat(Color(1,0.85,0.05), 0.4), Vector3(0, 0.297, sgn * 0.09), Vector3(-sgn * 0.3, 0, 0), "SignSide")
+		box(ws, Vector3(0.26, 0.05, 0.004), mat(Color(0.05,0.05,0.05)), Vector3(0, 0.38, sgn * 0.075 + sgn * 0.018), Vector3(-sgn * 0.3, 0, 0), "SignText")
+		box(ws, Vector3(0.1, 0.1, 0.004), mat(Color(0.05,0.05,0.05)), Vector3(0, 0.22, sgn * 0.123 + sgn * 0.009), Vector3(-sgn * 0.3, 0, 0), "SignIcon")
 	# stropní zářivky (HallFlicker-kompatibilní jména FluoTube)
 	for z in [-2.5, 0.5, 3.0]:
 		box(r, Vector3(1.3, 0.06, 0.3), mat(Color(0.85,0.85,0.85), 0.4, 0.5), Vector3(0, H - 0.03, z), Vector3.ZERO, "FluoHousing")
