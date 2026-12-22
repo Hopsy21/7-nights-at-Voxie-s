@@ -170,6 +170,9 @@ func song_len() -> float:
 	return music_box.stream.get_length() if music_box.stream else 20.0
 
 ## jumpscare zvuky postav (vlastní nahrávky)
+func play_riff(vol: float, pan: float) -> void:
+	_play(_stream("res://audio/squirm_riff.wav"), vol, pan)
+
 func scare(id: String) -> void:
 	var path := "res://audio/scare_cocoa.mp3" if id == "C" else "res://audio/scare_voxie.mp3"
 	_play(_stream(path), 1.0, 0.0)

@@ -841,8 +841,8 @@ func draw_dead() -> void:
 	if game.scene_t < 1:
 		return
 	txt("GAME OVER", HW / 2, 250, 72, "#ff3b3b", "center")
-	var kd: Dictionary = game._ai_def(game.killer.id if game.killer else "V")
-	txt("The power ran out… and Voxie found you." if G.out else kd.ch.name + " got you.", HW / 2, 310, 26, "#ffffff", "center")
+	var kn: String = "Squirm" if (game.killer and not game.killer.has("id")) else game._ai_def(game.killer.id if game.killer else "V").ch.name
+	txt("The power ran out… and Voxie found you." if G.out else kn + " got you.", HW / 2, 310, 26, "#ffffff", "center")
 	if G.tip == null:
 		G.tip = game.pick(game.T.TIPS)
 	var ls = wrapt("Tip: " + G.tip, 800, 18)

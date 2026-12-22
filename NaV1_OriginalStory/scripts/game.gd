@@ -148,6 +148,8 @@ func _ready() -> void:
 		_shots_day()
 	elif "--cocoa" in OS.get_cmdline_user_args():
 		_shots_cocoa()
+	elif "--sq" in OS.get_cmdline_user_args():
+		_shots_sq()
 	elif "--studio" in OS.get_cmdline_user_args():
 		_shots_studio()
 	elif "--mini" in OS.get_cmdline_user_args():
@@ -745,6 +747,196 @@ func _squirm_n4(t: float) -> void:
 	if SQ.eye:
 		SQ.eye.light_energy = 0.35
 
+# ================= SQUIRM – noční AI (obě chodby) =================
+const SQS := {
+	"st": {"p": Vector3(2.7, 0.97, -25.1), "cam": "1A"},
+	"hub": {"p": Vector3(-0.6, 0, -14.0), "cam": "1B"},
+	"wL": {"p": Vector3(-10.5, 0, -7.6), "cam": "7"},
+	"wR": {"p": Vector3(11.4, 0, -7.6), "cam": "7"},
+	"hL": {"p": Vector3(-3.5, 0, -4.8), "cam": "8"},
+	"hR": {"p": Vector3(3.5, 0, -4.8), "cam": "9"},
+	"dL": {"p": Vector3(-3.7, 0, -0.7), "side": "L"},
+	"dR": {"p": Vector3(3.7, 0, -0.7), "side": "R"},
+}
+const SQ_NEXT := {"st": ["hub"], "hub": ["wL", "wR", "hL", "hR"], "wL": ["hL"], "wR": ["hR"], "hL": ["dL", "dL", "hR"], "hR": ["dR", "dR", "hL"]}
+
+func sq_mode() -> String:
+	if G == null or G.night == 4 or G.night == 1:
+		return "off"
+	if G.night >= 6 and G.night <= 7:
+		return "friend"
+	return "roam"
+
+func sq_level() -> float:
+	if G.night == 8:
+		return float(CUSTOM.get("s", 6))
+	return [0, 0, 4, 6, 0, 9, 0, 0][mini(G.night, 7)] + hour_of() * 1.0
+
+func sq_new() -> Dictionary:
+	return {"pos": "st", "p": SQS.st.p, "path": [], "seg": 0, "timer": 0.0, "lit": 0.0, "knocked": false, "attack": false, "attackT": 0.0, "riffT": 4.0, "watchT": 0.0, "spokeCam": false, "said": false, "protT": 0.0}
+
+func sq_say(cat: String, vol := 0.6, pan := 0.0, radio := false) -> void:
+	var L: Array = T.LINES_S.get(cat, [])
+	if L.is_empty():
+		return
+	var text: String = pick(L)
+	var dur: float = audio.voice("S|" + text, vol, pan, radio)
+	SQ["talk"] = t_now + dur
+	speech = {"who": "Squirm", "text": text, "t": 0.0, "dur": maxf(dur, 1.6), "col": Color("#7cff6b"), "heard": vol > 0.2}
+
+func sq_go(np: String) -> void:
+	var q: Dictionary = G.sq
+	var old: String = q.pos
+	q.pos = np
+	q.path = nav_path(q.p, SQS[np].p).pts
+	q.seg = 1
+	q.knocked = false
+	q.lit = 0.0
+	q.spokeCam = false
+	if (old == "hL" and np == "hR") or (old == "hR" and np == "hL"):
+		sq_say("switch", 0.4, 0.0)
+	elif np == "hL":
+		sq_say("hall_left", 0.4, -0.6)
+	elif np == "hR":
+		sq_say("hall_right", 0.4, 0.6)
+	elif np in ["wL", "wR", "hub"] and randf() < 0.4:
+		sq_say("hall", 0.25, 0.0)
+
+func sq_update(dt: float) -> void:
+	var q: Dictionary = G.sq
+	var mode := sq_mode()
+	if mode == "off" or DEV.freeze:
+		return
+	# chůze po cestě
+	if q.path.size() > 0 and q.seg < q.path.size():
+		var tgt: Vector3 = q.path[q.seg]
+		var step := 1.8 * dt
+		var dv: Vector3 = tgt - q.p
+		dv.y = 0
+		if dv.length() <= step:
+			q.p = Vector3(tgt.x, SQS[q.pos].p.y if q.seg == q.path.size() - 1 else 0.0, tgt.z)
+			q.seg += 1
+		else:
+			q.p += dv.normalized() * step
+	# riff kytary prozradí stranu
+	q.riffT -= dt
+	if q.riffT <= 0 and q.pos != "st":
+		q.riffT = randf_range(6, 11)
+		var x: float = q.p.x
+		var pan := clampf(x / 5.0, -0.9, 0.9)
+		var near := 1.0 - clampf(q.p.length() / 22.0, 0, 1)
+		audio.play_riff(0.15 + 0.6 * near, pan)
+	if G.t < 40.0:
+		return
+	if mode == "friend":
+		_sq_friend(dt)
+		return
+	var side: String = SQS[q.pos].get("side", "")
+	if q.attack:
+		q.attackT += dt
+		if not G.cams or q.attackT > 3:
+			G.cams = false
+			jumpscare(q)
+		return
+	if side != "" and q.seg >= q.path.size():
+		if G.light == side and not door_of(side):
+			q.lit += dt
+			if q.lit > 1.2:
+				sq_say("flash", 0.7, -0.8 if side == "L" else 0.8)
+				sq_go("hub")
+				return
+	var sp = SQS[q.pos]
+	if G.cams and sp.has("cam") and sp.cam == G.cam and G.camA >= 1:
+		q.watchT += dt
+		if q.watchT > 3 and not q.spokeCam:
+			q.spokeCam = true
+			sq_say("camera", 0.55, 0.0, true)
+	else:
+		q.watchT = 0.0
+	q.timer += dt
+	if q.timer < MOVE_INT:
+		return
+	q.timer -= MOVE_INT
+	if q.seg < q.path.size() or randf() * 20.0 >= sq_level():
+		return
+	if side != "":
+		if door_of(side):
+			sq_say("closed", 0.6, -0.8 if side == "L" else 0.8)
+			sq_go("hub")
+		elif G.light == side:
+			pass
+		elif not q.knocked:
+			q.knocked = true
+			audio.sfx("knock", -0.9 if side == "L" else 0.9)
+			sq_say("door", 0.8, -0.8 if side == "L" else 0.8)
+		else:
+			q.attack = true
+			q.attackT = 0.0
+	else:
+		if q.pos == "st" and not q.said:
+			q.said = true
+			sq_say("start", 0.3, 0.0)
+		sq_go(pick(SQ_NEXT[q.pos]))
+
+## noci 6–7: Squirm stojí na straně hráče a vyhání ostatní od dveří
+func _sq_friend(dt: float) -> void:
+	var q: Dictionary = G.sq
+	if q.seg < q.path.size():
+		return
+	q.protT -= dt
+	for a in ai_list():
+		if a.off or a.broken or a.attack:
+			continue
+		var d = D(a)
+		if a.pos == d.door and q.protT <= 0:
+			var want: String = "hL" if d.side == "L" else "hR"
+			if q.pos != want:
+				q.pos = want
+				q.path = nav_path(q.p, SQS[want].p).pts
+				q.seg = 1
+				return
+			q.protT = 25.0
+			sq_say("protect", 0.8, -0.6 if d.side == "L" else 0.6)
+			audio.play_riff(0.9, -0.6 if d.side == "L" else 0.6)
+			retreat(a, false)
+			return
+	q.timer += dt
+	if q.timer > 30.0:
+		q.timer = 0.0
+		if q.pos == "st":
+			sq_say("start", 0.3)
+		sq_go(pick(["hL", "hR", "hub"]))
+
+func _squirm_night(t: float) -> void:
+	var q: Dictionary = G.sq
+	if scene_ == "scare" and killer == q:
+		var eye: Camera3D = roam_cam if roam.on else office_cam
+		var fwd = -eye.global_transform.basis.z
+		fwd.y = 0
+		fwd = fwd.normalized()
+		var stp = 0 if scare_t < 0.12 else (1 if scare_t < 0.26 else 2)
+		SQ.root.position = eye.global_position + fwd * [2.6, 1.9, 1.35][stp]
+		SQ.root.position.y = eye.global_position.y - 1.55
+		SQ.root.rotation = Vector3(0, atan2(-fwd.x, -fwd.z), randf_range(-0.05, 0.05))
+		stare.S = 1.0
+		twitch.S = randf_range(-0.5, 0.5)
+		red_light.light_energy = 6 * LK
+		red_light.light_color = Color(0.6, 0.2, 1)
+		red_light.position = SQ.root.position - fwd * 0.9
+		_squirm_pose(t)
+		return
+	SQ.root.position = q.p
+	var moving: bool = q.seg < q.path.size()
+	if moving:
+		var tg: Vector3 = q.path[q.seg]
+		SQ.root.rotation = Vector3(0, atan2(tg.x - q.p.x, tg.z - q.p.z), 0)
+		SQ.root.position.y = absf(sin(t * 7.0)) * 0.05
+	elif SQS[q.pos].has("side"):
+		SQ.root.rotation = Vector3(0, atan2(-q.p.x, -q.p.z), 0)
+	stare.S = 1.0 if (G.cams and SQS[q.pos].get("cam", "") == G.cam) else 0.0
+	twitch.S = 0.0
+	_squirm_pose(t * (1.0 if moving else 0.35))
+
 func menu_spots() -> void:
 	VOX.root.position = Vector3(0.9, 0.97, -25.6)
 	COC.root.position = Vector3(-0.9, 0.97, -25.0)
@@ -831,7 +1023,7 @@ func new_game(n: int) -> void:
 		"call": {"i": -1, "t": 0.0, "on": true, "ring": 3.2, "lines": lines, "dur": 0.0},
 		"look": 0.0, "lookV": 0.0, "flick": 0.0, "ambT": randf_range(12, 25), "chatT": randf_range(25, 45), "tip": null,
 		"task": null, "damaged": false, "friend": false, "work": null, "hits": 0, "axe": false, "swingT": 0.0, "sys": null, "sysMsg": 0.0,
-		"dialog": null, "talked": false, "rep": null,
+		"dialog": null, "talked": false, "rep": null, "sq": sq_new(),
 	}
 	if n == 3:
 		G.task = {"step": 0, "bake": 0.0}
@@ -1176,8 +1368,10 @@ func jumpscare(a: Dictionary) -> void:
 	if DEV.god:
 		a.attack = false
 		a.chase = false
-		if a.pos == D(a).door:
+		if a.has("id") and a.pos == D(a).door:
 			retreat(a, false)
+		elif not a.has("id"):
+			sq_go("hub")
 		return
 	killer = a
 	scene_ = "scare"
@@ -1185,8 +1379,11 @@ func jumpscare(a: Dictionary) -> void:
 	audio.set_buzz(false)
 	audio.stop_music_box()
 	audio.stop_ambient()
-	audio.scare(a.id)
-	audio.voice(("Cscare|" if a.id == "C" else "Vscare|") + pick(_ai_def(a.id).lines.scare), 0.8, 0.0, false)
+	audio.scare(a.get("id", "S"))
+	if a.has("id"):
+		audio.voice(("Cscare|" if a.id == "C" else "Vscare|") + pick(_ai_def(a.id).lines.scare), 0.8, 0.0, false)
+	else:
+		SQ["talk"] = t_now + audio.voice("S|" + pick(T.LINES_S.scare), 0.9, 0.0, false)
 	scare_t = 0.0
 	scare_kind = "dark" if G.out else "classic"
 	G.cams = false
@@ -1279,10 +1476,13 @@ func _process(delta: float) -> void:
 			tcard = null
 	if SQ.root:
 		var n4: bool = scene_ in ["play", "scare"] and G != null and G.night == 4
+		var sqn: bool = scene_ in ["play", "scare"] and G != null and G.has("sq") and not n4 and sq_mode() != "off"
 		if scene_ != "extras":
-			SQ.root.visible = scene_ in MENU_SCENES or n4
+			SQ.root.visible = scene_ in MENU_SCENES or n4 or sqn
 		if scene_ == "extras":
 			pass
+		elif sqn:
+			_squirm_night(t_now)
 		elif n4:
 			_squirm_n4(t_now)
 		elif SQ.root.visible:
@@ -1365,6 +1565,8 @@ func update(dt: float) -> void:
 	pizza_update(dt)
 	for a in ai_list():
 		ai_update(a, dt)
+	if G.has("sq"):
+		sq_update(dt)
 	if G.sys and not G.sys.broken:
 		G.sys.next -= dt
 		if G.sys.next <= 0:
@@ -2824,7 +3026,7 @@ func render(t: float) -> void:
 			ch.pose(t, mode, EX.scare)
 			_talk_anim(ch, t)
 			continue
-		if scene_ == "scare" and killer and _ai_def(killer.id).ch == ch:
+		if scene_ == "scare" and killer and killer.has("id") and _ai_def(killer.id).ch == ch:
 			mode = "scare"
 			ch.root.visible = true
 			var eye: Camera3D = roam_cam if roam.on else office_cam
@@ -3016,6 +3218,37 @@ func _shots_studio() -> void:
 		scene_ = "studio"
 		await _wait(k)
 		await _shot("studio_" + str(k))
+	get_tree().quit()
+
+func _shots_sq() -> void:
+	new_game(5)
+	scene_ = "play"
+	G.call.on = false
+	await _wait(0.5)
+	G.t = 60.0
+	sq_go("hub")
+	await _wait(6.0)
+	toggle_cams()
+	select_cam("1B")
+	await _wait(1.0)
+	await _shot("sq_1b")
+	sq_go("hR")
+	await _wait(14.0)
+	select_cam("9")
+	await _wait(1.5)
+	await _shot("sq_9")
+	toggle_cams()
+	sq_go("dR")
+	await _wait(5.0)
+	G.look = 0.9
+	look_target = 0.9
+	set_light("R")
+	await _wait(0.6)
+	await _shot("sq_door")
+	set_light(null)
+	jumpscare(G.sq)
+	await _wait(0.3)
+	await _shot("sq_scare")
 	get_tree().quit()
 
 func _shots_ui() -> void:
