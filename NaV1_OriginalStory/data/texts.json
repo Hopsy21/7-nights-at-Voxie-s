@@ -1711,5 +1711,53 @@
   "scare": [
    "FRONT ROW, FOREVER!"
   ]
+ },
+ "LINES_O": {
+  "start": [
+   "Ha... ha... Since nineteen seventy-nine... the old bear is awake again.",
+   "I was here before Gold Voxie Bear... before the shine. Ha ha!",
+   "Hollow Bunny... my old friend... where did you crawl to?"
+  ],
+  "vent": [
+   "Scritch, scratch... hear me crawling?",
+   "The vents are my hallways now. All of them!",
+   "Clank... clank... I'm above you.",
+   "I can smell the cake through the metal.",
+   "Don't look up. Ha! You looked up!"
+  ],
+  "hall": [
+   "My feet remember this floor... from seventy-nine.",
+   "Coming, coming, coming... too fast? Too bad!",
+   "Hollow Bunny used to dance here... I still hear his springs."
+  ],
+  "door": [
+   "Knock knock knock! Guess which vent!",
+   "Open the door... or I'll use the ceiling.",
+   "Let the old bear in. He brought dust and cake."
+  ],
+  "closed": [
+   "Closed? Fine! Vents don't need doors! Ha ha!",
+   "You can't lock the air, little guard."
+  ],
+  "flash": [
+   "Ahh! Too bright! Back to my metal cave!",
+   "Flash me again. I dare you. Ha..."
+  ],
+  "camera": [
+   "Hello, camera! I live behind you now.",
+   "Wave to the vent, guard. I'm waving back."
+  ],
+  "crazy": [
+   "Ha ha ha ha! The springs sing when I crawl!",
+   "I-I-I'm not broken. I'm... improved!",
+   "Seventy-nine, Hollow Bunny, vents, guard... my favorite song!",
+   "Out of the vent, into the party! Ha ha ha!"
+  ],
+  "win": [
+   "Six o'clock... tell Hollow Bunny the old bear still crawls."
+  ],
+  "scare": [
+   "FOUND YOU IN THE VENTS!"
+  ]
  }
 }

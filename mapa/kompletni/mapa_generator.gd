@@ -45,6 +45,15 @@ func stripe_tex():
 	return ImageTexture.create_from_image(im)
 var cam_list = []
 const M = "/home/user/7-nights-at-voxie-s/mapa/"
+func vent_grate(r, n, pos, nrm):
+	var g = Node3D.new(); g.name = n; r.add_child(g); g.position = pos; g.rotation.y = atan2(nrm.x, nrm.z)
+	var gr = mat(Color(0.42, 0.43, 0.45), 0.4, 0.7); var dk = mat(Color(0.02, 0.02, 0.025), 0.9)
+	box(g, Vector3(1.2, 0.85, 0.04), dk, Vector3(0, 0.75, 0.0), Vector3.ZERO, "VentHole")
+	for sx in [-1, 1]: box(g, Vector3(0.07, 0.95, 0.08), gr, Vector3(sx * 0.62, 0.75, 0.03), Vector3.ZERO, "VentFrame")
+	for sy in [-1, 1]: box(g, Vector3(1.31, 0.07, 0.08), gr, Vector3(0, 0.75 + sy * 0.46, 0.03), Vector3.ZERO, "VentFrame")
+	for i in 9: box(g, Vector3(0.025, 0.85, 0.025), gr, Vector3(-0.52 + i * 0.13, 0.75, 0.05), Vector3.ZERO, "VentBar")
+	box(g, Vector3(0.9, 0.06, 0.01), mat(Color(0.9, 0.75, 0.1), 0.5), Vector3(0, 1.26, 0.03), Vector3.ZERO, "VentStripe")
+
 func room(p, path, pos, yaw, n):
 	var d = GLTFDocument.new(); var st = GLTFState.new(); d.append_from_file(M + path, st); var s = d.generate_scene(st)
 	s.name = n; s.position = pos; s.rotation.y = yaw; p.add_child(s); return s
@@ -86,11 +95,30 @@ func security_office(p):
 	var wl = mat(Color(0.32, 0.34, 0.4), 0.8); var trim = mat(Color(0.1, 0.75, 0.75), 0.5)
 	box(o, Vector3(6, 0.1, 5), mat(Color(0.25, 0.27, 0.3), 0.7), Vector3(0, -0.05, 18.5), Vector3.ZERO, "OfficeFloor")
 	box(o, Vector3(6, 0.1, 5), mat(Color(0.2, 0.2, 0.22), 0.9), Vector3(0, H + 0.05, 18.5), Vector3.ZERO, "OfficeCeiling")
-	wall_x(o, Z0, X0, X1, [[-1.6, 1.6]], H, wl, "OfficeWallN")  # okno do chodby
-	box(o, Vector3(3.2, 1.0, 0.2), wl, Vector3(0, 0.5, Z0), Vector3.ZERO, "WindowSill")
-	box(o, Vector3(3.2, 0.6, 0.2), wl, Vector3(0, H - 0.3, Z0), Vector3.ZERO, "WindowTop")
-	var gm = mat(Color(0.6, 0.75, 0.85, 0.18), 0.1); gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	box(o, Vector3(3.2, 1.4, 0.03), gm, Vector3(0, 1.7, Z0), Vector3.ZERO, "OfficeWindow")
+	# místo okna ventilace (chodí jí jen Old Voxie), posunutá doprava mezi monitor a větrák
+	var VX = 0.75
+	wall_x(o, Z0, X0, X1, [[VX - 0.65, VX + 0.65]], H, wl, "OfficeWallN")
+	box(o, Vector3(1.3, 0.35, 0.2), wl, Vector3(VX, 0.175, Z0), Vector3.ZERO, "VentBelow")
+	box(o, Vector3(1.3, H - 1.3, 0.2), wl, Vector3(VX, 1.3 + (H - 1.3) / 2, Z0), Vector3.ZERO, "VentAbove")
+	var vm = mat(Color(0.42, 0.43, 0.45), 0.4, 0.7); var vd = mat(Color(0.03, 0.03, 0.035), 0.9)
+	for sx in [-1, 1]: box(o, Vector3(0.08, 1.07, 0.3), vm, Vector3(VX + sx * 0.62, 0.825, Z0 + 0.05), Vector3.ZERO, "VentFrame")
+	box(o, Vector3(1.32, 0.08, 0.3), vm, Vector3(VX, 1.32, Z0 + 0.05), Vector3.ZERO, "VentFrameTop")
+	box(o, Vector3(1.32, 0.08, 0.3), vm, Vector3(VX, 0.33, Z0 + 0.05), Vector3.ZERO, "VentFrameBottom")
+	# šachta: tmavý výklenek za mřížkou + plechové potrubí na straně chodby (vede ke stropu)
+	var VD = 0.5
+	box(o, Vector3(1.3, 0.05, VD), vd, Vector3(VX, 0.33, Z0 - VD / 2), Vector3.ZERO, "VentDuctFloor")
+	box(o, Vector3(1.3, 0.05, VD), vd, Vector3(VX, 1.32, Z0 - VD / 2), Vector3.ZERO, "VentDuctTop")
+	for sx in [-1, 1]: box(o, Vector3(0.05, 1.0, VD), vd, Vector3(VX + sx * 0.65, 0.83, Z0 - VD / 2), Vector3.ZERO, "VentDuctSide")
+	box(o, Vector3(1.3, 1.0, 0.05), vd, Vector3(VX, 0.83, Z0 - VD), Vector3.ZERO, "VentDuctEnd")
+	var duct = wl
+	box(o, Vector3(1.5, H - 0.25, 0.08), duct, Vector3(VX, 0.25 + (H - 0.25) / 2, Z0 - VD - 0.06), Vector3.ZERO, "VentDuctCasing")
+	for sx in [-1, 1]: box(o, Vector3(0.08, H - 0.25, VD), duct, Vector3(VX + sx * 0.73, 0.25 + (H - 0.25) / 2, Z0 - 0.1 - VD / 2 + 0.05), Vector3.ZERO, "VentDuctCasingSide")
+	# uzávěr ventilace (nahoře = otevřeno), lamely jako u vrat
+	var vs = Node3D.new(); vs.name = "VentShut"; o.add_child(vs); vs.position = Vector3(VX, 1.0, Z0)
+	box(vs, Vector3(1.2, 0.95, 0.04), mat(Color(0.36, 0.37, 0.39), 0.5, 0.6), Vector3(0, -0.2, 0), Vector3.ZERO, "VentShutMesh")
+	for i in 7: box(vs, Vector3(1.2, 0.05, 0.07), mat(Color(0.5, 0.51, 0.53), 0.35, 0.7), Vector3(0, -0.62 + i * 0.13, 0), Vector3.ZERO, "VentShutRib")
+	# mřížka ventilace (vždy) – tenké svislé tyčky
+	for i in 9: box(o, Vector3(0.025, 0.95, 0.025), vm, Vector3(VX - 0.52 + i * 0.13, 0.825, Z0 + 0.1), Vector3.ZERO, "VentGrate")
 	wall_x(o, Z1, X0, X1, [], H, wl, "OfficeWallS")
 	for sx in [-1, 1]:
 		var side = "L" if sx < 0 else "R"
@@ -98,7 +126,23 @@ func security_office(p):
 		box(o, Vector3(0.2, H - 2.3, 1.6), wl, Vector3(sx * 3.0, 2.3 + (H - 2.3) / 2, 18.5), Vector3.ZERO, "DoorTop" + side)
 		# ocelová roleta dveří (nahoře = otevřeno), světlo do chodby, tlačítka
 		var sh = Node3D.new(); sh.name = "Shut" + side; o.add_child(sh); sh.position = Vector3(sx * 2.92, 2.5, 18.5)
-		box(sh, Vector3(0.08, 2.3, 1.6), mat(Color(0.45, 0.46, 0.48), 0.4, 0.6), Vector3(0, 1.15, 0), Vector3.ZERO, "ShutterMesh")
+		box(sh, Vector3(0.08, 2.3, 1.6), mat(Color(0.36, 0.37, 0.39), 0.5, 0.6), Vector3(0, 1.15, 0), Vector3.ZERO, "ShutterMesh")
+		# rolovací vrata jako v původní mapě: vodorovné lamely + žlutočerný výstražný pruh dole
+		var rib = mat(Color(0.5, 0.51, 0.53), 0.35, 0.7); var rib_d = mat(Color(0.2, 0.2, 0.22), 0.6, 0.5)
+		for i in 15:
+			var y = 0.3 + i * 0.135
+			box(sh, Vector3(0.12, 0.07, 1.6), rib, Vector3(0, y, 0), Vector3.ZERO, "ShutterRib")
+			box(sh, Vector3(0.1, 0.02, 1.6), rib_d, Vector3(0, y + 0.055, 0), Vector3.ZERO, "ShutterGroove")
+		box(sh, Vector3(0.14, 0.06, 1.62), mat(Color(0.12, 0.12, 0.13), 0.5, 0.6), Vector3(0, 0.03, 0), Vector3.ZERO, "ShutterEdge")
+		# výstražný pruh: plochý pás s šikmými žlutočernými pruhy (textura)
+		var hz = Image.create(128, 16, false, Image.FORMAT_RGB8)
+		for xx in 128:
+			for yy in 16:
+				hz.set_pixel(xx, yy, Color(0.95, 0.75, 0.05) if ((xx + yy) / 8) % 2 == 0 else Color(0.06, 0.06, 0.06))
+		var hm = mat(Color(1, 1, 1), 0.5, 0.0, 0.0, ImageTexture.create_from_image(hz))
+		hm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		hm.uv1_scale = Vector3(3, 1, 1)
+		box(sh, Vector3(0.13, 0.2, 1.6), hm, Vector3(0, 0.14, 0), Vector3.ZERO, "ShutterHazard")
 		var pan = Node3D.new(); pan.name = "Panel" + side; o.add_child(pan); pan.position = Vector3(sx * 2.88, 1.3, 17.3)
 		box(pan, Vector3(0.05, 0.5, 0.22), mat(Color(0.2, 0.2, 0.22), 0.5), Vector3.ZERO, Vector3.ZERO, "Panel")
 		box(pan, Vector3(0.06, 0.12, 0.12), mat(Color(0.9, 0.1, 0.1), 0.4, 0, 1.5), Vector3(0, 0.12, 0), Vector3.ZERO, "Pan" + side + "D")
@@ -144,11 +188,11 @@ func build():
 	floor_tiles(r, -28, 30, 10, 13, "CorridorFloor")
 	box(r, Vector3(58, 0.1, 3), mat(Color(0.2, 0.18, 0.22), 0.9), Vector3(1, H + 0.05, 11.5), Vector3.ZERO, "CorridorCeiling")
 	wall_x(r, 10.13, -28, 30, [[-24.7, -23.3], [-14.7, -13.3], [-1.2, 1.2], [19.3, 20.7]], H, cw, "CorridorWallN")
-	wall_x(r, 12.87, -28, 30, [[-14.7, -13.3], [-5.2, -3.0], [3.0, 5.2], [14.3, 15.7]], H, cw, "CorridorWallS")
+	wall_x(r, 12.87, -28, 30, [[-16.0, -12.0], [-5.2, -3.0], [3.0, 5.2], [14.3, 15.7]], H, cw, "CorridorWallS")
 	box(r, Vector3(5.2, 0.7, 0.2), cw, Vector3(0, H + 0.35, 10.13), Vector3.ZERO, "HallGapCover")
 	# rámy dveří
 	var fr = mat(Color(0.15, 0.1, 0.2), 0.6)
-	for d in [[-24.0, 10.13, 1.4], [-14.0, 10.13, 1.4], [0.0, 10.13, 2.4], [20.0, 10.13, 1.4], [-14.0, 12.87, 1.4], [15.0, 12.87, 1.4]]:
+	for d in [[-24.0, 10.13, 1.4], [-14.0, 10.13, 1.4], [0.0, 10.13, 2.4], [20.0, 10.13, 1.4], [-14.0, 12.87, 4.0], [15.0, 12.87, 1.4]]:
 		for sx in [-1, 1]: box(r, Vector3(0.1, 2.4, 0.3), fr, Vector3(d[0] + sx * d[2] / 2, 1.2, d[1]), Vector3.ZERO, "DoorFrame")
 		box(r, Vector3(d[2] + 0.2, 0.12, 0.3), fr, Vector3(d[0], 2.4, d[1]), Vector3.ZERO, "DoorFrameTop")
 		box(r, Vector3(d[2], H - 2.46, 0.2), WALL_UP, Vector3(d[0], 2.46 + (H - 2.46) / 2, d[1]), Vector3.ZERO, "DoorHeaderC")
@@ -163,6 +207,9 @@ func build():
 		wall_z(r, sx * 3.0, 13, 16, [], H, cw, side + "HallInner")
 		wall_x(r, 20.0, -5.2 if sx < 0 else 3.0, -3.0 if sx < 0 else 5.2, [], H, cw, side + "HallEnd")
 		quad(r, Vector2(1.4, 0.3), mat(Color.WHITE, 0.5, 0, 0, label_tex("SECURITY", Color(0.1, 0.1, 0.12), Color(1, 0.85, 0.2))), Vector3(sx * 4.1, 2.6, 13.12), Vector3.ZERO, side + "Sign")
+	# --- ventilační systém: potrubí je mimo mapu, v každé místnosti jen mřížka ---
+	for v in [["VentMainHall", Vector3(-8.85, 0, -4), Vector3(1, 0, 0)], ["VentRestrooms", Vector3(-17.8, 0, 5), Vector3(1, 0, 0)], ["VentArcade", Vector3(29.8, 0, 3), Vector3(-1, 0, 0)], ["VentOwnerOffice", Vector3(-24, 0, 4.2), Vector3(0, 0, 1)], ["VentParts", Vector3(-11, 0, 13.2), Vector3(0, 0, 1)], ["VentKitchen", Vector3(18, 0, 13.2), Vector3(0, 0, 1)]]:
+		vent_grate(r, v[0], v[1], v[2])
 	# --- bezpečnostní kamery (pro obraz na počítači) ---
 	# [jméno, bod na zdi, normála zdi do místnosti, kam kamera míří]
 	var cams = [

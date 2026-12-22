@@ -147,6 +147,10 @@ func _ready() -> void:
 		_shots_day()
 	elif "--cocoa" in OS.get_cmdline_user_args():
 		_shots_cocoa()
+	elif "--vents" in OS.get_cmdline_user_args():
+		_vents()
+	elif "--doorx" in OS.get_cmdline_user_args():
+		_doorx()
 	elif "--walk" in OS.get_cmdline_user_args():
 		_test_walk()
 	elif "--ends" in OS.get_cmdline_user_args():
@@ -3669,4 +3673,40 @@ func _shots_egg() -> void:
 	await _shot("e_news")
 	await _wait(13.0)
 	await _shot("e_end")
+	get_tree().quit()
+
+func _doorx() -> void:
+	new_game(1)
+	scene_ = "play"
+	G.call.on = false
+	await _wait(0.5)
+	G.look = 1.0
+	G.doorL = true
+	await _wait(1.5)
+	await _shot("doorx")
+	get_tree().quit()
+
+func _vents() -> void:
+	new_game(6)
+	scene_ = "play"
+	G.call.on = false
+	var vs: Node3D = world.find_child("VentShut", true, false)
+	await _wait(0.6)
+	G.look = 0.0
+	vs.position.y = 2.0
+	await _wait(1.0)
+	await _shot("vent_open")
+	vs.position.y = 1.0
+	await _wait(0.4)
+	await _shot("vent_closed")
+	toggle_roam()
+	roam.flash = true
+	for it in [["vent_desk", Vector3(0.9, 0, 0.9), Vector3(0.75, 0.8, -2.5)], ["pdoor_in", Vector3(-13.2, 0, -2.6), Vector3(-14, 1.2, -5.6)], ["pdoor_in2", Vector3(-15.5, 0, -3.8), Vector3(-14, 1.2, -5.6)], ["pdoor_out", Vector3(-12.5, 0, -7.2), Vector3(-14, 1.2, -5.6)]]:
+		var p: Vector3 = it[1]
+		var tg: Vector3 = it[2]
+		roam.pos = Vector3(p.x, roam.pos.y, p.z)
+		roam.yaw = atan2(-(tg.x - p.x), -(tg.z - p.z))
+		roam.pitch = atan2(tg.y - 1.6, Vector2(tg.x - p.x, tg.z - p.z).length())
+		await _wait(0.6)
+		await _shot(it[0])
 	get_tree().quit()
