@@ -20,6 +20,7 @@ var baked := false
 var EYE := Vector3.ZERO
 var desk_parts := []
 var crt_node: Node3D
+var pc_model: Node3D
 var MON := Vector3.ZERO
 
 var S := "loading"
@@ -268,7 +269,7 @@ func _adj() -> void:
 				ADJ[d.id].append({"to": o, "p": [d.x, d.z]})
 	# z kanceláře se teď chodí jen dírou přes toalety
 	EYE = Vector3(0, 1.35, RROOMS.TY.cz + 1.9)
-	MON = Vector3(0, 1.12, RROOMS.TY.cz + 0.5)
+	MON = Vector3(-0.15, 1.14, 0.57)
 
 func path_to(from, to: String) -> Array:
 	var T = RROOMS[to]
@@ -527,17 +528,8 @@ func _build_office() -> void:
 	desk_parts.append([crt_node, crt_node.global_transform])
 
 func _office_shell() -> void:
-	# starý monitor z 1. dílu na stole nahradí nový (ten se zapínací animací)
-	for mi in building.find_children("*", "MeshInstance3D", true, false):
-		var aa: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
-		var cc = aa.get_center()
-		if absf(cc.x) < 0.3 and cc.y > 0.95 and cc.y < 1.3 and absf(cc.z - (EYE.z - 1.5)) < 0.3 and aa.size.x < 0.9:
-			(mi as MeshInstance3D).visible = false
-	var shell = _mat("#d8d0b8", 0.6)
-	_box(Vector3(0.72, 0.56, 0.5), shell, MON + Vector3(0, -0.01, -0.3), building)
-	_box(Vector3(0.5, 0.42, 0.25), shell, MON + Vector3(0, 0.0, -0.62), building)
-	_box(Vector3(0.3, 0.05, 0.28), shell, MON + Vector3(0, -0.29, -0.3), building)
-	_box(Vector3(0.05, 0.03, 0.01), _mat("#40ff60"), MON + Vector3(0.27, -0.24, -0.04), building)
+	# počítač z nové jedničky je přímo v mapě (GuardDesk: Monitor/Screen13/Keyboard/Mouse)
+	pc_model = building.find_child("Monitor", true, false)
 
 func _office_screen() -> void:
 	var sv = SubViewport.new()
@@ -547,17 +539,22 @@ func _office_screen() -> void:
 	crt_canvas = preload("res://scripts/crt.gd").new()
 	crt_canvas.game = self
 	sv.add_child(crt_canvas)
-	var crt = MeshInstance3D.new()
-	var q = QuadMesh.new()
-	q.size = Vector2(0.56, 0.4)
-	crt.mesh = q
 	var cm = StandardMaterial3D.new()
 	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	cm.albedo_texture = sv.get_texture()
-	crt.material_override = cm
-	crt.position = MON + Vector3(0, 0, -0.04)
-	add_child(crt)
-	crt_node = crt
+	var scr: MeshInstance3D = building.find_child("Screen13", true, false)
+	if scr:
+		scr.material_override = cm
+		crt_node = pc_model if pc_model else scr
+	else:
+		var crt = MeshInstance3D.new()
+		var q = QuadMesh.new()
+		q.size = Vector2(0.56, 0.4)
+		crt.mesh = q
+		crt.material_override = cm
+		crt.position = MON + Vector3(0, 0, -0.04)
+		add_child(crt)
+		crt_node = crt
 	monitor_light = _omni("#40ff80", 1.6, 3.5, MON + Vector3(0, 0.1, 0.4))
 
 # ---------- Broken Squirm ----------
