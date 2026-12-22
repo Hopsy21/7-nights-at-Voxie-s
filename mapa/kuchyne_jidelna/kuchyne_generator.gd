@@ -49,6 +49,10 @@ func check_tex():
 		for y in 8: im.set_pixel(x, y, Color(0.85, 0.1, 0.1) if (x + y) % 2 == 0 else Color(0.95, 0.95, 0.92))
 	return ImageTexture.create_from_image(im)
 func pizza(p, pos, rr, slices_missing=0, n="Pizza"):
+	var z0 = place_glb(p, "nove/pizza_cela.glb", 0.06, pos, randf() * TAU, n); z0.scale = Vector3.ONE * (rr / 0.22)
+	for k in slices_missing: place_glb(p, "nove/pizza_kousek.glb", 0.04, pos + Vector3(rr * 1.2 + k * 0.15, 0, k * 0.12 - 0.1), randf() * TAU, "PizzaSlice")
+	return z0
+func pizza_old(p, pos, rr, slices_missing=0, n="Pizza"):
 	var z = Node3D.new(); z.name = n; p.add_child(z); z.position = pos
 	cyl(z, rr, 0.03, mat(Color(0.85, 0.6, 0.3), 0.8), Vector3(0, 0.015, 0), Vector3.ZERO, "Crust")
 	cyl(z, rr * 0.88, 0.01, mat(Color(0.85, 0.2, 0.1), 0.7), Vector3(0, 0.032, 0), Vector3.ZERO, "Sauce")
@@ -90,18 +94,10 @@ func build():
 	quad(r, Vector2(3.2, 0.5), mat(Color.WHITE, 0.5, 0, 0, label_tex("PIZZA PICK-UP", Color(0.1, 0.1, 0.3), Color(1, 0.85, 0.2))), Vector3(KX + 0.11, 2.5, 0.2), Vector3(0, PI / 2, 0), "PickupSign")
 	# --- KUCHYŇ ---
 	var steel = mat(Color(0.78, 0.79, 0.8), 0.35, 0.3)
-	# pec na pizzu: cihlová kopule
-	var ov = Node3D.new(); ov.name = "PizzaOven"; r.add_child(ov); ov.position = Vector3(-W / 2 + 1.3, 0, 0.5); ov.rotation.y = -PI / 2
-	box(ov, Vector3(1.9, 0.9, 1.7), mat(Color(0.55, 0.25, 0.15), 0.9), Vector3(0, 0.45, 0), Vector3.ZERO, "OvenBase")
-	var dome = sph(ov, 0.85, mat(Color(0.6, 0.28, 0.16), 0.9), Vector3(0, 0.9, 0), "OvenDome"); dome.scale = Vector3(1.05, 0.75, 0.95)
-	for k in 7: box(ov, Vector3(0.2, 0.08, 0.06), mat(Color(0.45, 0.2, 0.12), 0.9), Vector3(cos(k * PI / 6) * 0.42, 0.95 + sin(k * PI / 6) * 0.35, -0.8), Vector3(0, 0, k * PI / 6 - PI / 2), "ArchBrick")
-	box(ov, Vector3(0.7, 0.38, 0.1), mat(Color(0.05, 0.03, 0.02), 0.9), Vector3(0, 1.08, -0.78), Vector3.ZERO, "OvenMouth")
-	box(ov, Vector3(0.55, 0.12, 0.05), mat(Color(1, 0.45, 0.1), 0.5, 0, 3.0), Vector3(0, 0.96, -0.74), Vector3.ZERO, "OvenFire")
-	cyl(ov, 0.14, 1.6, mat(Color(0.3, 0.3, 0.3), 0.5, 0.7), Vector3(0, 2.2, 0.2), Vector3.ZERO, "Chimney")
-	box(ov, Vector3(0.12, 0.02, 1.2), mat(Color(0.7, 0.5, 0.3), 0.8), Vector3(0.75, 0.92, -1.2), Vector3(0, 0, 0), "PeelHandle")
-	box(ov, Vector3(0.4, 0.02, 0.4), mat(Color(0.75, 0.75, 0.75), 0.3, 0.8), Vector3(0.75, 0.92, -1.95), Vector3.ZERO, "PeelBlade")
-	pizza(ov, Vector3(0.75, 0.93, -1.95), 0.17, 0, "PizzaOnPeel")
-	quad(ov, Vector2(1.2, 0.24), mat(Color.WHITE, 0.5, 0, 0, label_tex("PIZZA OVEN", Color(0.15, 0.08, 0.05), Color(1, 0.8, 0.3))), Vector3(0, 2.1, 0.05), Vector3(0, PI, 0), "OvenSign")
+	# pec na pizzu: původní model pece z mapy
+	var ov = Node3D.new(); ov.name = "PizzaOven"; r.add_child(ov); ov.position = Vector3(-W / 2 + 1.0, 0, 0.5); ov.rotation.y = PI / 2
+	place_glb(ov, "nove/pizza_pec.glb", 1.9, Vector3.ZERO, 0, "OvenModel")
+	quad(ov, Vector2(1.2, 0.24), mat(Color.WHITE, 0.5, 0, 0, label_tex("PIZZA OVEN", Color(0.15, 0.08, 0.05), Color(1, 0.8, 0.3))), Vector3(0, 2.15, -0.5), Vector3(0, PI, 0), "OvenSign")
 	# pracovní pulty z nerezu podél jižní a severní zdi
 	for c in [[Vector3(-4.2, 0, 4.4), 4.0, 0.0], [Vector3(-4.2, 0, -4.4), 4.0, 0.0], [Vector3(-3.2, 0, 1.0), 1.6, PI / 2]]:
 		var ct = Node3D.new(); ct.name = "Counter"; r.add_child(ct); ct.position = c[0]; ct.rotation.y = c[2]
