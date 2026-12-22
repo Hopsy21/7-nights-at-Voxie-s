@@ -55,14 +55,22 @@ func wall_x(p, z, x0, x1, holes, H, m, n):
 	cuts.append(x1)
 	for k in range(0, cuts.size(), 2):
 		var a = cuts[k]; var b = cuts[k + 1]
-		if b - a > 0.01: box(p, Vector3(b - a, H, 0.2), m, Vector3((a + b) / 2, H / 2, z), Vector3.ZERO, n)
+		if b - a > 0.01: styled(p, Vector3(b - a, H, 0.2), Vector3((a + b) / 2, 0, z), m, n)
 func wall_z(p, x, z0, z1, holes, H, m, n):
 	var cuts = [z0]
 	for h in holes: cuts += [h[0], h[1]]
 	cuts.append(z1)
 	for k in range(0, cuts.size(), 2):
 		var a = cuts[k]; var b = cuts[k + 1]
-		if b - a > 0.01: box(p, Vector3(0.2, H, b - a), m, Vector3(x, H / 2, (a + b) / 2), Vector3.ZERO, n)
+		if b - a > 0.01: styled(p, Vector3(0.2, H, b - a), Vector3(x, 0, (a + b) / 2), m, n)
+var WALL_LOW; var WALL_STRIPE; var WALL_UP
+func styled(p, sz, base, m, n):
+	if m != WALL_LOW:
+		box(p, sz, m, base + Vector3(0, sz.y / 2, 0), Vector3.ZERO, n); return
+	var g = Vector3(0.02, 0, 0.02)
+	box(p, Vector3(sz.x, 1.1, sz.z), WALL_LOW, base + Vector3(0, 0.55, 0), Vector3.ZERO, n + "Low")
+	box(p, Vector3(sz.x, 0.12, sz.z) + g, WALL_STRIPE, base + Vector3(0, 1.16, 0), Vector3.ZERO, n + "Stripe")
+	box(p, Vector3(sz.x, sz.y - 1.22, sz.z), WALL_UP, base + Vector3(0, 1.22 + (sz.y - 1.22) / 2, 0), Vector3.ZERO, n + "Up")
 func floor_tiles(p, x0, x1, z0, z1, n):
 	var f = Node3D.new(); f.name = n; p.add_child(f)
 	for ix in int(x1 - x0):
@@ -94,12 +102,12 @@ func security_office(p):
 		box(o, Vector3(2.1, 0.012, 0.05), trim, Vector3(sx * 3.0, 1.15, 16.8), Vector3(0, PI / 2, 0), "Trim")
 	# nábytek: stůl hlídače, počítač 1997, větrák, telefon je na stole
 	var dk = room(o, "rekvizity/stul_hlidace.glb", Vector3(0, 0, 17.0), 0, "GuardDesk")
+	for n in dk.find_children("*", "", true, false):  # bez zadní desky a skříněk: hráč vidí pod stůl
+		if n.name.begins_with("Modesty") or n.name.begins_with("Pedestal") or n.name.begins_with("Drawer") or n.name.begins_with("Handle"): n.queue_free()
+	for sx in [-0.85, 0.85]:
+		for sz in [-0.38, 0.38]: box(o, Vector3(0.05, 0.76, 0.05), mat(Color(0.32, 0.36, 0.34), 0.45, 0.6), Vector3(sx, 0.38, 17.0 + sz), Vector3.ZERO, "DeskLeg")
 	var pc = room(o, "pocitac/pocitac_1997.glb", Vector3(-0.15, 0.78, 17.0), 0, "CRT")
 	var fn = room(o, "rekvizity/vetrak_1997.glb", Vector3(0.65, 0.78, 16.85), -0.4, "Fan")
-	var ch = Node3D.new(); ch.name = "GuardChair"; o.add_child(ch); ch.position = Vector3(0, 0, 18.0)
-	box(ch, Vector3(0.5, 0.08, 0.5), mat(Color(0.15, 0.15, 0.2), 0.6), Vector3(0, 0.48, 0), Vector3.ZERO, "Seat")
-	box(ch, Vector3(0.5, 0.6, 0.08), mat(Color(0.15, 0.15, 0.2), 0.6), Vector3(0, 0.85, 0.24), Vector3.ZERO, "Back")
-	cyl(ch, 0.04, 0.45, mat(Color(0.3, 0.3, 0.3), 0.4, 0.7), Vector3(0, 0.23, 0), Vector3.ZERO, "Post")
 	# plakáty na zdech kanceláře
 	for k in 3:
 		quad(o, Vector2(1.0, 0.25), mat(Color.WHITE, 0.5, 0, 0, label_tex(["CELEBRATE!", "SAFETY FIRST", "NIGHT SHIFT"][k], [Color(0.9, 0.1, 0.4), Color(0.9, 0.7, 0.1), Color(0.2, 0.3, 0.7)][k], Color(1, 1, 1))), Vector3(-1.6 + k * 1.6, 2.1, Z1 - 0.11), Vector3(0, PI, 0), "OfficePoster")
@@ -117,16 +125,21 @@ func build():
 	room(r, "kuchyne_jidelna/mistnost_kuchyne_jidelna.glb", Vector3(15, 0, 18), 0, "KitchenDining")
 	security_office(r)
 	# --- hlavní chodba (z 10..13) a dvě boční chodby k hlídací místnosti ---
-	var cw = mat(Color(0.3, 0.16, 0.38), 0.8); var cs = mat(Color(0.1, 0.75, 0.75), 0.5); var H = 3.0
+	WALL_LOW = mat(Color(0.35, 0.15, 0.45), 0.7); WALL_STRIPE = mat(Color(0.1, 0.75, 0.75), 0.5); WALL_UP = mat(Color(0.93, 0.88, 0.75), 0.9)
+	var cw = WALL_LOW; var cs = WALL_STRIPE; var H = 3.0
 	floor_tiles(r, -28, 30, 10, 13, "CorridorFloor")
 	box(r, Vector3(58, 0.1, 3), mat(Color(0.2, 0.18, 0.22), 0.9), Vector3(1, H + 0.05, 11.5), Vector3.ZERO, "CorridorCeiling")
-	wall_x(r, 10.0, -28, 30, [[-26, -22], [-16, -12], [-9.2, 9.2], [10, 30]], H, cw, "CorridorWallN")
-	wall_x(r, 13.0, -28, 30, [[-20.2, 22.2]], H, cw, "CorridorWallS")
-	box(r, Vector3(18.4, 0.7, 0.2), cw, Vector3(0, H + 0.35, 10.0), Vector3.ZERO, "HallGapCover")
+	wall_x(r, 10.13, -28, 30, [[-24.7, -23.3], [-14.7, -13.3], [-1.2, 1.2], [19.3, 20.7]], H, cw, "CorridorWallN")
+	wall_x(r, 12.87, -28, 30, [[-14.7, -13.3], [-5.2, -3.0], [3.0, 5.2], [14.3, 15.7]], H, cw, "CorridorWallS")
+	box(r, Vector3(5.2, 0.7, 0.2), cw, Vector3(0, H + 0.35, 10.13), Vector3.ZERO, "HallGapCover")
+	# rámy dveří
+	var fr = mat(Color(0.15, 0.1, 0.2), 0.6)
+	for d in [[-24.0, 10.13, 1.4], [-14.0, 10.13, 1.4], [0.0, 10.13, 2.4], [20.0, 10.13, 1.4], [-14.0, 12.87, 1.4], [15.0, 12.87, 1.4]]:
+		for sx in [-1, 1]: box(r, Vector3(0.1, 2.4, 0.3), fr, Vector3(d[0] + sx * d[2] / 2, 1.2, d[1]), Vector3.ZERO, "DoorFrame")
+		box(r, Vector3(d[2] + 0.2, 0.12, 0.3), fr, Vector3(d[0], 2.4, d[1]), Vector3.ZERO, "DoorFrameTop")
+		box(r, Vector3(d[2], H - 2.46, 0.2), WALL_UP, Vector3(d[0], 2.46 + (H - 2.46) / 2, d[1]), Vector3.ZERO, "DoorHeaderC")
 	# mezi Parts a kuchyní: stěna chodby se otvory k místnostem a bočním chodbám
-	wall_x(r, 13.0, -8, 8, [[-5.2, -3.0], [3.0, 5.2]], H, cw, "CorridorWallS2")
 	wall_z(r, -28.0, 10, 13, [], H, cw, "CorridorEndW"); wall_z(r, 30.0, 10, 13, [], H, cw, "CorridorEndE")
-	box(r, Vector3(56, 0.08, 0.02), cs, Vector3(1, 1.1, 12.88), Vector3.ZERO, "CorridorStripe")
 	for sx in [-1, 1]:
 		var side = "West" if sx < 0 else "East"
 		var x0 = 3.0 if sx > 0 else -5.2; var x1 = 5.2 if sx > 0 else -3.0
