@@ -372,6 +372,8 @@ func _build() -> void:
 		var cc = ab.get_center()
 		if absf(cc.x) > 2.2 and absf(cc.x) < 3.4 and cc.z > -1.2 and cc.z < 1.2 and ab.size.y > 0.8 and cc.y > 1.0:
 			(mi as MeshInstance3D).visible = false
+	for sn in building.find_children("ShutR", "", true, false):
+		(sn as Node3D).position.y = 1.9       # Squirm roletu vyhnul nahoru, je pod ní vidět
 	var shr = _box(Vector3(2.2, 0.05, 1.5), _mat("#3a3c40", 0.6, 0.6), Vector3(2.0, 0.05, 1.2), building)
 	shr.rotation = Vector3(0.04, 0.3, 0.06)
 	for mi in building.find_children("StageGlow*", "MeshInstance3D", true, false):
@@ -566,9 +568,10 @@ func _office_screen() -> void:
 	monitor_light = _omni("#40ff80", 1.6, 3.5, MON + Vector3(0, 0.1, 0.4))
 
 # ---------- Broken Squirm ----------
-const SQ_ROUTE := [["3", 20.0, -13.0], ["2", 14.0, -1.0], ["7", 12.0, -7.0], ["9", 4.1, -3.5], ["RDOOR", 3.6, 0.0]]
+const SQ_ROUTE := [["3", 25.5, -15.5], ["2", 18.5, 1.0], ["7", -23.0, -7.0], ["9", 4.1, -3.0], ["RDOOR", 3.1, 0.4]]
 var SQN: Node3D
 var sq_model: Node3D
+var sq_eye: OmniLight3D
 func sq_say(cat: String, vol := 0.6) -> void:
 	var L = D.VOICE_NEW.brokensquirm.get(cat, [])
 	if L.is_empty() or G.sq.talk > 0: return
@@ -618,7 +621,7 @@ func sq_update(dt: float) -> void:
 	q.ph += dt
 	var d = Vector2(q.tx - q.x, q.tz - q.z)
 	if d.length() > 0.1:
-		var sp = 0.55 * dt * (1.0 if sin(q.ph * 3.0) > -0.2 else 0.15)   # plazí se trhaně
+		var sp = maxf(0.55, d.length() / 4.5) * dt * (1.0 if sin(q.ph * 3.0) > -0.2 else 0.15)   # plazí se trhaně
 		var st = d.normalized() * minf(sp, d.length())
 		q.x += st.x
 		q.z += st.y
@@ -628,7 +631,7 @@ func sq_update(dt: float) -> void:
 		if randf() * 20.0 < lv and q.i < SQ_ROUTE.size() - 1:
 			sq_go(q.i + 1)
 	if q.i == SQ_ROUTE.size() - 1:
-		q.door += dt
+		if d.length() < 0.4: q.door += dt      # odpočet běží, až když opravdu stojí ve dveřích
 		if G.flash and G.look < -0.6 and not G.mon:
 			q.door -= dt * 0.6
 			if randf() < dt * 0.3: sq_say("flash")
@@ -644,6 +647,11 @@ func _build_chars() -> void:
 	Rig.fit(sq_model, 2.3)
 	SQN.add_child(sq_model)
 	sq_rig = Rig.new(sq_model, "squirm")
+	sq_eye = OmniLight3D.new()              # rudá zář z očí
+	sq_eye.light_color = Color("#ff3018")
+	sq_eye.omni_range = 3.5
+	sq_eye.position = Vector3(0, 1.5, 0.9)
+	SQN.add_child(sq_eye)
 	SQN.visible = false
 	VOX = Node3D.new()
 	add_child(VOX)
@@ -1034,7 +1042,7 @@ func new_game(n := -1) -> void:
 		"night": n, "roam": false, "rp": {"x": 0.0, "z": 0.0, "y": 0.0, "vy": 0.0, "yaw": 0.0, "pitch": 0.0, "st": 1.0, "bob": 0.0}, "task": 0, "hold": 0.0, "calm": 1.0, "heartOff": false,
 		"vox": {"i": 0, "timer": 0.0, "lure": null, "lureT": 0.0, "lit": 0.0, "holeT": 0.0, "rx": 0.0, "rz": 0.0, "path": [], "ph": 0.0, "moving": false, "chase": false, "hold": false, "face": 0.0, "nc": 0.0, "bt": 0.0, "lastSt": 0},
 		"coc": {"on": false, "t": 0.0, "stay": 0.0, "spot": 0},
-		"sq": {"i": 0, "t": 30.0, "door": 0.0, "x": 20.0, "z": -13.0, "tx": 20.0, "tz": -13.0, "ph": 0.0, "talk": 0.0},
+		"sq": {"i": 0, "t": 30.0, "door": 0.0, "x": 25.5, "z": -15.5, "tx": 25.5, "tz": -15.5, "ph": 0.0, "talk": 0.0},
 		"msg": "", "msgT": 0.0, "out": false, "outT": 0.0, "killer": null, "staticT": 0.0, "custom": false, "egg": null, "peace": false, "cut": null,
 		"can": false, "draw": false, "photos": 0, "gave": false, "inv": [], "hsReady": false, "hsLock": false, "hb": 0.0, "dripT": randf_range(4, 9), "ventT": randf_range(8, 15), "servoT": 3.0, "sig": {}, "stable": false}
 	var r = RROOMS["1A"]
@@ -2418,14 +2426,23 @@ func render(t: float, dt: float) -> void:
 		spark_light.position = Vector3(v.rx, 1.4, v.rz + 0.4)
 		var q = G.sq
 		SQN.visible = sq_level() > 0
+		sq_eye.light_energy = LK * (2.5 if randf() < 0.93 else 0.4)
 		var mv = Vector2(q.tx - q.x, q.tz - q.z)
 		SQN.position = Vector3(q.x, absf(sin(q.ph * 3.0)) * 0.05, q.z)
 		if mv.length() > 0.1:
 			sq_rig.pose("walk", q.ph * 0.6)
 			SQN.rotation = Vector3(0.12 + sin(q.ph * 3.0) * 0.08, atan2(mv.x, mv.y), sin(q.ph * 1.7) * 0.1)
 		elif q.i == SQ_ROUTE.size() - 1:
+			# v rozbitých dveřích pod roletou: nakukuje dovnitř a natahuje se po tobě
 			sq_rig.pose("idle", q.ph * 2.0)
-			SQN.rotation = Vector3(0.05, -PI / 2, sin(q.ph * 6.0) * 0.04)   # v rozbitých dveřích, kouká dovnitř
+			SQN.position.x -= 0.25 * absf(sin(q.ph * 0.7))
+			SQN.rotation = Vector3(0.05, atan2(EYE.x - q.x, EYE.z - q.z), sin(q.ph * 6.0) * 0.04)
+		else:
+			# stojí v místnosti a kouká do kamery
+			sq_rig.pose("idle", q.ph)
+			var cp: Array = D.CAMPOS[SQ_ROUTE[q.i][0]].pos
+			SQN.position.y = 0.0
+			SQN.rotation = Vector3(0, atan2(cp[0] - q.x, cp[2] - q.z), 0)
 	elif SQN:
 		SQN.visible = false
 	for m in vox_red:
@@ -2473,10 +2490,13 @@ func render(t: float, dt: float) -> void:
 		elif G.killer == "S":
 			SQN.visible = true
 			var lk = ease_io(clampf(scene_t / 0.3, 0, 1))
-			SQN.position = EYE + Vector3(0.0 + randf_range(-0.05, 0.05) * j, -EYE.y - 0.3, -2.6 + 1.6 * lk)
+			SQN.position = EYE + Vector3(0.0 + randf_range(-0.05, 0.05) * j, -EYE.y + 0.3, -3.0 + 1.4 * lk)
 			sq_rig.pose("scare", scene_t)
-			SQN.rotation = Vector3(-0.15 * lk, PI * 0, (randf() - 0.5) * 0.2 * j)
+			SQN.rotation = Vector3(0.38 * lk, 0.0, (randf() - 0.5) * 0.2 * j)
 			var strobe2 = int(floor(scene_t * 16)) % 3
+			red_light.light_energy = (9.0 if strobe2 != 1 else 4.0) * LK
+			red_light.position = EYE + Vector3(0.15, -0.35, -0.3)
+			sq_eye.light_energy = 0.0
 			tube.light_energy = (12.0 if strobe2 == 0 else 0.0) * LK
 			tube.light_color = Color("#7cff6b") if strobe2 == 1 else Color("#ffffff")
 		else:

@@ -1,57 +1,62 @@
 extends SceneTree
-## 7NaV #2 – pozadí menu: zničené pódium, vpravo Shadow Cocoa, Burnt Voxie (uprostřed), Broken Squirm (kouká na nás).
-func ld(p: String) -> Node3D:
-	var d = GLTFDocument.new(); var s = GLTFState.new(); d.append_from_file(p, s); return d.generate_scene(s)
-func place(n: Node3D, x: float, z: float, h: float, yaw: float):
-	root.add_child(n)
-	var bb = AABB(); var f = true
-	for mi in n.find_children("*", "MeshInstance3D", true, false):
-		var b = mi.global_transform * mi.get_aabb(); bb = b if f else bb.merge(b); f = false
-	var k = h / bb.size.y
-	n.scale = Vector3.ONE * k
-	n.rotation.y = yaw
-	var c = bb.get_center() * k
-	n.position = Vector3(x, 1.0, z) - Vector3(c.x, bb.position.y * k, c.z).rotated(Vector3.UP, yaw)
+const OUT := "/tmp/claude-0/s/828822512574/art/"
 func _init():
-	var B = "/home/user/7-nights-at-voxie-s/"
-	var _x = 0
-	var m = ld(B + "NaV2_OriginalStory/mapa/mapa_7nav2_ruined.glb"); root.add_child(m)
-	await process_frame
-	var cam_p = Vector3(-1.0, 2.1, -19.6)
-	var coc: Node3D = load("res://models/cocoa.glb").instantiate(); place(coc, 0.0, -24.7, 1.9, 0.3)
-	var cm = ShaderMaterial.new(); cm.shader = load("res://scripts/shadow.gdshader"); cm.set_shader_parameter("eyeMask", load("res://models/shadow_cocoa_eyes.png")); cm.set_shader_parameter("uEye", 1.0)
-	for mi in coc.find_children("*", "MeshInstance3D", true, false):
-		if not String(mi.name).begins_with("cocEye"): mi.material_override = cm
-	var ca = coc.find_children("*", "AnimationPlayer", true, false)
-	if ca.size():
-		for n in ["Idle", "Float"]:
-			if ca[0].has_animation(n): ca[0].play(n); ca[0].seek(0.6, true); break
-	await process_frame
-	var sks = coc.find_children("*", "Skeleton3D", true, false)
-	if sks.size():
-		var sk: Skeleton3D = sks[0]
-		for r in [["Bone_009_r", 1.15], ["Bone_009_l", -1.15]]:
-			for i in sk.get_bone_count():
-				if sk.get_bone_name(i).replace(".", "_").begins_with(r[0]):
-					sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i) * Quaternion(Vector3(0, 0, 1), r[1]))
-		if ca.size(): ca[0].pause()
-	var vox = ld(B + "NaV2_OriginalStory/models/burnt_voxie.glb"); place(vox, 1.4, -25.6, 2.45, -0.05)
-	var sq = ld(B + "NaV2_OriginalStory/models/broken_squirm.glb")
-	var sq_yaw = atan2(cam_p.x - 3.2, cam_p.z - (-24.8)) * 0.85
-	place(sq, 3.2, -24.8, 2.3, sq_yaw)
 	root.size = Vector2i(1280, 720)
-	var e = WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; e.environment.background_color = Color.BLACK
-	e.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.environment.ambient_light_color = Color(0.55, 0.5, 0.6); e.environment.ambient_light_energy = 0.1
-	e.environment.glow_enabled = true; e.environment.glow_intensity = 0.7; e.environment.fog_enabled = true; e.environment.fog_light_color = Color(0.12, 0.04, 0.04); e.environment.fog_density = 0.02; root.add_child(e)
-	var spot = SpotLight3D.new(); spot.light_color = Color(1, 0.18, 0.12); spot.spot_range = 12; spot.spot_angle = 34; spot.light_energy = 7; spot.shadow_enabled = true; root.add_child(spot)
-	spot.look_at_from_position(Vector3(1.4, 6.5, -21.5), Vector3(1.4, 1.5, -25.2))
-	var fill = SpotLight3D.new(); fill.light_color = Color(0.9, 0.9, 1.0); fill.spot_range = 14; fill.spot_angle = 22; fill.light_energy = 2.2; fill.shadow_enabled = true; root.add_child(fill)
-	fill.look_at_from_position(cam_p + Vector3(0.3, -0.3, 0), Vector3(1.6, 1.9, -25))
-	var cam = Camera3D.new(); cam.fov = 48; root.add_child(cam)
-	cam.look_at_from_position(cam_p, Vector3(0.2, 2.0, -25))
-	var frames = [[7.0, 2.2, 1.0], [5.5, 1.6, 1.0], [7.5, 0.0, 1.0], [2.0, 2.4, 0.2]]
-	for i in frames.size():
-		spot.light_energy = frames[i][0]; fill.light_energy = frames[i][1]
-		for q in 6: await process_frame
-		root.get_viewport().get_texture().get_image().save_png(B + "NaV2_OriginalStory/ui/menu_bg_%d.png" % i)
+	var g = load("res://main.tscn").instantiate(); root.add_child(g)
+	for i in 30: await process_frame
+	g.scenes.start_stage()
+	for i in 3: await process_frame
+	g.set_process(false)
+	for c in root.get_children() + g.get_children():
+		if c is CanvasLayer: c.visible = false
+	g.hud.visible = false
+	var sh = g.scenes.show_n; var X = Vector3(1000, 0, 0)
+	for l in g.find_children("*", "Light3D", true, false): l.visible = false
+	for l in sh.burnt.find_children("*", "Light3D", true, false): l.visible = true
+	g.env.ambient_light_energy = 0.8; g.env.fog_depth_end = 30.0
+	var key = SpotLight3D.new(); key.spot_range = 14; key.spot_angle = 40; key.shadow_enabled = true; g.add_child(key)
+	var rim = OmniLight3D.new(); rim.light_color = Color("#ff2a18"); rim.omni_range = 7; g.add_child(rim)
+	var cam = Camera3D.new(); g.add_child(cam); cam.current = true
+	var V = g.VOX; var C = g.COC; var Q = g.SQN; var R = sh.remains
+	V.visible = true; C.visible = true; Q.visible = true
+	g.coc_mat.set_shader_parameter("uOp", 1.0); g.coc_mat.set_shader_parameter("uT", 1.0)
+	g.vox_pose_anim("Idle", 0.4); g.coc_pose("Idle", 0.5); g.coc_bones_tick(0.5)
+	for v in [[C, -0.8], [V, 0.5], [Q, 2.0]]: v[0].position = X + Vector3(v[1], 0.6, -1.3 if v[0] == Q else -2.0)
+	C.rotation = Vector3(0, 0.25, 0); V.rotation = Vector3(0, -0.05, 0.02); Q.rotation = Vector3(0, -0.45, 0)
+	g.sq_rig.pose("idle", 0.7)
+	var snap = func(n, p, l, fov, kc, ke, re, crop):
+		cam.global_position = X + p; cam.look_at(X + l); cam.fov = fov
+		key.light_color = Color(kc); key.light_energy = ke; key.global_position = X + p + Vector3(1.2, 1.6, 0.4); key.look_at(X + l)
+		rim.light_energy = re; rim.global_position = X + l + Vector3(-0.4, 1.2, -1.3)
+		for i in 5: await process_frame
+		var im = root.get_texture().get_image()
+		if crop: im = im.get_region(Rect2i(280, 0, 720, 720)); im.resize(512, 512, Image.INTERPOLATE_LANCZOS)
+		if n.begins_with("load"): im.save_jpg(OUT + n + ".jpg", 0.9)
+		else: im.save_png(OUT + n + ".png")
+	var mp = Vector3(-0.3, 1.65, 3.5); var ml = Vector3(-0.3, 1.6, -2.0)
+	await snap.call("menu_bg_0", mp, ml, 46.0, "#ffd8c0", 16.0, 4.0, false)
+	await snap.call("menu_bg_1", mp, ml, 46.0, "#ffd8c0", 10.0, 3.0, false)
+	await snap.call("menu_bg_2", mp, ml, 46.0, "#ff2010", 14.0, 6.0, false)
+	Q.rotation.y = -0.25; g.sq_rig.pose("scare", 0.5)
+	await snap.call("menu_bg_3", mp, ml, 46.0, "#fff0e0", 5.0, 1.0, false)
+	g.sq_rig.pose("idle", 0.7)
+	var only = func(k):
+		C.visible = k == 0; V.visible = k == 1; Q.visible = k == 2; R.visible = k == 0
+	for e in [[1, "voxie", V, 1.7, 1.55], [2, "squirm", Q, 1.75, 1.35], [0, "cocoa", C, 1.6, 1.15]]:
+		only.call(e[0]); e[2].rotation = Vector3(0, 0.12, 0.03); e[2].position = X + Vector3(0, 0.6, -1.6); R.position = Vector3(-0.95, 0.6, -1.5)
+		var l = Vector3(0 if e[0] else -0.25, 0.6 + e[4], -1.6)
+		if e[0] == 2: l.y += 0.15
+		await snap.call("dead_" + e[1], l + Vector3(0.1, -0.1, 2.7), l, 42.0, "#ff9a80", 5.0, 3.0, true)
+		if e[0] == 2: g.sq_rig.pose("scare", 0.4)
+		if e[0] == 0: g.coc_pose("Lunge", 0.35)
+		e[2].rotation = Vector3(0.12, 0.0, -0.1)
+		await snap.call("dead_" + e[1] + "_b", l + Vector3(0.0, -0.2, 1.9), l + Vector3(0, 0.05, 0), 44.0, "#ffe8e0", 9.0, 6.0, true)
+		if e[0] == 2: g.sq_rig.pose("idle", 0.7)
+		if e[0] == 0: g.coc_pose("Idle", 0.5)
+		e[2].rotation = Vector3(0, -0.3, 0.02)
+		await snap.call("load_%d" % [1, 0, 2][e[0]], l + Vector3(-0.95, 0.0, 2.1), l + Vector3(-0.62, 0.05, 0), 40.0, "#ffc8a8", 3.4, 4.0, false)
+	only.call(-1); R.visible = false; sh.burnt.visible = true
+	for k in 3:
+		var en = g.ex_endo[k]; en.visible = true; en.position = X + Vector3([0.0, -1.7, 1.75][k], 0.6, -2.0); en.rotation.y = [0.1, 0.35, -0.3][k]; g.ex_rigs[k].pose("idle", 1.0 + k)
+	await snap.call("load_3", Vector3(-1.1, 1.7, 2.6), Vector3(-0.9, 1.6, -2.0), 44.0, "#d8e8ff", 9.0, 3.0, false)
 	quit()
