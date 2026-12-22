@@ -29,7 +29,7 @@ var t_now := 0.0
 var frame_dt := 1.0 / 60
 var speech = null
 var store := {}
-var CUST := {"v": 10, "c": 10}
+var CUST := {"v": 10, "c": 10, "s": 10}
 var DEV := {"on": false, "panel": false, "god": false, "freeze": false, "msg": "", "msgT": 0.0}
 var SV := {"call": "none", "cocGone": false, "fin": ""}
 var menu_night := 1
@@ -130,6 +130,7 @@ func _ready() -> void:
 	_load_store()
 	menu_night = st_get("v2_night", 1)
 	CUST = st_get("v2r_cust", CUST)
+	if not CUST.has("s"): CUST["s"] = 10
 	DEV.on = st_get("v2_dev", false)
 	SV.cocGone = st_get("v2_cocgone", false)
 	audio = preload("res://scripts/audio.gd").new()

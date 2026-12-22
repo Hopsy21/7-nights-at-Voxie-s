@@ -825,7 +825,16 @@ func vhs_line(x: float, y: float, w: float) -> void:
 	rect(x, y, w, 3, R_MAIN)
 	rect(x + 4, y + 4, w, 2, R_DARK)
 
+var menu_bg := []
 func draw_menu(t: float) -> void:
+	if menu_bg.is_empty():
+		for i in 4: menu_bg.append(load("res://ui/menu_bg_%d.png" % i))
+	var fi = 0
+	var ph = fmod(t, 7.0)
+	if ph > 6.75: fi = 3
+	elif ph > 4.0 and ph < 4.25: fi = 2
+	elif sin(t * 9.0) > 0.92: fi = 1
+	draw_texture_rect(menu_bg[fi], Rect2(0, 0, HW, HH), false)
 	for i in 40:
 		rect(i * 14, 0, 14, HH, Color(0, 0, 0, 0.8 * (1 - i / 40.0)))
 	noise(0.05 + (0.18 if randf() < 0.04 else 0.0))
@@ -936,33 +945,40 @@ func draw_end(win: bool) -> void:
 
 func draw_custom(t: float) -> void:
 	var CU: Dictionary = game.CUST
-	rect(0, 0, HW, HH, Color(0, 0, 0, 0.72))
+	if not CU.has("s"): CU["s"] = 10
+	if menu_bg.size(): draw_texture_rect(menu_bg[0], Rect2(0, 0, HW, HH), false)
+	rect(0, 0, HW, HH, Color(0, 0, 0, 0.78))
 	vignette(0.8)
-	neon("CUSTOM NIGHT", HW / 2, 110, 54, "#ffb030", 20)
-	txt("Nastav, jak moc aktivní budou (0–20). Úkoly se neplní, jen přežij do 6:00.", HW / 2, 150, 17, "#dddddd", "center")
-	var rows = [["v", "Zničený Voxie", "Leze do díry ve zdi. Drž na něj baterku. Zvukem ho odlákáš.", "#ff5050"], ["c", "Stínová Cocoa", "Zjeví se v kanceláři a vysává baterii. Posviť na ni.", "#c0a0ff"]]
-	for i in 2:
+	vhs_title("CUSTOM NIGHT", 60, 76, 46)
+	vhs_line(60, 92, 520)
+	txt("Set how active they are (0–20). No tasks, just survive until 6 AM.", 60, 128, 16, "#dddddd")
+	var rows = [["v", "BURNT VOXIE", "Crawls through the hole in the wall. Keep your light on him.", "#ff5050"],
+		["c", "SHADOW COCOA", "Drains the battery in the office. Shine your light on her.", "#c0a0ff"],
+		["s", "BROKEN SQUIRM", "Drags himself to the right door. Lure him away with sound.", "#7cff6b"]]
+	for i in 3:
 		var k: String = rows[i][0]
-		var y = 210.0 + i * 150
-		rr(HW / 2 - 400, y, 800, 130, 12, Color(0.12, 0.03, 0.03, 0.8))
-		txt(rows[i][1], HW / 2 - 380, y + 40, 26, rows[i][3])
-		txt(rows[i][2], HW / 2 - 380, y + 74, 15, "#cccccc")
-		btn(HW / 2 + 140, y + 34, 64, 56, "−", "cm" + k, func():
+		var y = 160.0 + i * 128
+		rect(60, y, 860, 112, Color(0.12, 0.0, 0.0, 0.6))
+		draw_rect(Rect2(60, y, 860, 112), C(Color(0.85, 0.82, 0.82, 0.8)), false, 2.0)
+		vhs_title(rows[i][1], 84, y + 44, 28, "left", rows[i][3])
+		txt(rows[i][2], 84, y + 80, 14, "#cccccc")
+		big_btn(660, y + 28, 64, 56, "−", "cm" + k, func():
 			CU[k] = maxi(0, CU[k] - 1)
 			game.st_set("v2r_cust", CU), true, 28)
-		txt(str(CU[k]), HW / 2 + 260, y + 76, 40, "#ffffff", "center")
-		btn(HW / 2 + 316, y + 34, 64, 56, "+", "cp" + k, func():
+		vhs_text(str(CU[k]), 790, y + 72, 40, "center")
+		big_btn(840, y + 28, 64, 56, "+", "cp" + k, func():
 			CU[k] = mini(20, CU[k] + 1)
 			game.st_set("v2r_cust", CU), true, 28)
 	for i in 3:
 		var v = [0, 10, 20][i]
-		btn(HW / 2 - 400 + i * 140, 530, 130, 48, str(v) + "/" + str(v), "cpr" + str(i), func():
+		big_btn(60 + i * 150, 556, 140, 46, "ALL " + str(v), "cpr" + str(i), func():
 			CU.v = v
 			CU.c = v
-			game.st_set("v2r_cust", CU), true, 18, "#ffb030")
-	txt("Skóre " + str((CU.v + CU.c) * 10) + " · nejlepší " + str(game.st_get("v2r_cbest", 0)), HW / 2 + 400, 562, 18, "#ffe46b", "right")
-	btn(HW / 2 - 400, 610, 520, 64, "▶ HRÁT CUSTOM NIGHT", "cgo", game.start_custom, true, 22, "#5dff8a")
-	btn(HW / 2 + 140, 610, 260, 64, "← MENU", "cb", game.to_menu, true, 20)
+			CU.s = v
+			game.st_set("v2r_cust", CU), true, 18)
+	txt("SCORE " + str((CU.v + CU.c + CU.s) * 10) + "  ·  BEST " + str(game.st_get("v2r_cbest", 0)), 920, 586, 18, "#ff8080", "right")
+	big_btn(60, 620, 560, 60, "▶ START CUSTOM NIGHT", "cgo", game.start_custom, true, 22)
+	big_btn(640, 620, 280, 60, "← BACK", "cb", game.to_menu, true, 20)
 
 # ---------------------------------------------------------------- DEV
 func draw_dev(t: float) -> void:
