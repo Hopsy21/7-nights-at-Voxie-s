@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bmw7fqa0q3ibx"
+path="res://.godot/imported/building_31.png-4493e31ede1919f438163a245dab699b.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "74ab5df9a02194927b46af2136da9b04"
+}
+
+[deps]
+
+source_file="res://models/building_31.png"
+dest_files=["res://.godot/imported/building_31.png-4493e31ede1919f438163a245dab699b.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
