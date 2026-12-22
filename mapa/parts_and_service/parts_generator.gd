@@ -160,13 +160,18 @@ func build():
 	for k in 3: cyl(r, 0.3, 0.9, mat([Color(0.15, 0.35, 0.6), Color(0.6, 0.15, 0.12), Color(0.2, 0.45, 0.2)][k], 0.5, 0.5), Vector3(W / 2 - 0.7 - k * 0.65, 0.45, -2.55), Vector3.ZERO, "OilDrum")
 	# sudy s olejem, kompresor
 	for k in 3: cyl(r, 0.3, 0.9, mat([Color(0.15, 0.35, 0.6), Color(0.6, 0.15, 0.12), Color(0.2, 0.45, 0.2)][k], 0.5, 0.5), Vector3(W / 2 - 0.7 - k * 0.65, 0.45, -2.55), Vector3.ZERO, "OilDrum")
-	place_glb(r, "nove/psaci_stul.glb", 0.78, Vector3(-2.2, 0, 3.1), PI, "ServiceDesk")
-	place_glb(r, "nove/zidle.glb", 0.95, Vector3(-2.2, 0, 2.35), 0, "ServiceChair")
-	place_glb(r, "nove/kartoteka.glb", 1.35, Vector3(-0.8, 0, 3.6), PI, "ServiceFileCabinet")
-	place_glb(r, "nove/kartoteka.glb", 1.35, Vector3(-0.15, 0, 3.6), PI, "ServiceFileCabinet2")
-	place_glb(r, "nove/knihovna.glb", 2.1, Vector3(0.9, 0, 3.65), PI, "ManualsShelf")
+	# staré automaty ze staré herny (remaster_world), uklizené sem
+	var dw = GLTFDocument.new(); var sw = GLTFState.new(); dw.append_from_file("/home/user/7-nights-at-voxie-s/NaV1/models/remaster_world.glb", sw)
+	var world = dw.generate_scene(sw)
+	var spots = [[Vector3(-2.7, 0, 3.45), 0.0, 0.0], [Vector3(-1.7, 0, 3.4), 0.12, 0.0], [Vector3(-0.6, 0, 3.45), -0.08, 0.0], [Vector3(0.4, 0, 3.0), 0.3, -0.25]]
+	for i in spots.size():
+		var src = world.find_child("Arcade_Cabinet_Fixed" + ("" if i == 0 else str(i + 1)), true, false)
+		var cab = src.duplicate(); var hold = Node3D.new(); hold.name = "OldArcade%d" % (i + 1); r.add_child(hold); hold.add_child(cab)
+		var a = aabb_of(cab); cab.position = Vector3(-(a.position.x + a.size.x / 2), -a.position.y, -(a.position.z + a.size.z / 2))
+		hold.position = spots[i][0]; hold.rotation = Vector3(spots[i][2], spots[i][1], 0)
+		if spots[i][2] != 0.0: hold.position.y = 0.25
+	world.free()
 	place_glb(r, "nove/trezor.glb", 0.95, Vector3(1.9, 0, 3.4), PI, "PartsSafe")
-	place_glb(r, "nove/objednavka.glb", 0.3, Vector3(-2.2, 0.79, 3.0), 0, "WorkOrder")
 	# zářivky
 	for x in [-3.5, 0.0, 3.5]:
 		for z in [-1.5, 1.8]:
