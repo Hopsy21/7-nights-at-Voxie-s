@@ -119,18 +119,7 @@ func txt(s: String, x: float, y: float, size: float, col, align := "left") -> vo
 	draw_string(font, Vector2(xx, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size), C(col))
 
 func neon(s: String, x: float, y: float, size: float, col, blur := 18.0, align := "center") -> void:
-	var c: Color = Color(col) if col is String else col
-	var glow = Color(c.r, c.g, c.b, 0.16)
-	var r = blur / 5.0
-	for i in 10:
-		var a = i * TAU / 10
-		txt(s, x + cos(a) * r, y + sin(a) * r, size, glow, align)
-	txt(s, x, y, size, c, align)
-	txt(s, x, y, size, "#ffffff", align)
-	var a0 = alpha
-	alpha *= 0.55
-	txt(s, x, y, size, c, align)
-	alpha = a0
+	vhs_title(s, x, y, size, align, col)
 
 func wrapt(s: String, max_w: float, size: float) -> Array:
 	var lines = []
@@ -179,15 +168,78 @@ func add_btn(x: float, y: float, w: float, h: float, id: String, cb: Callable) -
 	var q = xf * Vector2(x + w, y + h)
 	buttons.append({"x": p.x, "y": p.y, "w": q.x - p.x, "h": q.y - p.y, "id": id, "cb": cb})
 
-func big_btn(x: float, y: float, w: float, h: float, label: String, id: String, cb: Callable, enabled := true, size := 22.0) -> void:
+func big_btn(x: float, y: float, w: float, h: float, label: String, id: String, cb: Callable, enabled := true, size := 22.0, center := false) -> void:
 	var hov = hover_btn == id and enabled
-	var fill: Color = (Color("#ff2bd6") if hov else Color(1, 0.17, 0.84, 0.2)) if enabled else Color(1, 1, 1, 0.05)
-	rr(x, y, w, h, 12, fill, Color("#ff2bd6") if enabled else Color("#444444"), 2)
-	while size > 9 and tw(label, size) > w - 16:
+	rect(x, y, w, h, Color(0.02, 0.02, 0.03, 0.62 if hov else 0.45))
+	var bc: Color = Color("#ffd84a") if hov else (Color(0.85, 0.85, 0.85, 0.9) if enabled else Color(0.35, 0.35, 0.35, 0.8))
+	draw_rect(Rect2(x, y, w, h), C(bc), false, 2.0)
+	if hov:
+		rect(x - 6, y, 6, h, "#ff3bd0")
+	while size > 9 and tw(label, size) > w - 24:
 		size -= 1
-	txt(label, x + w / 2, y + h / 2 + size * 0.36, size, "#ffffff" if enabled else "#666666", "center")
+	var col = ("#ffd84a" if hov else "#f2f2f2") if enabled else "#6a6a6a"
+	if center or w < 120:
+		txt(label, x + w / 2, y + h / 2 + size * 0.36, size, col, "center")
+	else:
+		txt(label, x + 24, y + h / 2 + size * 0.36, size, col)
 	if enabled:
 		add_btn(x, y, w, h, id, cb)
+
+# VHS nadpis: tyrkysová výplň s růžovým posunem
+func vhs_title(s: String, x: float, y: float, size: float, align := "left", col = "#5ff2ee") -> void:
+	var a0 = alpha
+	alpha *= 0.85
+	txt(s, x + 4, y + 3, size, "#ff3bd0", align)
+	alpha = a0
+	txt(s, x, y, size, col, align)
+	alpha *= 0.25
+	txt(s, x - 1, y - 1, size, "#ffffff", align)
+	alpha = a0
+
+func vhs_line(x: float, y: float, w: float) -> void:
+	rect(x, y, w, 3, "#5ff2ee")
+	rect(x + 4, y + 4, w, 2, "#ff3bd0")
+
+# PLAY ▶ / SP časový kód v rohu
+func vhs_osd(t: float, label := "PLAY ▶", y0 := 62.0) -> void:
+	var s: int = int(t)
+	var tc = "SP  %d:%02d:%02d" % [s / 3600, (s / 60) % 60, s % 60]
+	vhs_text(label, HW - 230, y0, 30)
+	vhs_text(tc, HW - 230, y0 + 36, 24)
+
+func vhs_text(s: String, x: float, y: float, size: float, align := "left") -> void:
+	var a0 = alpha
+	alpha *= 0.7
+	txt(s, x + 2, y, size, "#ff3bd0", align)
+	txt(s, x - 2, y, size, "#3ff0ff", align)
+	alpha = a0
+	txt(s, x, y, size, "#ffffff", align)
+
+# řádek nastavení:  LABEL   <  [slider/hodnota]  >
+func opt_row(y: float, label: String, val: String, frac: float, id: String, minus: Callable, plus: Callable) -> void:
+	var x = 100.0
+	var w = 900.0
+	var hov = hover_btn != null and String(hover_btn).begins_with(id)
+	if hov:
+		rect(x, y, w, 70, Color(0.1, 0.1, 0.12, 0.7))
+		draw_rect(Rect2(x, y, w, 70), C("#ffd84a"), false, 2.0)
+		rect(x - 6, y, 6, 70, "#ff3bd0")
+	txt(label, x + 36, y + 44, 22, "#f2f2f2")
+	txt("<", x + 470, y + 46, 30, "#ffffff", "center")
+	txt(">", x + 860, y + 46, 30, "#ffffff", "center")
+	add_btn(x + 440, y, 60, 70, id + "-", minus)
+	add_btn(x + 830, y, 60, 70, id + "+", plus)
+	add_btn(x, y, 440, 70, id + "_row", plus)
+	if frac >= 0:
+		rect(x + 520, y + 33, 220, 5, "#555555")
+		rect(x + 520, y + 33, 220 * frac, 5, "#5ff2ee")
+		circle(x + 520 + 220 * frac, y + 35, 13, "#ffd84a")
+		txt(val, x + 815, y + 46, 22, "#ffffff", "right")
+	else:
+		txt(val, x + 665, y + 46, 24, "#ffffff", "center")
+
+func vhs_bg(a := 0.6) -> void:
+	rect(0, 0, HW, HH, Color(0, 0, 0, a))
 
 func round_btn(x: float, y: float, r: float, on: bool, on_col: String, off_col: String, label: String, id: String, cb: Callable) -> void:
 	circle(x, y, r + 6, Color(0.04, 0.024, 0.063, 0.75))
@@ -236,11 +288,15 @@ func _draw() -> void:
 		txt("Načítám herna Voxie's…", HW / 2, 430, 22, "#ff8bea", "center")
 	elif sc == "menu":
 		draw_menu(t)
+	elif sc == "warning":
+		draw_warning(t)
+	elif sc == "settings":
+		draw_settings(t)
 	elif sc == "intro":
 		draw_intro()
 	elif sc == "play":
 		var G = g.G
-		if G.camA > 0 and G.camA < 1:
+		if G.camA > 0 and G.camA < 1 and not G.get("pc", false):
 			var y = HH * (1 - G.camA)
 			rr(60, y + 20, HW - 120, HH, 24, "#1b1b1f")
 			rect(90, y + 50, HW - 180, HH, "#000000")
@@ -364,11 +420,21 @@ func draw_hud(t: float) -> void:
 		vignette(0.6)
 		for c in [[20, 20, 1, 1], [HW - 20, 20, -1, 1], [20, HH - 20, 1, -1], [HW - 20, HH - 20, -1, -1]]:
 			draw_polyline(PackedVector2Array([Vector2(c[0], c[1] + 40 * c[3]), Vector2(c[0], c[1]), Vector2(c[0] + 40 * c[2], c[1])]), C(Color(1, 1, 1, 0.5)), 3)
+		if G.get("pc", false):
+			# rámeček monitoru 1997
+			var bz = Color("#d8cfb4")
+			rect(0, 0, HW, 26, bz)
+			rect(0, HH - 26, HW, 26, bz)
+			rect(0, 0, 26, HH, bz)
+			rect(HW - 26, 0, 26, HH, bz)
+			rect(26, 26, HW - 52, 22, "#1a3a8a")
+			txt("VOXIE-OS 2.0  ·  CAMERA VIEWER", 36, 43, 15, "#ffffff")
+		vhs_title("CAM " + G.cam, 34, 156, 44)
+		vhs_text(String(game.CAMS[G.cam].name).to_upper(), 36, 192, 22)
 		if sin(t * 4) > 0:
-			circle(46, 213, 9, "#ff2020")
-		txt("REC", 64, 220, 20, "#ffffff")
-		txt("CAM " + G.cam, 30, 150, 34, "#ffffff")
-		txt(game.CAMS[G.cam].name, 30, 180, 22, "#ccffee")
+			circle(46, 224, 8, "#ff2020")
+		vhs_text("REC", 62, 232, 20)
+		vhs_osd(G.t, "PLAY ▶", 110.0)
 		draw_map()
 	elif not G.out:
 		vignette(0.55)
@@ -400,6 +466,7 @@ func draw_hud(t: float) -> void:
 		add_btn(bx, 656, 480, 64, "cams", game.toggle_cams)
 	if not G.cams and not G.out:
 		big_btn(24, 590, 250, 44, "🚶 ODEJÍT OD STOLU", "roam", game.toggle_roam, true, 18)
+		big_btn(HW - 274, 590, 250, 44, "🖥 PC  (P)", "pc", game.toggle_pc, true, 18)
 	draw_task()
 	draw_dialog()
 	if G.sysMsg > 0:
@@ -586,50 +653,107 @@ func draw_dialog() -> void:
 
 # ---------- menu a obrazovky ----------
 func draw_menu(t: float) -> void:
-	scanlines()
-	noise(0.12 + (0.3 if randf() < 0.05 else 0.0))
-	vignette(0.85)
-	for i in 32:
-		rect(i * 20, 0, 20, HH, Color(0, 0, 0, 0.88 * (1 - i / 32.0)))
-	draw_logo(50, 28, 150)
-	neon("7 NIGHT'S AT", 220, 92, 40, "#7ff4ff", 14, "left")
-	neon("VOXIE'S", 220, 168, 80, "#ff2bd6", 26, "left")
-	txt("Voxie's Fun Factory · zavřeno od 14. 6. 1997", 222, 200, 16, "#cccccc")
-	var pulse = 0.75 + 0.25 * sin(t * 2.4)
-	save_()
-	translate(590, 96)
-	rotate_(-0.07)
-	rr(-8, -34, 250, 62, 10, Color(0.08, 0.03, 0.13, 0.82))
-	rr(-8, -34, 250, 62, 10, null, Color(1, 0.89, 0.42, pulse), 2)
-	neon("★ DÍL 1", 117, -6, 30, "#ffe46b", 12, "center")
-	txt("Voxie's Fun Factory", 117, 18, 15, "#ffd9f6", "center")
-	restore_()
+	for i in 40:
+		rect(i * 14, 0, 14, HH, Color(0, 0, 0, 0.75 * (1 - i / 40.0)))
+	draw_logo(64, 26, 96)
+	vhs_title("7 NIGHT'S AT", 176, 66, 30)
+	vhs_title("VOXIE'S", 176, 122, 58, "left", "#ffd84a")
+	txt("ORIGINAL STORY", 180, 150, 18, "#ff8bea")
 	var pr: int = game.progress
-	big_btn(60, 228, 420, 50, "NOVÁ HRA", "new", func(): game.start_night(1))
-	big_btn(60, 288, 420, 50, "POKRAČOVAT · NOC " + str(pr), "cont", func(): game.start_night(game.progress), pr > 1)
-	txt("Výběr noci:", 64, 364, 17, "#aaaaaa")
+	var n7: bool = game.st_get("voxies_n7", false)
+	var y = 186.0
+	var go = func(sc_: String):
+		game.scene_ = sc_
+		game.scene_t = 0.0
+		game.audio.sfx("click")
+	big_btn(60, y, 420, 50, "NEW GAME", "new", func(): game.start_night(1))
+	big_btn(60, y + 60, 420, 50, "CONTINUE  ·  NIGHT " + str(pr), "cont", func(): game.start_night(game.progress), pr > 1)
 	for n in range(1, 8):
 		var nn = n
-		big_btn(60 + (n - 1) * 60, 372, 52, 44, str(n) if n <= pr else "🔒", "n" + str(n), func(): game.start_night(nn), n <= pr)
-	txt("Animatronici: Voxie + Cocoa", 64, 440, 16, "#ffb3f0")
-	var n7: bool = game.st_get("voxies_n7", false)
-	big_btn(500, 228, 160, 50, "★ EXTRAS", "extras", func():
-		game.scene_ = "extras"
-		game.scene_t = 0.0
+		big_btn(60 + (n - 1) * 60, y + 120, 52, 46, str(n) if n <= pr else "🔒", "n" + str(n), func(): game.start_night(nn), n <= pr)
+	big_btn(60, y + 176, 420, 50, "CUSTOM NIGHT" if n7 else "🔒 CUSTOM NIGHT", "custom", func(): go.call("custom"), n7)
+	big_btn(60, y + 236, 420, 50, "EXTRAS", "extras", func():
+		go.call("extras")
 		EX.page = "chars"
-		EX.scare = -1.0, true, 18)
-	big_btn(500, 288, 160, 50, "🛠 DEV", "devm", func():
-		game.scene_ = "devmenu"
-		game.scene_t = 0.0, true, 18)
-	big_btn(60, 506, 420, 44, "⚙ VLASTNÍ NOC" if n7 else "🔒 Vlastní noc (po 7. noci)", "custom", func():
-		game.scene_ = "custom"
-		game.scene_t = 0.0, n7, 18)
+		EX.scare = -1.0)
+	big_btn(60, y + 296, 420, 50, "SETTINGS", "settings", func(): go.call("settings"))
+	big_btn(60, y + 356, 200, 44, "DEV", "devm", func(): go.call("devmenu"), true, 18)
+	if OS.get_name() in ["Windows", "Linux", "macOS"]:
+		big_btn(280, y + 356, 200, 44, "QUIT", "quit", func(): get_tree().quit(), true, 18)
 	if game.beaten:
-		txt("★ Přežil jsi 5 nocí" + (" · noci 6–7 odemčeny" if pr >= 7 else ""), 64, 560, 18, "#ffe46b")
+		txt("★ 5 nights survived" + (" · nights 6–7 unlocked" if pr >= 7 else ""), 64, 640, 17, "#ffe46b")
 	if game.st_get("voxies_secret", false):
-		txt("🪓 Tajný konec: Osvobození", 64, 584, 18, "#ff6b6b")
-	txt("7 Night's at Voxie's 1 · v3.0.0", HW - 20, 700, 14, "#888888", "right")
-	txt("Táhni prstem = rozhlížení · Joystick = chůze mimo stůl · Q/E světla, A/D dveře, mezerník kamery, F baterka", 64, 700, 13, "#777777")
+		txt("🪓 Secret ending: Liberation", 64, 664, 17, "#ff6b6b")
+	vhs_osd(game.scene_t)
+	txt("Ver. 3.1.0", HW - 30, 700, 22, "#ffffff", "right")
+
+func draw_warning(t: float) -> void:
+	rect(0, 0, HW, HH, "#0a0a0c")
+	var a = clampf(minf(t * 1.5, (7.5 - t) * 1.5), 0, 1)
+	var a0 = alpha
+	alpha = a
+	vhs_title("WARNING", HW / 2, 230, 64, "center")
+	var lines = ["This game contains flashing lights, sudden loud sounds, jumpscares", "and VHS-style visual distortion that may affect players with", "photosensitive epilepsy or other sensitivities.", "", "If you feel dizzy, sick or uncomfortable, stop playing and take a break.", "", "The VHS effect can be turned off in SETTINGS."]
+	for i in lines.size():
+		txt(lines[i], HW / 2, 310 + i * 34, 20, "#e6e6e6", "center")
+	txt("tap to continue", HW / 2, 620, 16, "#777777", "center")
+	alpha = a0
+	if t > 7.5:
+		game.scene_ = "menu"
+		game.scene_t = 0.0
+
+var set_tab = 0
+func draw_settings(t: float) -> void:
+	vhs_bg(0.55)
+	var icons = ["▣", "♪", "✋"]
+	for i in 3:
+		var ii = i
+		var x = 110 + i * 120
+		rect(x, 40, 100, 100, Color(0, 0, 0, 0.5))
+		draw_rect(Rect2(x, 40, 100, 100), C("#ffd84a" if set_tab == i else "#bbbbbb"), false, 2.0)
+		txt(icons[i], x + 50, 106, 40, "#ffffff", "center")
+		add_btn(x, 40, 100, 100, "tab" + str(i), func(): set_tab = ii)
+	var names = ["GRAPHICS", "AUDIO", "CONTROLS"]
+	vhs_title(names[set_tab], 130, 230, 64)
+	vhs_line(0, 250, 700)
+	var g = game
+	var flip = func(k: String, d):
+		g.st_set(k, not g.st_get(k, d))
+		g.audio.sfx("click")
+	var step = func(k: String, d: float, dv: float, lo: float, hi: float):
+		g.st_set(k, clampf(snappedf(g.st_get(k, d) + dv, 0.05), lo, hi))
+		g.audio.sfx("click")
+	var desc = ""
+	if set_tab == 0:
+		opt_row(290, "VHS EFFECT", "ON" if g.st_get("vhs_on", true) else "OFF", -1, "vhs", func(): flip.call("vhs_on", true), func(): flip.call("vhs_on", true))
+		var va: float = g.st_get("vhs_amt", 1.0)
+		opt_row(370, "VHS INTENSITY", str(int(va * 100)) + "%", va / 2.0, "vhsa", func(): step.call("vhs_amt", 1.0, -0.1, 0.0, 2.0), func(): step.call("vhs_amt", 1.0, 0.1, 0.0, 2.0))
+		desc = "Noise, color bleeding and tape tracking over the whole screen and the cameras."
+	elif set_tab == 1:
+		var mv: float = g.st_get("vol_master", 1.0)
+		opt_row(290, "MASTER VOLUME", str(int(mv * 100)) + "%", mv, "vol", func():
+			step.call("vol_master", 1.0, -0.1, 0.0, 1.0)
+			AudioServer.set_bus_volume_db(0, linear_to_db(g.st_get("vol_master", 1.0))), func():
+			step.call("vol_master", 1.0, 0.1, 0.0, 1.0)
+			AudioServer.set_bus_volume_db(0, linear_to_db(g.st_get("vol_master", 1.0))))
+		desc = "Overall volume of music, voices and sound effects."
+	else:
+		var cs: float = g.st_get("cam_sens", 1.0)
+		opt_row(290, "CAMERA SENSITIVITY", str(int(cs * 100)) + "%", cs / 2.0, "sens", func(): step.call("cam_sens", 1.0, -0.05, 0.2, 2.0), func(): step.call("cam_sens", 1.0, 0.05, 0.2, 2.0))
+		desc = "Touch: drag = look, joystick = walk.  PC: mouse = look, WASD = walk, Space = cameras, A/D doors, Q/E lights, F flashlight, P = computer."
+	var dl = wrapt(desc, HW - 1060, 18)
+	for i in dl.size():
+		txt(dl[i], 1030, 330 + i * 28, 18, "#e0e0e0")
+	rect(40, 640, HW - 80, 2, Color(1, 1, 1, 0.3))
+	big_btn(40, 650, 240, 58, "< BACK", "back", func():
+		g.scene_ = "menu"
+		g.scene_t = 0.0, true, 26)
+	big_btn(HW - 400, 650, 360, 58, "RESET TO DEFAULTS", "reset", func():
+		for k in ["vhs_on", "vhs_amt", "vol_master", "cam_sens"]:
+			g.store.erase(k)
+		g.st_set("vhs_on", true)
+		AudioServer.set_bus_volume_db(0, 0.0), true, 24)
+	vhs_osd(g.scene_t)
 
 func draw_intro() -> void:
 	var G = game.G
@@ -765,34 +889,35 @@ func draw_news(t: float) -> void:
 
 func draw_custom(t: float) -> void:
 	var CU: Dictionary = game.CUSTOM
-	rect(0, 0, HW, HH, Color(0.03, 0.016, 0.055, 0.88))
-	scanlines()
-	var cx = HW / 2
-	neon("VLASTNÍ NOC", cx, 90, 52, "#ff2bd6", 20)
+	vhs_bg(0.55)
+	vhs_title("CUSTOM NIGHT", 130, 130, 64)
+	txt("NIGHT 8 · 12 AM – 6 AM", 134, 170, 18, "#ff8bea")
+	vhs_line(0, 190, 760)
 	var set_c = func(k: String, v):
 		CU[k] = v
 		game.st_set("voxies_custom", CU)
 		game.audio.sfx("click")
-	for L in [["🐻 Voxie – aktivita", "v", 140.0, "#ff8bea"], ["🐰 Cocoa – aktivita", "c", 230.0, "#ffc9a0"]]:
+	var y = 220.0
+	for L in [["VOXIE  AI", "v"], ["COCOA  AI", "c"]]:
 		var k: String = L[1]
-		var y: float = L[2]
-		txt(L[0], cx - 300, y + 34, 26, L[3])
-		big_btn(cx + 40, y, 60, 50, "−", k + "-", func(): set_c.call(k, clampi(CU[k] - 1, 0, 20)), true, 30)
-		txt(str(CU[k]), cx + 150, y + 38, 40, "#ffffff", "center")
-		big_btn(cx + 200, y, 60, 50, "+", k + "+", func(): set_c.call(k, clampi(CU[k] + 1, 0, 20)), true, 30)
-		rr(cx - 300, y + 58, 560, 8, 4, "#222222")
-		rect(cx - 300, y + 58, 560 * CU[k] / 20.0, 8, L[3])
-	for T2 in [["Cocoa je pasivní (jen pomáhá, nikdy nezaútočí)", "cocPassive", 330.0], ["Voxie chodí i pravou chodbou (obě dveře)", "voxBoth", 392.0], ["Voxie je poškozený (rozběhne se, když ho sleduješ)", "damaged", 454.0]]:
+		opt_row(y, L[0], str(CU[k]), CU[k] / 20.0, k, func(): set_c.call(k, clampi(CU[k] - 1, 0, 20)), func(): set_c.call(k, clampi(CU[k] + 1, 0, 20)))
+		y += 76
+	for T2 in [["COCOA PASSIVE", "cocPassive"], ["VOXIE USES BOTH HALLS", "voxBoth"], ["DAMAGED VOXIE", "damaged"]]:
 		var k: String = T2[1]
-		var on: bool = CU[k]
-		big_btn(cx - 300, T2[2], 560, 50, ("☑ " if on else "☐ ") + T2[0], "t" + k, func(): set_c.call(k, not on), true, 19)
+		opt_row(y, T2[0], "ON" if CU[k] else "OFF", -1, k, func(): set_c.call(k, not CU[k]), func(): set_c.call(k, not CU[k]))
+		y += 76
 	var diff: int = int(CU.v) + (0 if CU.cocPassive else int(CU.c)) + (5 if CU.voxBoth else 0) + (5 if CU.damaged else 0)
-	var dn = "pohoda" if diff < 10 else ("normální" if diff < 20 else ("těžká" if diff < 30 else ("noční můra" if diff < 40 else "20/20 MODE")))
-	txt("Obtížnost: " + dn, cx, 540, 22, "#ff3b3b" if diff >= 40 else "#ffe46b", "center")
-	big_btn(cx - 300, 570, 270, 56, "← ZPĚT", "back", func():
+	var dn = "EASY" if diff < 10 else ("NORMAL" if diff < 20 else ("HARD" if diff < 30 else ("NIGHTMARE" if diff < 40 else "20/20 MODE")))
+	vhs_title("DIFFICULTY", 1040, 260, 30)
+	vhs_text(dn, 1040, 300, 26)
+	for i in [["Squirm", "coming soon"]].size():
+		txt("Squirm · coming soon", 1040, 340, 18, "#9a9a9a")
+	rect(40, 640, HW - 80, 2, Color(1, 1, 1, 0.3))
+	big_btn(40, 650, 240, 58, "< BACK", "back", func():
 		game.scene_ = "menu"
-		game.scene_t = 0.0, true, 20)
-	big_btn(cx + 30, 570, 270, 56, "▶ START", "startc", func(): game.new_game(8), true, 22)
+		game.scene_t = 0.0, true, 26)
+	big_btn(HW - 320, 650, 280, 58, "START  ▶", "startc", func(): game.new_game(8), true, 26)
+	vhs_osd(game.scene_t)
 
 func draw_ending() -> void:
 	var G = game.G
@@ -1415,6 +1540,10 @@ func _down(id: int, p: Vector2) -> void:
 	var G = game.G
 	if game.scene_ == "menu":
 		game.audio.start_menu_song()
+	if game.scene_ == "warning":
+		game.scene_ = "menu"
+		game.scene_t = 0.0
+		return
 	var b = _hit(p)
 	if b and b.id == "sprint":
 		roam.sprint = true
@@ -1515,6 +1644,9 @@ func _key(e: InputEventKey) -> void:
 		var i = int(k) - 1 if k.is_valid_int() else -1
 		if i >= 0 and i < n.o.size():
 			game.choose(n.o[i][1])
+		return
+	if k == "p" and not roam.on:
+		game.toggle_pc()
 		return
 	if roam.on:
 		roam.keys[k] = true

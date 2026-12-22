@@ -11,6 +11,7 @@ const DESK_SPOT := Vector3(0, 0, 2.2)
 const SHOW_Z := 44.0
 # poměr intenzit světel three.js -> Godot
 const LK := 0.16
+const MENU_SCENES := ["menu", "custom", "devmenu", "settings", "warning"]
 # přepočet souřadnic ze staré mapy (Remaster) do nové mapy 1997
 static var REMAP: Array = []
 static func RM(v: Vector3) -> Vector3:
@@ -137,7 +138,7 @@ func _ready() -> void:
 	add_child(layer)
 	layer.add_child(hud)
 	menu_spots()
-	scene_ = "menu"
+	scene_ = "warning"
 	scene_t = 0.0
 	audio.start_menu_song()
 	if "--egg" in OS.get_cmdline_user_args():
@@ -146,6 +147,8 @@ func _ready() -> void:
 		_shots_day()
 	elif "--cocoa" in OS.get_cmdline_user_args():
 		_shots_cocoa()
+	elif "--ui" in OS.get_cmdline_user_args():
+		_shots_ui()
 	elif "--shots" in OS.get_cmdline_user_args():
 		_shots()
 	elif "--trailer" in OS.get_cmdline_user_args():
@@ -283,6 +286,18 @@ func _build_scene() -> void:
 	show_cam.look_at_from_position(Vector3(2.4, 1.4, SHOW_Z + 6.4), Vector3(1.5, 1.05, SHOW_Z))
 	_build_props()
 	_build_chars()
+	_build_menu_stage()
+	# VHS efekt přes celou obrazovku (šum, posun barev, rolování obrazu)
+	var vl = CanvasLayer.new()
+	vl.layer = 100
+	add_child(vl)
+	vhs_rect = ColorRect.new()
+	vhs_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vhs_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm = ShaderMaterial.new()
+	sm.shader = load("res://scripts/vhs.gdshader")
+	vhs_rect.material = sm
+	vl.add_child(vhs_rect)
 	_build_n4()
 	_build_sparks()
 
@@ -594,11 +609,107 @@ func set_spot(ch: Rig, id: String) -> void:
 		var c: Array = CAMS[s.cam].pos
 		ch.root.rotation.y = atan2(c[0] - s.p[0], c[2] - s.p[2]) + randf_range(-0.3, 0.3)
 
+const MENU_CAM_POS := Vector3(2.4, 2.05, -18.4)
+const MENU_CAM_LOOK := Vector3(-1.3, 1.85, -25.3)
+var menu_cam: Camera3D
+var SQ = {"root": null, "sk": null, "b": {}, "rest": {}, "eye": null}
+var stare = {"V": 0.0, "C": 0.0, "S": 0.0}
+var stare_t = {"V": 3.0, "C": 6.5, "S": 9.0}
+var twitch = {"V": 0.0, "C": 0.0, "S": 0.0}
+var vhs_glitch := 0.0
+var vhs_rect: ColorRect
+
+func _build_menu_stage() -> void:
+	menu_cam = Camera3D.new()
+	menu_cam.fov = 50
+	menu_cam.near = 0.05
+	menu_cam.far = 60
+	add_child(menu_cam)
+	menu_cam.look_at_from_position(MENU_CAM_POS, MENU_CAM_LOOK)
+	# Squirm (zatím jen na pódiu v menu)
+	var r = Node3D.new()
+	add_child(r)
+	var m: Node3D = load("res://models/squirm.glb").instantiate()
+	r.add_child(m)
+	var a = _aabb(m)
+	var sc: float = 1.7 / a.size.y
+	m.scale = Vector3.ONE * sc
+	m.position = Vector3(-(a.position.x + a.size.x / 2) * sc, -a.position.y * sc, -(a.position.z + a.size.z / 2) * sc)
+	SQ.root = r
+	var sks = m.find_children("*", "Skeleton3D", true, false)
+	if sks.size() > 0:
+		var sk: Skeleton3D = sks[0]
+		SQ.sk = sk
+		for k in ["head", "chest", "torso", "L_arm", "R_arm", "L_elbow", "R_elbow", "tail"]:
+			for i in sk.get_bone_count():
+				if sk.get_bone_name(i).begins_with(k + "_jnt"):
+					SQ.b[k] = i
+					SQ.rest[k] = sk.get_bone_pose_rotation(i)
+		if SQ.b.has("head"):
+			var ba = BoneAttachment3D.new()
+			sk.add_child(ba)
+			ba.bone_idx = SQ.b.head
+			var el = OmniLight3D.new()
+			el.light_color = Color("#c86bff")
+			el.omni_range = 1.2
+			el.light_energy = 0.0
+			ba.add_child(el)
+			el.position = Vector3(0, 0.1, 0.25)
+			SQ.eye = el
+	r.visible = false
+
+func _squirm_pose(t: float) -> void:
+	if SQ.sk == null:
+		return
+	var sk: Skeleton3D = SQ.sk
+	var b := sin(t * 4.2 + 2.1)
+	var st: float = stare.S
+	var tw: float = twitch.S
+	var d := 1.0 - st * 0.85
+	var rot = func(k: String, e: Vector3):
+		if SQ.b.has(k):
+			sk.set_bone_pose_rotation(SQ.b[k], SQ.rest[k] * Quaternion.from_euler(e))
+	rot.call("torso", Vector3(0, b * 0.18 * d, b * 0.08 * d))
+	rot.call("chest", Vector3(0.06 * absf(b) * d, -b * 0.14 * d, 0))
+	rot.call("head", Vector3(0.15 * absf(b) * d + tw * 0.3, tw * 0.6, b * 0.2 * d + tw * 0.9))
+	rot.call("L_arm", Vector3(0, 0, -0.5 * maxf(b, 0) * d))
+	rot.call("R_arm", Vector3(0, 0, 0.5 * maxf(-b, 0) * d))
+	rot.call("tail", Vector3(0, b * 0.4, 0))
+
+func _menu_stage_update(t: float, dt: float) -> void:
+	for k in stare:
+		stare_t[k] -= dt
+		if stare_t[k] < 0:
+			stare_t[k] = randf_range(7.0, 14.0)
+		var on: bool = stare_t[k] < 2.6
+		stare[k] = move_toward(stare[k], 1.0 if on else 0.0, dt * 3.0)
+		# cuknutí hlavou, když se dívá na toho, kdo se kouká
+		if on and randf() < dt * 2.2:
+			twitch[k] = randf_range(-0.35, 0.35)
+		twitch[k] = move_toward(twitch[k], 0.0, dt * 2.5)
+	VOX.C["stare"] = stare.V
+	VOX.C["twitch"] = twitch.V
+	VOX.C["dph"] = 0.0
+	COC.C["stare"] = stare.C
+	COC.C["twitch"] = twitch.C
+	COC.C["dph"] = 1.1
+	_squirm_pose(t)
+	for mt in coco_heads:
+		mt.emission_energy_multiplier = 1.6 + 4.0 * stare.C
+	if SQ.eye:
+		SQ.eye.light_energy = 0.15 + 1.6 * stare.S
+
 func menu_spots() -> void:
-	set_spot(VOX, "1A")
-	set_spot(COC, "m1A")
+	VOX.root.position = Vector3(0.9, 0.97, -25.6)
+	COC.root.position = Vector3(-0.9, 0.97, -25.0)
+	for ch in [VOX, COC]:
+		ch.root.rotation.y = atan2(MENU_CAM_POS.x - ch.root.position.x, MENU_CAM_POS.z - ch.root.position.z) * 0.6
 	VOX.root.visible = true
 	COC.root.visible = true
+	if SQ.root:
+		SQ.root.position = Vector3(2.7, 0.97, -25.1)
+		SQ.root.rotation.y = atan2(MENU_CAM_POS.x - 2.7, MENU_CAM_POS.z + 25.1) * 0.6
+		SQ.root.visible = true
 
 # ====================================================================
 #  STAV HRY A AI
@@ -752,12 +863,27 @@ func toggle_cams() -> void:
 	if not G.cams and G.light != null:
 		set_light(null)
 	G.cams = not G.cams
+	if not G.cams:
+		G["pc"] = false
 	audio.sfx("tablet")
 	if G.cams:
 		G.camStatic = 0.25
 
+# kamery přes počítač na stole (přiblížení k monitoru) – alternativa k tabletu
+func toggle_pc() -> void:
+	if scene_ != "play" or G.out or roam.on:
+		return
+	if G.cams:
+		toggle_cams()
+		return
+	G["pc"] = true
+	toggle_cams()
+	if not G.cams:
+		G["pc"] = false
+
 func select_cam(id: String) -> void:
 	if G.cam != id:
+		vhs_glitch = 1.0
 		G.cam = id
 		G.camStatic = 0.3
 		audio.sfx("cam")
@@ -1089,6 +1215,18 @@ func _process(delta: float) -> void:
 	var dt = minf(0.1, delta)
 	frame_dt = dt
 	t_now += dt
+	if SQ.root:
+		SQ.root.visible = scene_ in MENU_SCENES
+		if SQ.root.visible:
+			_menu_stage_update(t_now, dt)
+	vhs_glitch = move_toward(vhs_glitch, 0.0, dt * 2.2)
+	if vhs_rect:
+		var on: bool = st_get("vhs_on", true)
+		vhs_rect.visible = on
+		var amt: float = st_get("vhs_amt", 1.0)
+		var camv: bool = scene_ == "play" and G != null and G.cams and G.camA >= 1
+		vhs_rect.material.set_shader_parameter("amt", amt * (1.3 if camv else 1.0))
+		vhs_rect.material.set_shader_parameter("glitch", vhs_glitch + (G.camStatic * 0.5 if camv else 0.0) + (0.35 if randf() < 0.01 else 0.0))
 	update(dt)
 	render(t_now)
 
@@ -2500,9 +2638,10 @@ func render(t: float) -> void:
 		elif ch.C.look < 0.02:
 			ch.C.look_at = null
 		ch.C.lit = a.lit if a else 0.0
-		if scene_ == "menu":
-			ch.C.look = 0.6
-			ch.C.look_at = cams3d["1A"].cam.global_position
+		if scene_ in MENU_SCENES:
+			ch.C.look = 0.0
+			ch.C.look_at = null
+			mode = "dance"
 		if G and G.damaged and ch == VOX and mode != "walk" and mode != "scare":
 			ch.C.lit = 3.0
 		if a and a.broken:
@@ -2515,6 +2654,8 @@ func render(t: float) -> void:
 			var col = EYE_GREEN
 			var glow = 1.0
 			var dark_scare: bool = mode == "scare" and scare_kind == "dark"
+			if scene_ in MENU_SCENES:
+				glow = 1.0 + 2.5 * stare.V
 			if red:
 				col = Color("#ff1010") if randf() < 0.85 else Color("#330000")
 			elif dark_scare:
@@ -2535,10 +2676,15 @@ func render(t: float) -> void:
 		var dk: bool = EX.scare >= 0 and scare_kind == "dark"
 		room_light.light_energy = (0.0 if dk else 22.0) * LK
 		env.ambient_light_energy = 0.04 if dk else 0.9
-	elif scene_ in ["menu", "custom", "devmenu", "extras"]:
-		cam = cams3d["1A"].cam
-		room_light.position = v3(CAMS["1A"].light)
-		room_light.light_energy = 14 * LK
+	elif scene_ in ["menu", "custom", "devmenu", "extras", "settings", "warning"]:
+		cam = menu_cam
+		menu_cam.position = MENU_CAM_POS + Vector3(sin(t * 0.21) * 0.25, sin(t * 0.33) * 0.06, 0)
+		menu_cam.look_at(MENU_CAM_LOOK)
+		room_light.position = Vector3(0, 3.6, -21.5)
+		room_light.light_energy = 10 * LK
+		stage_spot.light_energy = 30 * LK
+		stage_spot.light_color = Color.from_hsv(fposmod(t * 0.05, 1.0), 0.6, 1.0)
+		stage_fill.light_energy = 8 * LK
 	elif G and roam.on and scene_ in ["play", "scare"]:
 		update_roam_cam()
 		cam = roam_cam
@@ -2562,6 +2708,11 @@ func render(t: float) -> void:
 			if absf(float(look_target) - G.look) < 0.01:
 				look_target = null
 		office_cam.rotation = Vector3(-0.05, G.look if G else 0.0, (randf() - 0.5) * sh * 0.6)
+		if G and G.get("pc", false) and office.crt:
+			var sp: Vector3 = office.crt.global_position + Vector3(0, 0.25, 0)
+			var k := ease(clampf(G.camA, 0, 1), -2.0)
+			office_cam.position = OFFICE_EYE.lerp(sp + Vector3(0, 0, 0.45), k)
+			office_cam.rotation = office_cam.rotation.lerp(Vector3(-0.15, 0, 0), k)
 	stage_rgb(t)
 	day.render_extra(t)
 	egg.render_extra(t)
@@ -2579,6 +2730,31 @@ func _shot(n: String) -> void:
 
 func _wait(s: float) -> void:
 	await get_tree().create_timer(s).timeout
+
+func _shots_ui() -> void:
+	await _wait(2.0)
+	await _shot("ui_warning")
+	for sc in ["menu", "settings", "custom"]:
+		scene_ = sc
+		scene_t = 0.0
+		await _wait(2.5)
+		await _shot("ui_" + sc)
+	stare_t = {"V": 0.5, "C": 0.5, "S": 0.5}
+	scene_ = "menu"
+	await _wait(1.6)
+	await _shot("ui_stare")
+	new_game(1)
+	await _wait(4.0)
+	scene_ = "play"
+	toggle_cams()
+	await _wait(1.5)
+	await _shot("ui_cam")
+	toggle_cams()
+	await _wait(1.0)
+	toggle_pc()
+	await _wait(1.5)
+	await _shot("ui_pc")
+	get_tree().quit()
 
 func _shots() -> void:
 	await _wait(2.0)

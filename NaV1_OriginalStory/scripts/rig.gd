@@ -137,6 +137,22 @@ func pose(t: float, mode: String, scare_t: float = 0.0) -> void:
 	# při výpadku proudu Voxie u dveří zpívá narozeninovou písničku
 	if C.get("sing", false) and (mode == "door" or mode == "stage" or mode == "idle") and play_anim("Sing", t):
 		return
+	if mode == "dance":
+		var ph: float = C.get("dph", 0.0)
+		var b := sin(t * 4.2 + ph)
+		var st: float = C.get("stare", 0.0)
+		var tw: float = C.get("twitch", 0.0)
+		var d := 1.0 - st * 0.85
+		rotW("hips", 0, b * 0.2 * d, b * 0.08 * d)
+		rotW("chest", 0.05 * d, -b * 0.16 * d, -b * 0.1 * d)
+		var r: float = side.R
+		var l: float = side.L
+		arm("R", Vector3(r * 0.7, -0.2 + 0.9 * maxf(b, 0) * d, 0.35), Vector3(r * 0.25, 0.5 + 0.5 * maxf(b, 0) * d, 0.6))
+		arm("L", Vector3(l * 0.7, -0.2 + 0.9 * maxf(-b, 0) * d, 0.35), Vector3(l * 0.25, 0.5 + 0.5 * maxf(-b, 0) * d, 0.6))
+		rotW("head", 0.12 * absf(b) * d - 0.08 * st + tw * 0.3, tw * 0.6, b * 0.18 * d + tw * 0.9)
+		rotW("earR1", b * 0.2, 0, 0)
+		rotW("earL1", -b * 0.2, 0, 0)
+		return
 	if ANIM_MAP.has(mode) and play_anim(ANIM_MAP[mode], t):
 		return
 	if mode == "scare":
