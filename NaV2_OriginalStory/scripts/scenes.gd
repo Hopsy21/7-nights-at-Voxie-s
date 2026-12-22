@@ -12,7 +12,7 @@ var police_R: OmniLight3D
 var kral: Dictionary
 var dman: Dictionary
 var S := {"k": "", "t": 0.0, "said": 0, "after": 1, "sirenT": 0.0}
-const D_LINES := ["Tady mě nenajdou… nikdo mě v tom nenajde.", "Je to v pohodě… je to v po…", "Ne! Ne, ne! Zámky! Aaah!", "Pusť… mě… prosím… bolí to…", "Já… jsem to… nechtěl…"]
+const D_LINES := ["They won't find me here... nobody will find me in this.", "It's fine... it's fi...", "No! No, no! The locks! Aaah!", "Let... me... go... please... it hurts...", "I... didn't... mean to..."]
 const WX := 600.0      # sklad (budoucí Frights and Hides)
 var store: Node3D
 var pool: MeshInstance3D
@@ -66,13 +66,13 @@ const PRISON_SUB := [
 	[21.6, "", "Stopy vedly do skladu za městem. Sem převezli všechno, co zbylo z herny Voxie's."],
 	[25.0, "Náčelník Král", "Stůj! Policie! Ze skladu nevedou žádné jiné dveře!"],
 	[28.4, "", "Automaty, stoly z pizzerie, kulisy z pódia… a mezi nimi Hollow Bunny."],
-	[31.4, "D.", "Tady mě nenajdou… nikdo mě v tom nenajde."],
+	[31.4, "D.", "They won't find me here... nobody will find me in this."],
 	[34.4, "", "Oblékl si ho. Věděl, že zámky povolují samy od sebe."],
-	[37.2, "D.", "Je to v pohodě… je to v po…"],
+	[37.2, "D.", "It's fine... it's fi..."],
 	[39.4, "", "Cvak."],
-	[40.2, "D.", "Ne! Ne, ne! Zámky! Aaah!"],
-	[43.2, "D.", "Pusť… mě… prosím… bolí to…"],
-	[46.4, "D.", "Já… jsem to… nechtěl…"],
+	[40.2, "D.", "No! No, no! The locks! Aaah!"],
+	[43.2, "D.", "Let... me... go... please... it hurts..."],
+	[46.4, "D.", "I... didn't... mean to..."],
 	[49.2, "", "Springlocky selhaly. Ticho. Jen kapání."],
 ]
 
@@ -446,7 +446,7 @@ func update(dt: float) -> void:
 			game.speech = {"who": s[1], "text": s[2], "t": 0.0, "dur": clampf(s[2].length() * 0.065 + 1.6, 3, 8), "heard": true}
 			var di = D_LINES.find(s[2])
 			if s[1] == "D." and di >= 0:
-				game.audio._play(load("res://voice/d_say" + str(di) + ".wav"), 1.0, 0.0)
+				game.audio.voice_file(game.D.D_SPRING[di][1], 1.0)
 			else:
 				game.audio.sfx("click", 0.4)
 		S.said += 1

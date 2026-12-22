@@ -1292,7 +1292,7 @@ func update(dt: float) -> void:
 			coc_van()
 			c.t = coc_t() + 5
 			audio.sfx("whisper")
-			coc_say("flash" if randf() < 0.6 else "lore")
+			coc_say(pick(["hint", "hint", "flash", "lore"]))
 		elif c.stay > 4.5:
 			c.on = false
 			coc_van()
@@ -2045,7 +2045,10 @@ func update_home(dt: float) -> void:
 	if t < 5.5 and floor(t * 2) != floor((t - dt) * 2) and int(floor(t * 2)) % 3 != 2:
 		audio.sfx("ring", 0.8)
 	while home_said < D.CALL.size() and t >= D.CALL[home_said][0]:
-		audio.voice(D.CALL[home_said][1], 0.5)
+		if D.CALL[home_said].size() > 2:
+			audio.voice_file(D.CALL[home_said][2], 0.8)
+		else:
+			audio.voice(D.CALL[home_said][1], 0.5)
 		if home_said == D.CALL.size() - 1:
 			audio.sfx("scare", 0.8)
 		home_said += 1
