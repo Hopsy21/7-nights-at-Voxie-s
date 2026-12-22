@@ -108,6 +108,30 @@ func hole_detail(p: Node3D, c: Vector3, n: Vector3, r: float):
 		for s in 6:
 			var tt = float(s + 1) / 6; var nx = a0 + n * L * 0.35 * tt + Vector3(sin(tt * 4 + k) * r * 0.2, -L * tt * tt, 0)
 			rod(p, prev, nx, 0.005, cmat); prev = nx
+
+func spring(p: Node3D, a: Vector3, b: Vector3, r: float, turns: int):
+	var m = StandardMaterial3D.new(); m.albedo_color = Color(0.22, 0.2, 0.18); m.metallic = 0.9; m.roughness = 0.5
+	var d = b - a; var up = d.normalized(); var t = up.cross(Vector3.FORWARD); if t.length() < 0.1: t = up.cross(Vector3.RIGHT)
+	t = t.normalized(); var u = up.cross(t)
+	var steps = turns * 12; var prev = a + t * r
+	for i in range(1, steps + 1):
+		var f = float(i) / steps; var an = f * turns * TAU
+		var q = a + d * f + (t * cos(an) + u * sin(an)) * r * (1.0 + rng.randf_range(-0.12, 0.12))
+		rod(p, prev, q, r * 0.09, m); prev = q
+	var lock = BoxMesh.new(); lock.size = Vector3(r * 1.2, r * 0.5, r * 0.5)
+	add_n(p, MeshInstance3D.new(), lock, m, a + d * 0.5 + t * r * 1.3).name = "SpringLock"
+func cables_at(p: Node3D, c: Vector3, out: Vector3, n: int, r: float):
+	var cols = [Color(0.6, 0.05, 0.03), Color(0.05, 0.05, 0.05), Color(0.7, 0.55, 0.08), Color(0.1, 0.2, 0.6), Color(0.1, 0.4, 0.12)]
+	for k in n:
+		var cmat = StandardMaterial3D.new(); cmat.albedo_color = cols[k % 5]; cmat.roughness = 0.6
+		var a0 = c + Vector3(rng.randf_range(-r, r), rng.randf_range(-r, r), rng.randf_range(-r, r)) * 0.5; var prev = a0; var L = rng.randf_range(r * 2, r * 5)
+		var o = (out + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4))).normalized()
+		for s in 7:
+			var tt = float(s + 1) / 7; var nx = a0 + o * L * 0.4 * tt + Vector3(sin(tt * 5 + k) * r * 0.15, -L * tt * tt, 0)
+			rod(p, prev, nx, rng.randf_range(0.004, 0.008), cmat); prev = nx
+		var tip = SphereMesh.new(); tip.radius = 0.008; tip.height = 0.016
+		var tm = StandardMaterial3D.new(); tm.albedo_color = Color(0.75, 0.5, 0.25); tm.metallic = 0.9
+		add_n(p, MeshInstance3D.new(), tip, tm, prev).name = "CableTip"
 func _init():
 	rng.seed = 1987
 	var d = GLTFDocument.new(); var s = GLTFState.new(); d.append_from_file("/home/user/7-nights-at-voxie-s/NaV2/models/znicen_voxie.glb", s); var m: Node3D = d.generate_scene(s); root.add_child(m)
@@ -159,6 +183,48 @@ func _init():
 		if mt is BaseMaterial3D and mt.albedo_color.r > 0.8 and mt.albedo_color.g < 0.2 and mt.albedo_color.b < 0.2 and mt.albedo_texture == null and (mi.global_transform * mi.get_aabb()).size.y < 0.12 and (mi.global_transform * mi.get_aabb()).size.x > 0.04:
 			var rm = StandardMaterial3D.new(); rm.albedo_color = Color(0.7, 0, 0); rm.emission_enabled = true; rm.emission = Color(1, 0.03, 0); rm.emission_energy_multiplier = 1.5; mi.material_override = rm
 			var gl = OmniLight3D.new(); gl.light_color = Color(1, 0.05, 0); gl.light_energy = 0.5; gl.omni_range = 0.5; m.add_child(gl); gl.global_position = mi.global_position + Vector3(0, 0, 0.15); gl.name = "EyeGlow"
+	# ---------- springlocky, ukousnuté kusy, kabeláž ----------
+	var nb = 0
+	for mi in big.slice(0, 10):
+		var bb = mi.global_transform * mi.get_aabb()
+		var corner = Vector3(bb.position.x if rng.randf() < 0.5 else bb.end.x, lerpf(bb.position.y, bb.end.y, rng.randf_range(0.6, 1.0)), bb.end.z)
+		var r = min(bb.size.x, bb.size.y) * rng.randf_range(0.3, 0.42)
+		if cut_hole(mi, corner, r) > 0:
+			nb += 1
+			var c = corner.lerp(bb.get_center(), 0.35)
+			spring(m, c + Vector3(0, -r * 0.6, -r * 0.2), c + Vector3(0, r * 0.6, -r * 0.2), r * 0.28, 5)
+			cables_at(m, c, (corner - bb.get_center()).normalized(), 5, r * 0.6)
+			var dk = StandardMaterial3D.new(); dk.albedo_color = Color(0.012, 0.008, 0.006); dk.roughness = 1
+			var bk = SphereMesh.new(); bk.radius = r * 0.45; bk.height = r * 0.9
+			add_n(m, MeshInstance3D.new(), bk, dk, c + Vector3(0, 0, -r * 0.6)).name = "BiteInside"
+	# springlocky ve dírách, které už byly
+	for hb in m.find_children("HoleBack*", "MeshInstance3D", true, false):
+		var c = hb.global_position; spring(m, c + Vector3(-0.05, -0.06, 0.02), c + Vector3(-0.05, 0.08, 0.02), 0.03, 4); cables_at(m, c + Vector3(0, 0, 0.03), Vector3(0, 0, 1), 3, 0.06)
+	# vykukující oko: pomačkat geometrii
+	var ne = 0
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		if not mi.visible or mi.mesh == null: continue
+		var bb = mi.global_transform * mi.get_aabb(); var sz = bb.size
+		var mt = mi.material_override if mi.material_override else mi.mesh.surface_get_material(0)
+		if String(mi.name) == "eye_white_hanging" and sz.x > 0.06 and sz.x < 0.3 and abs(sz.x - sz.y) < sz.x * 0.25 and abs(sz.x - sz.z) < sz.x * 0.35 and mt is BaseMaterial3D and mt.albedo_texture == null and not String(mi.name).begins_with("Ember"):
+			var cen = mi.get_aabb().get_center(); var am = ArrayMesh.new(); var nzz = FastNoiseLite.new(); nzz.seed = 77; nzz.frequency = 18.0
+			for si in mi.mesh.get_surface_count():
+				var a = mi.mesh.surface_get_arrays(si); a[Mesh.ARRAY_NORMAL] = null; a[Mesh.ARRAY_TANGENT] = null
+				var st = SurfaceTool.new(); st.create_from_arrays(a); st.index(); a = st.commit_to_arrays()
+				for k in 2: a = subdiv(a)
+				var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var rr = sz.x * 0.5
+				for i in V.size():
+					var dir = (V[i] - cen).normalized()
+					V[i] = cen + dir * rr * (1.0 + nzz.get_noise_3dv(V[i]) * 0.28 - max(0.0, dir.dot(Vector3(0.5, 0.6, 0.6).normalized())) * 0.3)
+				a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_NORMAL] = null
+				var st2 = SurfaceTool.new(); st2.create_from_arrays(a); st2.generate_normals()
+				am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st2.commit_to_arrays()); am.surface_set_material(si, mi.mesh.surface_get_material(si))
+			mi.mesh = am; ne += 1
+			var em = StandardMaterial3D.new(); em.albedo_color = Color(0.42, 0.38, 0.3); em.roughness = 0.55; mi.material_override = em
+			var pm = StandardMaterial3D.new(); pm.albedo_color = Color(0.6, 0, 0); pm.emission_enabled = true; pm.emission = Color(1, 0.03, 0); pm.emission_energy_multiplier = 1.5
+			var pp = SphereMesh.new(); pp.radius = sz.x * 0.17; pp.height = sz.x * 0.3
+			add_n(m, MeshInstance3D.new(), pp, pm, bb.get_center() + Vector3(0, 0, sz.z * 0.47)).name = "EyePupil"
+	print("bites ", nb, " eyes ", ne)
 	print("holes ", nh, " teeth ", tc)
 	var doc = GLTFDocument.new(); var gs = GLTFState.new(); doc.append_from_scene(m, gs)
 	doc.write_to_filesystem(gs, "/home/user/7-nights-at-voxie-s/NaV2_OriginalStory/models/burnt_voxie.glb")
