@@ -13,8 +13,8 @@ var BZ: Array
 var PROPS: Array
 var ADJ := {}
 var CAMS: Dictionary
-var ROUTE_L := ["1A", "1B", "2", "5", "8", "HOLE"]
-var ROUTE_R := ["1A", "1B", "3", "4", "HOLE"]
+var ROUTE_L := ["1A", "1B", "6", "7", "HOLE"]
+var ROUTE_R := ["1A", "1B", "4", "7", "HOLE"]
 var ROUTE: Array = ROUTE_L
 var baked := false
 var EYE := Vector3.ZERO
@@ -349,8 +349,8 @@ func _build() -> void:
 	add_child(we)
 	# vyhořelá budova (export z Remasteru, včetně suti, stropu, kabelů a kouře)
 	# celá zbořená mapa jako jeden GLB (vyrobený nástrojem --makemap z exportu Remasteru + úpravy kanceláře)
-	baked = ResourceLoader.exists("res://models/broken_map.glb") and not ("--makemap" in OS.get_cmdline_user_args())
-	building = load("res://models/broken_map.glb" if baked else "res://models/building.glb").instantiate()
+	baked = false
+	building = load("res://mapa/mapa_7nav2_ruined.glb").instantiate()
 	add_child(building)
 	for mi in building.find_children("StageGlow*", "MeshInstance3D", true, false):
 		var m = (mi as MeshInstance3D).get_active_material(0)
@@ -477,22 +477,27 @@ func _cut_office_walls() -> void:
 		var a: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
 		var c = a.get_center()
 		# tenké zdi na rozhraní kancelář/toalety, které zasahují do díry x∈(-1,1)
-		if absf(c.z - (T.z0 - 0.02)) < 0.3 and a.size.z < 0.5 and a.size.y > 1.5 and a.position.x < 1.0 and a.end.x > -1.0:
-			(mi as MeshInstance3D).visible = false
+		for wz in [T.z0, -3.1, -5.5]:
+			if absf(c.z - wz) < 0.35 and a.size.z < 0.6 and a.size.y > 0.4 and a.position.x < 1.0 and a.end.x > -1.0 and a.position.y < 2.3 and a.size.x < 9.0:
+				(mi as MeshInstance3D).visible = false
 	var wall = _mat("#2a2230", 0.95)
-	for z in [T.z0, T.z0 - 0.05]:
-		_box(Vector3(3.0, 3.2, 0.2), wall, Vector3(-2.5, 1.6, z), building)
-		_box(Vector3(3.0, 3.2, 0.2), wall, Vector3(2.5, 1.6, z), building)
+	for zw in [[-3.1, 3.2, 2.6], [-5.5, 2.0, 2.0]]:
+		var z = zw[0]
+		_box(Vector3(zw[1], 3.2, 0.2), wall, Vector3(-zw[2], 1.6, z), building)
+		_box(Vector3(zw[1], 3.2, 0.2), wall, Vector3(zw[2], 1.6, z), building)
 		_box(Vector3(2.0, 1.1, 0.2), wall, Vector3(0, 2.65, z), building)
+	# tunel mezi chodbou a kanceláří (propadlá zeď po požáru)
+	for x in [-1.05, 1.05]:
+		_box(Vector3(0.12, 2.2, 2.4), wall, Vector3(x, 1.1, -4.3), building)
+	_box(Vector3(2.2, 0.12, 2.4), wall, Vector3(0, 2.2, -4.3), building)
 	# rozlámané okraje díry
 	for i in 10:
-		var r = _box(Vector3(randf_range(.15, .4), randf_range(.15, .4), 0.3), wall, Vector3(randf_range(-1.1, 1.1), randf_range(0.1, 2.2), T.z0), building)
+		var r = _box(Vector3(randf_range(.15, .4), randf_range(.15, .4), 0.3), wall, Vector3(randf_range(-1.1, 1.1), randf_range(0.1, 2.2), -3.1), building)
 		if absf(r.position.x) < 0.75 and r.position.y < 1.9:
 			r.position.x = signf(r.position.x + 0.001) * 1.0
 		r.rotation.z = randf() * 3
 	# zasypané boční vchody: sutí plné otvory
-	for x in [T.x0, T.x1]:
-		_box(Vector3(0.3, 2.2, 2.2), _mat("#141210", 1.0), Vector3(x, 1.1, T.cz), building)
+	pass
 
 func _build_office() -> void:
 	if not baked:
@@ -541,11 +546,91 @@ func _office_screen() -> void:
 	crt_node = crt
 	monitor_light = _omni("#40ff80", 1.6, 3.5, MON + Vector3(0, 0.1, 0.4))
 
+# ---------- Broken Squirm ----------
+const SQ_ROUTE := [["3", 20.0, -13.0], ["2", 14.0, -1.0], ["7", 12.0, -7.0], ["9", 4.1, -3.5], ["RDOOR", 3.6, 0.0]]
+var SQN: Node3D
+var sq_model: Node3D
+func sq_say(cat: String, vol := 0.6) -> void:
+	var L = D.VOICE_NEW.brokensquirm.get(cat, [])
+	if L.is_empty() or G.sq.talk > 0: return
+	var e = pick(L)
+	audio.voice_file(e.f, vol)
+	G.sq.talk = e.dur + 2.0
+	speech = {"who": "Broken Squirm", "text": e.en, "t": 0.0, "dur": e.dur, "col": Color("#7cff6b")}
+func coc_say(cat: String, vol := 0.55) -> void:
+	var L = D.VOICE_NEW.shadowcocoa.get(cat, [])
+	if L.is_empty(): return
+	var e = pick(L)
+	audio.voice_file(e.f, vol)
+	speech = {"who": "Shadow Cocoa", "text": e.en, "t": 0.0, "dur": e.dur, "col": Color("#c0a0ff")}
+func sq_level() -> float:
+	if G.custom: return CUST.get("s", 10)
+	return [0, 0, 3, 5, 8, 11, 14, 17][G.night]
+func sq_go(i: int) -> void:
+	var q = G.sq
+	var from = q.i
+	q.i = clampi(i, 0, SQ_ROUTE.size() - 1)
+	q.tx = SQ_ROUTE[q.i][1]
+	q.tz = SQ_ROUTE[q.i][2]
+	if G.mon and (SQ_ROUTE[from][0] == G.cam or SQ_ROUTE[q.i][0] == G.cam):
+		G.staticT = 0.8
+	audio.sfx("clank", 0.2 + 0.15 * q.i, 0.6)
+	if q.i == SQ_ROUTE.size() - 1:
+		q.door = 0.0
+		sq_say("door", 0.8)
+	elif q.i == 3:
+		sq_say("hall", 0.5)
+func sq_lure() -> bool:
+	var q = G.sq
+	if q.i >= 3 and G.cam in ["9", "7", "2"]:
+		G.bat -= 4
+		audio.sfx("lure")
+		say("A riff plays in: " + CAMS[G.cam], 2.5)
+		sq_go(1)
+		return true
+	return false
+func sq_update(dt: float) -> void:
+	var q = G.sq
+	q.talk -= dt
+	var lv = sq_level()
+	if lv <= 0:
+		SQN.visible = false
+		return
+	q.ph += dt
+	var d = Vector2(q.tx - q.x, q.tz - q.z)
+	if d.length() > 0.1:
+		var sp = 0.55 * dt * (1.0 if sin(q.ph * 3.0) > -0.2 else 0.15)   # plazí se trhaně
+		var st = d.normalized() * minf(sp, d.length())
+		q.x += st.x
+		q.z += st.y
+	q.t -= dt
+	if q.t <= 0:
+		q.t = randf_range(9, 14)
+		if randf() * 20.0 < lv and q.i < SQ_ROUTE.size() - 1:
+			sq_go(q.i + 1)
+	if q.i == SQ_ROUTE.size() - 1:
+		q.door += dt
+		if G.flash and G.look > 0.6 and not G.mon:
+			q.door -= dt * 0.6
+			if randf() < dt * 0.3: sq_say("flash")
+		if q.door > maxf(5.0, 14.0 - lv * 0.4):
+			sq_say("scare", 1.0)
+			jumpscare("S")
+
 # ---------- postavy ----------
 func _build_chars() -> void:
+	SQN = Node3D.new()
+	add_child(SQN)
+	sq_model = load("res://models/broken_squirm.glb").instantiate()
+	var sa = _aabb(sq_model)
+	var sk = 2.1 / sa.size.y
+	sq_model.scale = Vector3.ONE * sk
+	sq_model.position = Vector3(-(sa.position.x + sa.size.x / 2) * sk, -sa.position.y * sk, -(sa.position.z + sa.size.z / 2) * sk)
+	SQN.add_child(sq_model)
+	SQN.visible = false
 	VOX = Node3D.new()
 	add_child(VOX)
-	vox_model = load("res://models/znicen_voxie.glb").instantiate()
+	vox_model = load("res://models/burnt_voxie.glb").instantiate()
 	vox_model.scale = Vector3.ONE * 0.85
 	VOX.add_child(vox_model)
 	var aps = vox_model.find_children("*", "AnimationPlayer", true, false)
@@ -869,11 +954,12 @@ func new_game(n := -1) -> void:
 	audio.stop_menu_song()
 	n = clampi(n, 1, 7)
 	ROUTE = ROUTE_L
-	var online = ["8"] if n >= 5 else (["5", "8"] if n >= 3 else ["2", "5", "8"])
-	G = {"t": 0.0, "bat": 100.0, "mon": false, "monA": 0.0, "flash": false, "look": 0.0, "cam": "8", "online": online, "fix": null,
+	var online = ["7"] if n >= 5 else (["4", "7"] if n >= 3 else ["2", "4", "7"])
+	G = {"t": 0.0, "bat": 100.0, "mon": false, "monA": 0.0, "flash": false, "look": 0.0, "cam": "7", "online": online, "fix": null,
 		"night": n, "roam": false, "rp": {"x": 0.0, "z": 0.0, "y": 0.0, "vy": 0.0, "yaw": 0.0, "pitch": 0.0, "st": 1.0, "bob": 0.0}, "task": 0, "hold": 0.0, "calm": 1.0, "heartOff": false,
 		"vox": {"i": 0, "timer": 0.0, "lure": null, "lureT": 0.0, "lit": 0.0, "holeT": 0.0, "rx": 0.0, "rz": 0.0, "path": [], "ph": 0.0, "moving": false, "chase": false, "hold": false, "face": 0.0, "nc": 0.0, "bt": 0.0, "lastSt": 0},
 		"coc": {"on": false, "t": 0.0, "stay": 0.0, "spot": 0},
+		"sq": {"i": 0, "t": 30.0, "door": 0.0, "x": 20.0, "z": -13.0, "tx": 20.0, "tz": -13.0, "ph": 0.0, "talk": 0.0},
 		"msg": "", "msgT": 0.0, "out": false, "outT": 0.0, "killer": null, "staticT": 0.0, "custom": false, "egg": null, "peace": false, "cut": null,
 		"can": false, "draw": false, "photos": 0, "gave": false, "inv": [], "hsReady": false, "hsLock": false, "hb": 0.0, "dripT": randf_range(4, 9), "ventT": randf_range(8, 15), "servoT": 3.0, "sig": {}, "stable": false}
 	var r = RROOMS["1A"]
@@ -1126,6 +1212,7 @@ func update(dt: float) -> void:
 			roam_update(dt)
 		return
 	vox_walk(dt)
+	sq_update(dt)
 	if ROUTE[v.i] == "HOLE":
 		var looking = absf(G.look) < 0.38 and not G.mon
 		if G.flash and looking:
@@ -1175,6 +1262,7 @@ func update(dt: float) -> void:
 			coc_vis.van = null
 			coc_vis.born = 0.0
 			audio.sfx("whisper")
+			coc_say(pick(["door", "hall"]))
 	else:
 		c.stay += dt
 		var s = D.COC_SPOTS[c.spot]
@@ -1185,7 +1273,7 @@ func update(dt: float) -> void:
 			coc_van()
 			c.t = coc_t() + 5
 			audio.sfx("whisper")
-			say("Cocoa: „" + pick(D.HINTS) + "“", 4)
+			coc_say("flash" if randf() < 0.6 else "lore")
 		elif c.stay > 4.5:
 			c.on = false
 			coc_van()
@@ -1241,8 +1329,10 @@ func toggle_mon() -> void:
 	if G.mon:
 		G.staticT = 0.3
 func lure() -> void:
-	if not online(G.cam) or G.cam == "8":
-		say("Na chodbě by ho to přilákalo blíž!" if G.cam == "8" else "Kamera je offline.", 2)
+	if not online(G.cam):
+		say("Camera offline.", 2)
+		return
+	if sq_lure():
 		return
 	var idx = ROUTE.find(G.cam)
 	if idx < 0:
@@ -2094,6 +2184,16 @@ func render(t: float, dt: float) -> void:
 		vox_pose_anim(("Walk" if (G.night >= 5 or G.custom) else "Limp") if v.moving else "Idle")
 		spark_light.light_energy = (randf_range(1, 4) * LK) if randf() < 0.15 else 0.0
 		spark_light.position = Vector3(v.rx, 1.4, v.rz + 0.4)
+		var q = G.sq
+		SQN.visible = sq_level() > 0
+		var mv = Vector2(q.tx - q.x, q.tz - q.z)
+		SQN.position = Vector3(q.x, absf(sin(q.ph * 3.0)) * 0.05, q.z)
+		if mv.length() > 0.1:
+			SQN.rotation = Vector3(0.12 + sin(q.ph * 3.0) * 0.08, atan2(mv.x, mv.y), sin(q.ph * 1.7) * 0.1)
+		elif q.i == SQ_ROUTE.size() - 1:
+			SQN.rotation = Vector3(0.05, -PI / 2, sin(q.ph * 6.0) * 0.04)   # v rozbitých dveřích, kouká dovnitř
+	elif SQN:
+		SQN.visible = false
 	for m in vox_red:
 		m.albedo_color = Color(1, 0.05, 0.02) * (4.0 if randf() < 0.9 else 0.2)
 	red_light.light_energy = 0
@@ -2136,6 +2236,14 @@ func render(t: float, dt: float) -> void:
 			tube.light_color = Color("#ff2020") if strobe == 1 else Color("#ffffff")
 			red_light.light_energy = (10.0 if strobe == 1 else 2.0) * LK
 			red_light.position = EYE + Vector3(0, -0.15, -0.8)
+		elif G.killer == "S":
+			SQN.visible = true
+			var lk = ease_io(clampf(scene_t / 0.3, 0, 1))
+			SQN.position = EYE + Vector3(0.0 + randf_range(-0.05, 0.05) * j, -EYE.y - 0.3, -2.6 + 1.6 * lk)
+			SQN.rotation = Vector3(-0.15 * lk, PI * 0, (randf() - 0.5) * 0.2 * j)
+			var strobe2 = int(floor(scene_t * 16)) % 3
+			tube.light_energy = (12.0 if strobe2 == 0 else 0.0) * LK
+			tube.light_color = Color("#7cff6b") if strobe2 == 1 else Color("#ffffff")
 		else:
 			COC.visible = true
 			var hops = mini(3, int(floor(scene_t / 0.09)))

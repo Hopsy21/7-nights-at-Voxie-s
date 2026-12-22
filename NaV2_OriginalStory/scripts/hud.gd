@@ -225,9 +225,9 @@ func draw_logo(x: float, y: float, s: float, ring_ := true) -> void:
 	R.call(13.2, 6, 0.5, 4, "#c0201a"); R.call(13.6, 7, 0.4, 3.5, "#2050c0")
 
 func map_x(x: float) -> float:
-	return (x + 22) * 9
+	return (x + 28) * 6.75
 func map_y(z: float) -> float:
-	return (z + 30) * 7.5
+	return (z + 28.5) * 7.9
 
 # ---------------------------------------------------------------- hlavní kreslení
 func _draw() -> void:
@@ -923,7 +923,7 @@ func draw_end(win: bool) -> void:
 			txt("Srdce herny zhaslo. Bylo ticho." if G.heartOff else "Přežil jsi " + str(G.night) + ". noc ve zbytcích Voxie's.", HW / 2, 380, 24, "#ffffff", "center")
 	else:
 		txt("KONEC", HW / 2, 280, 80, "#ff3030", "center")
-		txt("Zničený Voxie tě našel." if G.killer == "V" else "Stín tě pohltil.", HW / 2, 340, 24, "#ffffff", "center")
+		txt({"V": "Burnt Voxie found you.", "S": "Broken Squirm dragged you off the stage.", "C": "The shadow swallowed you."}.get(G.killer, ""), HW / 2, 340, 24, "#ffffff", "center")
 	if st > 1.5:
 		if G.custom:
 			if win:

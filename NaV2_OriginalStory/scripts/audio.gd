@@ -71,6 +71,10 @@ func voice(text: String, vol := 0.55, pan := 0.0) -> float:
 	_play(_stream("res://voice/" + v.f), vol / 0.9, pan)
 	return v.dur
 
+func voice_file(path: String, vol := 0.6, pan := 0.0) -> void:
+	if ResourceLoader.exists(path):
+		_play(load(path), vol / 0.9, pan)
+
 func start_ambient() -> void:
 	if not ambient.playing:
 		ambient.play()
