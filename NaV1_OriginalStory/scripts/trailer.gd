@@ -1,5 +1,5 @@
 extends RefCounted
-## --trailer: 2min trailer pro 7 Night's at Voxie's 1 (hudba se přidá ffmpegem: audio/powerout_song.ogg)
+## --trailer: 2min trailer pro 7 Nights at Voxie's #1 (hudba se přidá ffmpegem: audio/powerout_song.ogg)
 static func wait(g, s: float) -> void:
 	await g.get_tree().create_timer(s).timeout
 
@@ -75,14 +75,42 @@ static func run(g) -> void:
 	g.select_cam("8")
 	await wait(g, 2.0)
 	g.toggle_cams()
+	await card(g, "SOMETHING CRAWLS IN THE VENTS", 2.8)
+	g.CUSTOM.o = 40
+	office(g, 6)
+	g.G.t = 60.0
+	await wait(g, 0.3)
+	g.ov_walk_to(g.OV_VENT_PARTS, "vp")
+	g.toggle_cams()
+	g.select_cam("4")
+	await wait(g, 2.8)
+	g.G.ov.pos = "v2"
+	g.G.ov.path = []
+	await wait(g, 1.6)
+	g.toggle_cams()
+	g.G.ov.pos = "grate"
+	g.G.ov.side = "V"
+	g.G.ov.p = g.OV_GRATE
+	g.look_target = 0.0
+	await wait(g, 2.4)
+	g.toggle_vent()
+	await wait(g, 1.4)
+	await card(g, "CUSTOMIZE YOUR NIGHTMARE", 2.5)
+	g.CUSTOM.o = 10
+	g.scene_ = "custom"
+	await wait(g, 3.5)
 	await card(g, "SURVIVE 7 NIGHTS", 3.0)
 	for who in ["vox", "coc"]:
 		office(g, 2)
 		await wait(g, 0.5)
 		g.jumpscare(g.G[who])
 		await wait(g, 2.4)
+	office(g, 7)
+	await wait(g, 0.5)
+	g.jumpscare(g.G.ov)
+	await wait(g, 2.4)
 	await card(g, "", 2.0)
 	g.scene_ = "trailer"
 	g.menu_spots()
-	await card(g, "", 9.0, "COMING SOON", false, true)
+	await card(g, "7 NIGHTS AT VOXIE'S #1", 6.0, "OUT NOW", false, true)
 	g.get_tree().quit()

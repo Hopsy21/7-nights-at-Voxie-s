@@ -86,10 +86,14 @@ func _loop(name: String, pan: float) -> AudioStreamPlayer:
 	add_child(p)
 	return p
 
-func _play(stream: AudioStream, vol: float, pan: float, radio := false) -> AudioStreamPlayer:
+## hlasitost kategorie z nastavení (sfx, amb, scare, voice, phone, music, cams)
+func cv(cat: String) -> float:
+	return float(game.st_get("vol_" + cat, 1.0)) if game else 1.0
+
+func _play(stream: AudioStream, vol: float, pan: float, radio := false, cat := "sfx") -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.stream = stream
-	p.volume_db = linear_to_db(maxf(0.0001, vol))
+	p.volume_db = linear_to_db(maxf(0.0001, vol * cv(cat) * (cv("cams") if radio and cat != "phone" else 1.0)))
 	p.bus = _bus_for(pan, radio)
 	add_child(p)
 	p.play()
@@ -117,11 +121,11 @@ func voice(key: String, vol: float, pan: float, radio: bool) -> float:
 		v = AUD.voice.get(key)
 	if v == null:
 		return 2.0
-	_play(_stream("res://voice/" + v.f), vol / 0.9 * (1.4 if radio else 1.0), pan, radio)
+	_play(_stream("res://voice/" + v.f), vol / 0.9 * (1.4 if radio else 1.0), pan, radio, "voice")
 	return v.dur
 
 func play_file(f: String, vol: float, pan: float) -> void:
-	_play(_stream("res://voice/" + f), vol, pan, false)
+	_play(_stream("res://voice/" + f), vol, pan, false, "phone")
 
 func stop_voice() -> void:
 	for c in get_children():
@@ -132,18 +136,19 @@ func start_ambient() -> void:
 	if not ambient.playing:
 		ambient.volume_db = -30
 		ambient.play()
-		create_tween().tween_property(ambient, "volume_db", 0.0, 2.0)
+		create_tween().tween_property(ambient, "volume_db", linear_to_db(maxf(0.0001, cv("amb"))), 2.0)
 func stop_ambient() -> void:
 	ambient.stop()
 func set_buzz(on: bool, pan := 0.0) -> void:
 	buzz.stop()
 	if on:
 		buzz.bus = _bus_for(pan, false)
+		buzz.volume_db = linear_to_db(maxf(0.0001, cv("amb")))
 		buzz.play()
 ## při 0 % proudu hraje narozeninová písnička od Voxieho
 func start_music_box(from := 0.0) -> void:
 	if not music_box.playing:
-		music_box.volume_db = 0.0
+		music_box.volume_db = linear_to_db(maxf(0.0001, cv("music")))
 		music_box.play(from)
 func stop_music_box() -> void:
 	if music_box.playing:
@@ -151,6 +156,7 @@ func stop_music_box() -> void:
 		t.tween_property(music_box, "volume_db", -40.0, 0.4)
 		t.tween_callback(music_box.stop)
 func start_chip() -> void:
+	chip.volume_db = linear_to_db(maxf(0.0001, cv("music")))
 	chip.play()
 func stop_chip() -> void:
 	chip.stop()
@@ -159,7 +165,7 @@ func start_menu_song() -> void:
 		return
 	menu.volume_db = -40
 	menu.play()
-	create_tween().tween_property(menu, "volume_db", linear_to_db(0.8), 1.5)
+	create_tween().tween_property(menu, "volume_db", linear_to_db(maxf(0.0001, 0.8 * cv("music"))), 1.5)
 func stop_menu_song() -> void:
 	if menu.playing:
 		var t := create_tween()
@@ -175,4 +181,4 @@ func play_riff(vol: float, pan: float) -> void:
 
 func scare(id: String) -> void:
 	var path := "res://audio/scare_cocoa.mp3" if id == "C" else "res://audio/scare_voxie.mp3"
-	_play(_stream(path), 1.0, 0.0)
+	_play(_stream(path), 1.0, 0.0, false, "scare")

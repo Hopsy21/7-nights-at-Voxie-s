@@ -41,7 +41,7 @@ var killer = null
 var progress = 1
 var beaten = false
 var speech = null
-var CUSTOM = {"v": 10, "c": 6, "cocPassive": false, "voxBoth": false, "damaged": false}
+var CUSTOM = {"v": 20, "c": 12, "s": 12, "o": 10, "cocPassive": false, "voxBoth": false, "damaged": false, "preset": 0}
 var DEV = {"on": false, "panel": false, "god": false, "freeze": false, "noclip": false, "map": true, "msg": "", "msgT": 0.0}
 var store = {}
 var look_target = null
@@ -104,6 +104,8 @@ var audio: Node
 #  START
 # ====================================================================
 func _ready() -> void:
+	DisplayServer.window_set_title("7 Nights at Voxie's #1")
+	apply_gfx.call_deferred()
 	# načítací obrazovka Voxie's (přidá se až po celé stavbě scény, ať je navrchu)
 	# staré načítací obrazovky (loading.gd) odstraněny – hra začíná logem Fun Factory Interactive
 	T = JSON.parse_string(FileAccess.get_file_as_string("res://data/texts.json"))
@@ -147,6 +149,8 @@ func _ready() -> void:
 		_shots_day()
 	elif "--cocoa" in OS.get_cmdline_user_args():
 		_shots_cocoa()
+	elif "--ovt" in OS.get_cmdline_user_args():
+		_ovt()
 	elif "--vents" in OS.get_cmdline_user_args():
 		_vents()
 	elif "--doorx" in OS.get_cmdline_user_args():
@@ -230,6 +234,8 @@ func _build_scene() -> void:
 	office.blades = world.find_child("FanBlades", true, false)
 	office.shutL = world.find_child("ShutL", true, false)
 	office.shutR = world.find_child("ShutR", true, false)
+	office["ventShut"] = world.find_child("VentShut", true, false)
+	ov_init()
 	for k in ["PanLD", "PanLL", "PanRD", "PanRL"]:
 		var m: MeshInstance3D = _first_mesh(world.find_child(k, true, false))
 		office[k] = _own_unshaded(m)
@@ -776,7 +782,7 @@ func sq_mode() -> String:
 
 func sq_level() -> float:
 	if G.night == 8:
-		return float(CUSTOM.get("s", 6))
+		return float(CUSTOM.get("s", 12)) * 0.5
 	return [0, 0, 4, 6, 0, 9, 0, 0][mini(G.night, 7)] + hour_of() * 1.0
 
 func sq_new() -> Dictionary:
@@ -944,6 +950,241 @@ func _squirm_night(t: float) -> void:
 	twitch.S = 0.0
 	_squirm_pose(t * (1.0 if moving else 0.35))
 
+# ====================================================================
+#  OLD VOXIE (1979) – noci 6, 7 a custom; leze ventilací, chodí i ke dveřím
+# ====================================================================
+const CN_PRESETS := [
+	["CUSTOM", {}],
+	["OLD TIMES", {"v": 0, "c": 0, "s": 0, "o": 20}],
+	["SUGAR RUSH", {"v": 0, "c": 30, "s": 0, "o": 0}],
+	["ROCK CONCERT", {"v": 0, "c": 0, "s": 30, "o": 0}],
+	["BEAR TRAP", {"v": 25, "c": 0, "s": 0, "o": 25}],
+	["VENT NIGHTMARE", {"v": 10, "c": 10, "s": 10, "o": 40}],
+	["THE BAND", {"v": 20, "c": 20, "s": 20, "o": 0}],
+	["20/20/20/20", {"v": 20, "c": 20, "s": 20, "o": 20}],
+	["40/40/40/40", {"v": 40, "c": 40, "s": 40, "o": 40}],
+]
+func cn_preset_match() -> int:
+	for i in range(1, CN_PRESETS.size()):
+		var ok := true
+		for k in CN_PRESETS[i][1]:
+			if int(CUSTOM.get(k, 0)) != int(CN_PRESETS[i][1][k]):
+				ok = false
+		if ok:
+			return i
+	return 0
+
+var OVW = null          # chodící Old Voxie (ov.gd)
+var OV_HOME := Vector3(-14.5, 0, -0.8)
+var ov_baked: Array = []   # sedící model v Parts & Service (bez ulomených dílů)
+const OV_VENT_PARTS := Vector3(-11.0, 0, -4.6)
+const OV_GRATE := Vector3(0.75, 0.05, -3.55)
+
+func ov_init() -> void:
+	OVW = load("res://scripts/ov.gd").new()
+	var r: Node3D = OVW.setup(load("res://models/old_voxie.glb"))
+	add_child(r)
+	r.visible = false
+	var b = world.find_child("OldVoxie1979", true, false)
+	if b:
+		OV_HOME = Vector3(b.global_position.x, 0, b.global_position.z)
+		for c in b.get_children():
+			if not String(c.name).begins_with("Lost"):
+				ov_baked.append(c)
+
+func ov_level() -> float:
+	if G == null:
+		return 0.0
+	if G.night == 8:
+		return float(CUSTOM.get("o", 0))
+	if G.night == 6:
+		return 10.0 + hour_of() * 2.0
+	if G.night == 7:
+		return 16.0 + hour_of() * 3.0
+	return 0.0
+
+func ov_new() -> Dictionary:
+	return {"ov": true, "pos": "home", "p": OV_HOME, "path": [], "seg": 0, "timer": 0.0, "side": "", "lit": 0.0, "attack": false, "attackT": 0.0, "lvl": 0.0, "clankT": 3.0, "talk": 0.0, "said": false, "watchT": 0.0, "spokeCam": false}
+
+func ov_say(cat: String, vol := 0.6, pan := 0.0, radio := false) -> void:
+	var L: Array = T.LINES_O.get(cat, [])
+	if L.is_empty():
+		return
+	var text: String = pick(L)
+	var dur: float = audio.voice("O|" + text, vol, pan, radio)
+	G.ov.talk = t_now + dur
+	speech = {"who": "Old Voxie", "text": text, "t": 0.0, "dur": maxf(dur, 1.6), "col": Color("#d9a066"), "heard": vol > 0.2}
+
+func ov_walk_to(p: Vector3, np: String) -> void:
+	var q: Dictionary = G.ov
+	q.pos = np
+	q.path = nav_path(q.p, p).pts
+	q.seg = 1
+	q.lit = 0.0
+	q.spokeCam = false
+
+func ov_home() -> void:
+	var q: Dictionary = G.ov
+	q.attack = false
+	q.side = ""
+	if q.pos in ["v1", "v2", "grate"]:
+		q.pos = "home"
+		q.p = OV_HOME
+		q.path = []
+	else:
+		ov_walk_to(OV_HOME, "home")
+
+func ov_update(dt: float) -> void:
+	var q: Dictionary = G.ov
+	q.lvl = ov_level()
+	if q.lvl <= 0 or DEV.freeze:
+		return
+	if q.path.size() > 0 and q.seg < q.path.size():
+		var tgt: Vector3 = q.path[q.seg]
+		var step := 1.25 * dt
+		var dv: Vector3 = tgt - q.p
+		dv.y = 0
+		if dv.length() <= step:
+			q.p = Vector3(tgt.x, 0, tgt.z)
+			q.seg += 1
+		else:
+			q.p += dv.normalized() * step
+	# ve ventilaci je slyšet kovové škrábání, čím blíž, tím hlasitěji
+	if q.pos in ["v1", "v2", "grate"]:
+		q.clankT -= dt
+		if q.clankT <= 0:
+			q.clankT = randf_range(2.5, 5.0)
+			audio.sfx("knock", randf_range(-0.2, 0.2))
+			if randf() < 0.35:
+				ov_say("vent", {"v1": 0.25, "v2": 0.45, "grate": 0.8}[q.pos], 0.1)
+	if G.t < 50.0:
+		return
+	if q.attack:
+		q.attackT += dt
+		if q.side == "V" and G.vent and q.attackT < 1.1:
+			audio.sfx("knock", 0.0)
+			ov_say("closed", 0.8, 0.0)
+			ov_home()
+			return
+		if q.attackT > 1.2:
+			G.cams = false
+			jumpscare(q)
+		return
+	if q.side in ["L", "R"] and q.seg >= q.path.size() and q.pos == "door":
+		if G.light == q.side and not door_of(q.side):
+			q.lit += dt
+			if q.lit > 1.0:
+				ov_say("flash", 0.7, -0.8 if q.side == "L" else 0.8)
+				ov_home()
+				return
+	var cam_of := {"home": "4", "vp": "4", "hall": "8" if q.side == "L" else "9"}
+	if G.cams and cam_of.get(q.pos, "") == G.cam and G.camA >= 1:
+		q.watchT += dt
+		if q.watchT > 2.5 and not q.spokeCam:
+			q.spokeCam = true
+			ov_say("camera", 0.55, 0.0, true)
+	else:
+		q.watchT = 0.0
+	q.timer += dt
+	var mi: float = MOVE_INT * (1.0 - 0.4 * clampf((q.lvl - 20.0) / 20.0, 0.0, 1.0))
+	if q.timer < mi:
+		return
+	q.timer -= mi
+	if q.seg < q.path.size() or randf() * 40.0 >= q.lvl:
+		return
+	match q.pos:
+		"home":
+			if not q.said:
+				q.said = true
+				ov_say("start", 0.3, -0.5)
+			if randf() < 0.55:
+				ov_walk_to(OV_VENT_PARTS, "vp")
+			else:
+				q.side = "L" if randf() < 0.5 else "R"
+				ov_walk_to(SQS["h" + q.side].p, "hall")
+				if randf() < 0.5:
+					ov_say("hall", 0.3, -0.5 if q.side == "L" else 0.5)
+		"vp":
+			q.pos = "v1"
+			q.p = OV_GRATE + Vector3(0, -50, 0)
+			q.path = []
+		"v1":
+			q.pos = "v2"
+		"v2":
+			q.pos = "grate"
+			q.side = "V"
+			q.p = OV_GRATE
+			if randf() < 0.5:
+				ov_say("crazy", 0.7, 0.0)
+		"grate":
+			if G.vent:
+				audio.sfx("knock", 0.0)
+				ov_say("closed", 0.8, 0.0)
+				ov_home()
+			else:
+				q.attack = true
+				q.attackT = 0.0
+		"hall":
+			ov_walk_to(SQS["d" + q.side].p, "door")
+		"door":
+			if door_of(q.side):
+				ov_say("closed", 0.7, -0.8 if q.side == "L" else 0.8)
+				q.side = ""
+				ov_walk_to(OV_VENT_PARTS, "vp")   # zavřené dveře? tak ventilací
+			elif G.light == q.side:
+				pass
+			else:
+				audio.sfx("knock", -0.9 if q.side == "L" else 0.9)
+				ov_say("door", 0.8, -0.8 if q.side == "L" else 0.8)
+				q.attack = true
+				q.attackT = -1.0
+
+func _ov_frame(t: float) -> void:
+	if OVW == null or OVW.root == null:
+		return
+	var r: Node3D = OVW.root
+	var on: bool = scene_ in ["play", "scare"] and G != null and G.has("ov") and G.ov.lvl > 0
+	var q = G.ov if on else null
+	var at_home: bool = (not on) or (q.pos == "home" and q.seg >= q.path.size())
+	for c in ov_baked:
+		c.visible = at_home
+	if at_home and not (on and scene_ == "scare" and killer == q):
+		r.visible = false
+		return
+	if scene_ == "scare" and killer == q:
+		r.visible = true
+		var eye: Camera3D = roam_cam if roam.on else office_cam
+		var fwd = -eye.global_transform.basis.z
+		fwd.y = 0
+		fwd = fwd.normalized()
+		var stp = 0 if scare_t < 0.12 else (1 if scare_t < 0.26 else 2)
+		r.position = eye.global_position + fwd * [3.0, 2.2, 1.7][stp] + Vector3(randf_range(-0.03, 0.03), 0, 0)
+		r.position.y = eye.global_position.y - 2.0
+		r.rotation = Vector3(0, atan2(fwd.x, fwd.z), randf_range(-0.06, 0.06))
+		red_light.light_energy = 16 * LK
+		red_light.light_color = Color(1, 0.2, 0.1)
+		red_light.position = r.position - fwd * 1.1 + Vector3(0, 1.5, 0)
+		OVW.pose("scare", t)
+		return
+	if q.pos in ["v1", "v2"]:
+		r.visible = false
+		return
+	r.visible = true
+	if q.pos == "grate":
+		r.position = OV_GRATE
+		r.rotation = Vector3(0, PI, 0)
+		OVW.pose("crawl", t * 0.4)
+		return
+	r.position = q.p
+	if q.seg < q.path.size():
+		var tg: Vector3 = q.path[q.seg]
+		r.rotation = Vector3(0, atan2(-(tg.x - q.p.x), -(tg.z - q.p.z)), 0)
+		OVW.pose("walk", t)
+	else:
+		if q.pos == "door":
+			r.rotation = Vector3(0, atan2(q.p.x, q.p.z), 0)
+		OVW.pose("stand", t)
+
 func menu_spots() -> void:
 	VOX.root.position = Vector3(0.9, 0.97, -25.6)
 	COC.root.position = Vector3(-0.9, 0.97, -25.0)
@@ -991,7 +1232,7 @@ func hour_of() -> int:
 func lvl(a: Dictionary) -> float:
 	var base: float
 	if G.night == 8:
-		base = CUSTOM.v if a.id == "V" else CUSTOM.c
+		base = (CUSTOM.v if a.id == "V" else CUSTOM.c) * 0.5
 	else:
 		base = _ai_def(a.id).levels[G.night - 1][mini(5, hour_of())]
 	return maxf(0.0, base - (4.0 if a.id == "V" and G.pzCalm > 0 else 0.0))
@@ -1002,7 +1243,7 @@ func door_of(s: String) -> bool:
 func usage() -> int:
 	if G.out:
 		return 0
-	return 1 + int(G.doorL) + int(G.doorR) + int(G.light != null) + int(G.cams) + int(roam.on and roam.flash)
+	return 1 + int(G.doorL) + int(G.doorR) + int(G.light != null) + int(G.cams) + int(G.vent) + int(roam.on and roam.flash)
 
 ## každý den: nejdřív denní směna, pak noc
 func start_night(n: int) -> void:
@@ -1030,7 +1271,7 @@ func new_game(n: int) -> void:
 		"call": {"i": -1, "t": 0.0, "on": true, "ring": 3.2, "lines": lines, "dur": 0.0},
 		"look": 0.0, "lookV": 0.0, "flick": 0.0, "ambT": randf_range(12, 25), "chatT": randf_range(25, 45), "tip": null,
 		"task": null, "damaged": false, "friend": false, "work": null, "hits": 0, "axe": false, "swingT": 0.0, "sys": null, "sysMsg": 0.0,
-		"dialog": null, "talked": false, "rep": null, "sq": sq_new(),
+		"dialog": null, "talked": false, "rep": null, "sq": sq_new(), "ov": ov_new(), "vent": false, "aV": 0.0,
 	}
 	if n == 3:
 		G.task = {"step": 0, "bake": 0.0}
@@ -1071,6 +1312,17 @@ func toggle_door(s: String) -> void:
 	else:
 		G.doorR = not G.doorR
 	audio.sfx("door", -0.8 if s == "L" else 0.8)
+
+func apply_gfx() -> void:
+	var q: int = st_get("gfx_q", 2)
+	get_viewport().scaling_3d_scale = [0.5, 0.7, 0.85, 1.0][clampi(q, 0, 3)]
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, st_get("vol_master", 1.0))))
+
+func toggle_vent() -> void:
+	if scene_ != "play" or G.out or roam.on:
+		return
+	G.vent = not G.vent
+	audio.sfx("door", 0.0)
 
 func set_light(s) -> void:
 	if scene_ != "play" or G.out:
@@ -1377,6 +1629,8 @@ func jumpscare(a: Dictionary) -> void:
 		a.chase = false
 		if a.has("id") and a.pos == D(a).door:
 			retreat(a, false)
+		elif a.has("ov"):
+			ov_home()
 		elif not a.has("id"):
 			sq_go("hub")
 		return
@@ -1386,8 +1640,10 @@ func jumpscare(a: Dictionary) -> void:
 	audio.set_buzz(false)
 	audio.stop_music_box()
 	audio.stop_ambient()
-	audio.scare(a.get("id", "S"))
-	if a.has("id"):
+	audio.scare(a.get("id", "V" if a.has("ov") else "S"))
+	if a.has("ov"):
+		G.ov["talk"] = t_now + audio.voice("O|" + pick(T.LINES_O.scare), 1.0, 0.0, false)
+	elif a.has("id"):
 		audio.voice(("Cscare|" if a.id == "C" else "Vscare|") + pick(_ai_def(a.id).lines.scare), 0.8, 0.0, false)
 	else:
 		SQ["talk"] = t_now + audio.voice("S|" + pick(T.LINES_S.scare), 0.9, 0.0, false)
@@ -1413,6 +1669,14 @@ func win() -> void:
 		st_set("voxies_night", progress)
 	if G.night == 7:
 		st_set("voxies_n7", true)
+	if G.night == 8:
+		var pi := cn_preset_match()
+		if pi > 0:
+			var stars: Dictionary = st_get("voxies_cn_stars", {})
+			stars[str(pi)] = true
+			st_set("voxies_cn_stars", stars)
+	if G.ov.lvl > 0 and randf() < 0.7:
+		say_later(6.5, func(): audio.voice("O|" + pick(T.LINES_O.win), 0.3, 0.0, false))
 	if G.night >= 5:
 		beaten = true
 		st_set("voxies_beaten", true)
@@ -1494,6 +1758,7 @@ func _process(delta: float) -> void:
 			_squirm_n4(t_now)
 		elif SQ.root.visible:
 			_menu_stage_update(t_now, dt)
+	_ov_frame(t_now)
 	vhs_glitch = move_toward(vhs_glitch, 0.0, dt * 2.2)
 	if vhs_rect:
 		var on: bool = st_get("vhs_on", true)
@@ -1555,6 +1820,7 @@ func update(dt: float) -> void:
 		win()
 		return
 	G.aL += ((1.0 if G.doorL else 0.0) - G.aL) * minf(1, dt * 12)
+	G.aV += ((1.0 if G.vent else 0.0) - G.aV) * minf(1, dt * 12)
 	G.aR += ((1.0 if G.doorR else 0.0) - G.aR) * minf(1, dt * 12)
 	G.camA = clampf(G.camA + (dt if G.cams else -dt) * 5, 0, 1)
 	G.camStatic = maxf(0, G.camStatic - dt)
@@ -1574,6 +1840,8 @@ func update(dt: float) -> void:
 		ai_update(a, dt)
 	if G.has("sq"):
 		sq_update(dt)
+	if G.has("ov"):
+		ov_update(dt)
 	if G.sys and not G.sys.broken:
 		G.sys.next -= dt
 		if G.sys.next <= 0:
@@ -2964,6 +3232,8 @@ func stage_rgb(t: float) -> void:
 
 func render(t: float) -> void:
 	var out: bool = G != null and G.get("out", false)
+	if office.get("ventShut"):
+		office.ventShut.position.y = 1.0 + (1.0 - (G.get("aV", 0.0) if G else 0.0))
 	if office.shutL:
 		office.shutL.position.y = DOOR_H * (1 - (G.aL if G else 0.0))
 		office.shutR.position.y = DOOR_H * (1 - (G.aR if G else 0.0))
@@ -3526,6 +3796,7 @@ func d_visit_start() -> void:
 func d_visit_update(dt: float) -> void:
 	G.dvT += dt
 	G.aL += ((1.0 if G.doorL else 0.0) - G.aL) * minf(1, dt * 12)
+	G.aV += ((1.0 if G.vent else 0.0) - G.aV) * minf(1, dt * 12)
 	G.aR += ((1.0 if G.doorR else 0.0) - G.aR) * minf(1, dt * 12)
 	G.camA = clampf(G.camA - dt * 5, 0, 1)
 	day._npc_update(dt)
@@ -3709,4 +3980,58 @@ func _vents() -> void:
 		roam.pitch = atan2(tg.y - 1.6, Vector2(tg.x - p.x, tg.z - p.z).length())
 		await _wait(0.6)
 		await _shot(it[0])
+	get_tree().quit()
+
+func _ovt() -> void:
+	await _wait(1.0)
+	scene_ = "settings"
+	await _wait(0.8)
+	await _shot("settings")
+	scene_ = "custom"
+	await _wait(1.2)
+	await _shot("cn1")
+	await _wait(0.37)
+	await _shot("cn2")
+	CUSTOM.o = 40
+	CUSTOM.v = 0
+	CUSTOM.c = 0
+	CUSTOM.s = 0
+	new_game(8)
+	scene_ = "play"
+	G.call.on = false
+	G.t = 60.0
+	await _wait(0.5)
+	ov_walk_to(OV_VENT_PARTS, "vp")
+	toggle_cams()
+	await _wait(0.6)
+	select_cam("4")
+	await _wait(2.5)
+	await _shot("ov_cam4")
+	G.ov.pos = "v2"
+	G.ov.path = []
+	await _wait(0.4)
+	await _shot("ov_sensor")
+	toggle_cams()
+	G.ov.pos = "grate"
+	G.ov.side = "V"
+	G.ov.p = OV_GRATE
+	G.look = 0.0
+	await _wait(1.0)
+	await _shot("ov_grate")
+	G.ov.pos = "door"
+	G.ov.side = "L"
+	G.ov.p = SQS.dL.p
+	G.look = 1.0
+	set_light("L")
+	await _wait(0.5)
+	await _shot("ov_door")
+	set_light(null)
+	G.look = 0.0
+	jumpscare(G.ov)
+	await _wait(0.3)
+	await _shot("ov_scare")
+	await _wait(0.6)
+	await _shot("ov_scare2")
+	await _wait(4.0)
+	await _shot("dead")
 	get_tree().quit()
