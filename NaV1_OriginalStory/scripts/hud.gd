@@ -820,9 +820,7 @@ func draw_win() -> void:
 		alpha = a0
 		vhs_osd(game.scene_t, "STOP ■")
 		if game.scene_t > 2.5:
-			big_btn(HW / 2 - 200, 460, 400, 56, "CONTINUE", "end", func():
-				game.scene_ = "ending"
-				game.scene_t = 0.0, true, 22, true)
+			big_btn(HW / 2 - 200, 460, 400, 56, "CONTINUE", "end", func(): start_mini(7), true, 22, true)
 			big_btn(HW / 2 - 200, 532, 400, 56, "MENU", "menu", game.to_menu, true, 22, true)
 		return
 	var roll = clampf((game.scene_t - 0.6) / 0.8, 0, 1)
@@ -1579,7 +1577,7 @@ func draw_mini(t: float) -> void:
 				for k in ws.size():
 					txt(ws[k], HW / 2, 250 + i * 90 + k * 30, 24, "#ff8bea" if i == D.end.size() - 1 else "#ffffff", "center")
 		if M.endT > 1 + D.end.size() * 2.6:
-			big_btn(HW / 2 - 200, 560, 400, 56, "BACK TO EXTRAS" if M.extras else "START NIGHT " + str(M.n), "go", func():
+			big_btn(HW / 2 - 200, 560, 400, 56, "BACK TO EXTRAS" if M.extras else ("CONTINUE" if M.n == 7 else "START NIGHT " + str(M.n)), "go", func():
 				var n: int = M.n
 				var ex: bool = M.extras
 				M = null
@@ -1588,6 +1586,9 @@ func draw_mini(t: float) -> void:
 					game.scene_ = "extras"
 					game.scene_t = 0.0
 					game.audio.start_menu_song()
+				elif n == 7:
+					game.scene_ = "ending"
+					game.scene_t = 0.0
 				else:
 					game.new_game(n))
 

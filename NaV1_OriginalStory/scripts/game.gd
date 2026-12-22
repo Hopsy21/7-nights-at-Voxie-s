@@ -665,6 +665,8 @@ func _build_menu_stage() -> void:
 			SQ.eye = el
 	r.visible = false
 
+const SQ_ARM := 1.15  # paže dolů z T-pózy
+
 func _squirm_pose(t: float) -> void:
 	if SQ.sk == null:
 		return
@@ -679,8 +681,8 @@ func _squirm_pose(t: float) -> void:
 	rot.call("torso", Vector3(0, b * 0.18 * d, b * 0.08 * d))
 	rot.call("chest", Vector3(0.06 * absf(b) * d, -b * 0.14 * d, 0))
 	rot.call("head", Vector3(0.15 * absf(b) * d + tw * 0.3, tw * 0.6, b * 0.2 * d + tw * 0.9))
-	rot.call("L_arm", Vector3(0, 0, -0.5 * maxf(b, 0) * d))
-	rot.call("R_arm", Vector3(0, 0, 0.5 * maxf(-b, 0) * d))
+	rot.call("L_arm", Vector3(0.35, 0, SQ_ARM - 0.5 * maxf(b, 0) * d))
+	rot.call("R_arm", Vector3(0.35, 0, -SQ_ARM + 0.5 * maxf(-b, 0) * d))
 	rot.call("tail", Vector3(0, b * 0.4, 0))
 
 func _menu_stage_update(t: float, dt: float) -> void:
@@ -789,7 +791,7 @@ func usage() -> int:
 
 ## každý den: nejdřív denní směna, pak noc
 func start_night(n: int) -> void:
-	if n >= 2 and n <= 7 and T.MINIS.has(str(n)):
+	if n >= 2 and n <= 6 and T.MINIS.has(str(n)):
 		hud.start_mini(n)  # přes den minihra, pak noc
 	elif n >= 1 and n <= 7:
 		new_game(n)
