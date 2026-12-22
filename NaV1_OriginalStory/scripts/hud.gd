@@ -781,6 +781,21 @@ func draw_dead() -> void:
 
 func draw_win() -> void:
 	var G = game.G
+	if G.get("fired", false):
+		# noc 7: D. tě vyhodil z kanceláře
+		vhs_title("YOU'RE FIRED", HW / 2, 250, 72, "center")
+		var a0 = alpha
+		alpha = clampf(game.scene_t - 0.8, 0, 1)
+		txt("Voxie's Fun Factory · Notice of termination", HW / 2, 320, 22, "#e6e6e6", "center")
+		txt("\"I'll deal with them myself.\"  – D.", HW / 2, 370, 24, "#9fd0ff", "center")
+		alpha = a0
+		vhs_osd(game.scene_t, "STOP ■")
+		if game.scene_t > 2.5:
+			big_btn(HW / 2 - 200, 460, 400, 56, "CONTINUE", "end", func():
+				game.scene_ = "ending"
+				game.scene_t = 0.0, true, 22, true)
+			big_btn(HW / 2 - 200, 532, 400, 56, "MENU", "menu", game.to_menu, true, 22, true)
+		return
 	var roll = clampf((game.scene_t - 0.6) / 0.8, 0, 1)
 	# výřez: čísla mimo okno zakryjeme
 	txt("5:00", HW / 2, 310 - roll * 140, 100, "#ffffff", "center")

@@ -2904,10 +2904,13 @@ func d_visit_start() -> void:
 	G.dv = true
 	G.dvT = 0.0
 	G.dvL = [
-		"Hej! To jsem já, D. Neboj, mám klíč.",
-		"Je pět. Animatronici se v tuhle dobu vždycky vrací na pódium. Máme chvíli.",
-		"Tenkrát jsem utekl a nechal tu všechny. Dneska to bude jinak.",
-		"Pojď. Odvedu tě ven dřív, než bude šest. Tuhle noc už nikdo nezůstane uvnitř.",
+		"Hey! Open up, it's D. I've got the key.",
+		"What are you still doing here? Get up. Get out of that chair.",
+		"You weren't supposed to dig into any of this. The cameras, the office, the old suits…",
+		"You're fired. As of right now. Leave the badge on the desk.",
+		"Don't look at me like that. This was never your mess to clean up.",
+		"I'll deal with them myself. Alone. Like I should have back in '97.",
+		"Go. Front door's open. And don't come back.",
 	]
 	G.dvNext = 2.5
 	for a in ai_list():
@@ -2927,8 +2930,8 @@ func d_visit_start() -> void:
 		audio.sfx("door", 0.8)
 	audio.sfx("knock", 0.9)
 	var N: Dictionary = day.npcs["D."]
-	day._place("D.", Vector3(5, 0, -3.5), 0)
-	day.walk_npc("D.", Vector3(2.0, 0, 1.4))
+	day._place("D.", Vector3(4.1, 0, -4.0), 0)
+	day.walk_npc("D.", Vector3(1.9, 0, 1.4))
 
 func d_visit_update(dt: float) -> void:
 	G.dvT += dt
@@ -2940,6 +2943,7 @@ func d_visit_update(dt: float) -> void:
 	if G.dvNext <= 0:
 		if G.dvL.is_empty():
 			day.npcs["D."].rig.root.visible = false
+			G["fired"] = true
 			win()
 			return
 		var text: String = G.dvL.pop_front()
