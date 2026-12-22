@@ -1,126 +1,208 @@
 {
  "2": {
-  "title": "ARCHIV 1997 · OSLAVA",
-  "hero": "voxie",
+  "title": "ARCHIVE 1998 · OUR SONG",
+  "hero": "kid",
   "bg": "party",
   "len": 2300,
-  "intro": "14. června 1997, 20:00. Narozeninová oslava. Jsi Voxie – teda pan Vojtěch v kostýmu. Rozdej dorty!",
+  "intro": "1998. Your birthday party at Voxie's. You stand at the stage, clapping for Squirm. Walk to him!",
   "goals": [
    {
     "x": 520,
-    "kind": "kid",
-    "c": "#ff6b6b",
-    "text": "Dort pro Aničku! „Děkuju, Voxie!“"
+    "kind": "squirm",
+    "text": "Squirm: \"Check, one, two... IS THAT YOU? My number one fan is BACK!\""
    },
    {
-    "x": 900,
-    "kind": "kid",
-    "c": "#6bb2ff",
-    "text": "Dort pro Tomáše! „Voxie, proč ti nesvítí oči?“"
+    "x": 1000,
+    "kind": "guitar",
+    "text": "You showed Squirm your inflatable guitar. His personality chip saved you as his Number One Fan."
    },
    {
-    "x": 1300,
-    "kind": "kid",
-    "c": "#7cff6b",
-    "text": "Dort pro Ellu! „Cocoo, pojď si hrát!“"
+    "x": 1500,
+    "kind": "note",
+    "text": "The chorus of our song. Squirm will replay this one memory for over 25 years."
    },
    {
-    "x": 1750,
-    "kind": "bunny",
-    "text": "Cocoa: „Pane Vojtěchu, ten oblek jiskří…“"
-   },
-   {
-    "x": 2100,
+    "x": 2050,
     "kind": "cake",
-    "text": "Poslední dort. Oslavenec sfoukne svíčky…"
+    "text": "End of the show. Squirm: \"Come back tomorrow? Promise?\""
    }
   ],
   "end": [
-   "Pak zhasla světla.",
-   "Děti utekly s rodiči ven. Zámky dveří se samy zamkly.",
-   "Na pódiu zůstal jen Voxie. A z kostýmu bylo slyšet: „Pomoc… nejde to sundat.“"
+   "The place closed. Squirm stayed alone in the dark.",
+   "Nobody ever reprogrammed his chip. He tuned his strings every night.",
+   "When you return as the night guard, he will recognize you. Front row, forever!"
   ]
  },
  "3": {
-  "title": "ARCHIV 1997 · SCHOVKA",
+  "title": "ARCHIVE 1997 · HIDE AND SEEK",
   "hero": "bunny",
   "bg": "arcade",
   "len": 2300,
-  "intro": "Ta samá noc, 21:30. Jsi Cocoa. V herně se ztratila malá holčička. Najdi ji.",
+  "intro": "Spring 1997. You are Cocoa. Ema is afraid of the dark and hiding. Find her before the shadow does.",
   "goals": [
    {
     "x": 600,
     "kind": "cab",
-    "text": "Za automatem nikdo není…"
+    "text": "Nobody behind the arcade cabinet... only dust and old tickets."
    },
    {
     "x": 1100,
     "kind": "tube",
-    "text": "„Cocoo? Bojím se tmy.“ – „Neboj, jsem tady. Schovej se v trubkách.“"
+    "text": "\"Cocoa? I am scared of the dark.\" - \"Do not worry, I am here. Hide in the pipes.\""
    },
    {
     "x": 1600,
     "kind": "shadow",
-    "text": "Ve tmě stojí Voxie. Oči mu nesvítí. „Kde jsou všichni? Nevidím…“"
+    "text": "Hollow Bunny stands in the dark. \"Ema... are we playing hide and seek?\" Cocoa stays silent."
    },
    {
     "x": 2050,
     "kind": "door",
-    "text": "Cocoa otevřela zadní dveře. Holčička utekla ven k mámě."
+    "text": "Cocoa hid Ema in the pipes. But nobody ever found her again."
    }
   ],
   "end": [
-   "Cocoa se vrátila pro pana Vojtěcha.",
-   "Ale Voxie už nemluvil. Jen šel. Pomalu. Ke kanceláři.",
-   "Od té noci Cocoa čeká na někoho, kdo jí pomůže ho dostat ven."
+   "Ema never came home from the pipes.",
+   "Her soul woke up inside Cocoa. That is why Cocoa hears two voices.",
+   "Since that night, Cocoa has been waiting for someone to help her."
   ]
  },
  "4": {
-  "title": "ARCHIV 1997 · OBCHŮZKA",
-  "hero": "guard",
-  "bg": "hall",
+  "title": "NIGHT 3 · COCOA AND THE PIZZA",
+  "hero": "bunny",
+  "bg": "party",
   "len": 2300,
-  "intro": "15. června 1997, 2:00. Jsi noční hlídač. Ten, co ti teď volá. Udělej obchůzku.",
+  "intro": "Night 3. Cocoa wants to bring you a pizza. Help her bake it in the right order, before Voxie finds you.",
   "goals": [
    {
-    "x": 550,
-    "kind": "paper",
-    "text": "Policejní páska. Na papíře: „Nehoda. Spis uzavřen.“"
+    "x": 520,
+    "kind": "pizza",
+    "text": "Cocoa: \"I brought you a pizza! Hee hee. Dough first!\""
    },
    {
     "x": 1000,
-    "kind": "ticket",
-    "text": "Kapitán Ticket sám počítá: LÍSTKY 0/5. „Kdo má pět, dostane klíč.“"
+    "kind": "kid",
+    "c": "#ff6b6b",
+    "text": "The order: cheese, tomato, cheese. Cocoa sings it so she does not forget."
    },
    {
     "x": 1500,
     "kind": "voxie",
-    "text": "Voxie stojí u dveří kanceláře. Klepe. „Pusť mě. Prosím.“"
+    "text": "Footsteps in the hall. Voxie: \"Who wants cake?\" Quick, the oven!"
    },
    {
-    "x": 2000,
-    "kind": "lock",
-    "text": "ZAMČENÁ MÍSTNOST – kancelář pana Vojtěcha. Hlídač si vzal klíč a utekl."
+    "x": 2050,
+    "kind": "cake",
+    "text": "The pizza is ready. Cocoa: \"Enjoy your meal! And thank you for everything.\""
    }
   ],
   "end": [
-   "Hlídač dal druhý den výpověď.",
-   "Herna zavřela. Animatronici zůstali zapnutí. Nikdo nevěděl, jak je vypnout.",
-   "Pět lístků. Někde v herně. A klíč, který se nikdy nevrátil."
+   "Cocoa does not bring you pizza for no reason. It is her way of saying: you are not alone here.",
+   "In ninety-seven she had her first show. And her last one.",
+   "Now she guards you, just like you guard the doors."
   ]
  },
  "5": {
-  "title": "ARCHIV 1997 · ZÁMKY OBLEKU",
-  "hero": "man",
+  "title": "NIGHT 4 · REPAIRING COCOA VX84",
+  "hero": "guard",
+  "bg": "backstage",
+  "len": 2300,
+  "intro": "Night 4. Cocoa is broken in Parts and Service. Find the VX84 semiconductor and repair her.",
+  "goals": [
+   {
+    "x": 520,
+    "kind": "cab",
+    "text": "A crate full of parts. VX81, VX82... you need VX84."
+   },
+   {
+    "x": 1000,
+    "kind": "chip",
+    "text": "Semiconductor VX84! Cocoa and Squirm are the new 1997 generation: no springs, just chips and wires."
+   },
+   {
+    "x": 1500,
+    "kind": "bunny",
+    "text": "\"E... m... a...? Where... am... I...?\" Two voices. One is Cocoa's. The other one..."
+   },
+   {
+    "x": 2050,
+    "kind": "door",
+    "text": "Restart. \"I... I can see again! Thank you, friend!\""
+   }
+  ],
+  "end": [
+   "After the repair, Cocoa can see again. And Ema inside finally stops screaming. She sleeps.",
+   "\"You fixed me. Now I will guard you.\"",
+   "But Voxie broke after the anniversary. He no longer reacts to light like before."
+  ]
+ },
+ "6": {
+  "title": "CAPTAIN TICKET · FIVE TICKETS",
+  "hero": "guard",
   "bg": "hall",
   "len": 2400,
-  "sl": true,
-  "intro": "„Tyhle springlock obleky jsou naprosto v pohodě, není se čeho bát…“",
-  "goals": [],
+  "intro": "Captain Ticket guards five tickets. Whoever finds them opens Mr. Vojtech's office, where the suit switch is.",
+  "goals": [
+   {
+    "x": 450,
+    "kind": "ticket",
+    "text": "Captain Ticket: \"TICKETS 0/5. Five tickets, one key.\""
+   },
+   {
+    "x": 950,
+    "kind": "paper",
+    "text": "Police tape from 1997. \"Accident. Case closed.\" Nobody asked more."
+   },
+   {
+    "x": 1500,
+    "kind": "voxie",
+    "text": "Voxie stands at the office door. He knocks. \"Let me out. Please.\""
+   },
+   {
+    "x": 2050,
+    "kind": "lock",
+    "text": "Mr. Vojtech's office. Behind the door is the switch. And the truth."
+   }
+  ],
   "end": [
-   "Bývalý hlídač už se z chodby nevrátil.",
-   "Pružinové zámky obleku selhaly.",
-   "Od té noci se v herně nic nevypíná."
+   "Five tickets. One key. One office the former guard never opened.",
+   "He ran away. You came back.",
+   "And Squirm recognizes you. The only one without a soul stands on your side."
+  ]
+ },
+ "7": {
+  "title": "AFTER NIGHT 7 · THE FIRE",
+  "hero": "guard",
+  "bg": "hall",
+  "len": 2400,
+  "intro": "You survived seven nights and left. But someone still walks on the cameras. Who moved? Watch carefully...",
+  "goals": [
+   {
+    "x": 500,
+    "kind": "camera",
+    "text": "Camera 1: the stage. Squirm holds his guitar. \"Nobody touches my fan!\""
+   },
+   {
+    "x": 1000,
+    "kind": "bunny",
+    "text": "Camera 2: the kitchen. Cocoa sings a lullaby. The kind mothers sing to little girls."
+   },
+   {
+    "x": 1550,
+    "kind": "voxie",
+    "text": "Camera 3: the hall. Voxie looks into the camera. And starts running."
+   },
+   {
+    "x": 2100,
+    "kind": "fire",
+    "shake": 1.0,
+    "text": "Then the cameras went dark. The place burned down. Voxie stayed burnt."
+   }
+  ],
+  "end": [
+   "Voxie's Fun Factory burned down after you left.",
+   "Voxie was burnt, but Mr. Vojtech stayed inside him. The fire did not set him free.",
+   "In the burned building, someone searches for clues. And burnt Voxie is still waiting there."
   ]
  }
 }

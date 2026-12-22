@@ -1,0 +1,319 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>7 Nights at Voxie's – Minigames</title>
+<style>body{margin:0;background:#07040c;color:#fff;font-family:system-ui,sans-serif;text-align:center}
+h1{color:#7ff4ff;font-size:20px;margin:10px 4px 2px}.sub{color:#ff8bea;margin:0 0 8px;font-size:14px}
+button{background:#2a1640;color:#fff;border:2px solid #ff2bd6;border-radius:10px;padding:12px;margin:5px;width:92%;max-width:520px;font-size:16px}
+canvas{width:100%;max-width:960px;aspect-ratio:16/9;background:#07040c;touch-action:none;display:none;margin:0 auto}
+#back{display:none}</style></head><body>
+<h1>7 NIGHTS AT VOXIE'S – MINIGAMES</h1><p class="sub">Hold left / right side to walk, like in the game</p>
+<div id="menu"></div><canvas id="cv" width="1280" height="720"></canvas>
+<button id="back" onclick="menu()">◀ BACK TO MINIGAMES</button>
+<script>
+const MINIS={
+ "2": {
+  "title": "ARCHIVE 1998 · OUR SONG",
+  "hero": "kid",
+  "bg": "party",
+  "len": 2300,
+  "intro": "1998. Your birthday party at Voxie's. You stand at the stage, clapping for Squirm. Walk to him!",
+  "goals": [
+   {
+    "x": 520,
+    "kind": "squirm",
+    "text": "Squirm: \"Check, one, two... IS THAT YOU? My number one fan is BACK!\""
+   },
+   {
+    "x": 1000,
+    "kind": "guitar",
+    "text": "You showed Squirm your inflatable guitar. His personality chip saved you as his Number One Fan."
+   },
+   {
+    "x": 1500,
+    "kind": "note",
+    "text": "The chorus of our song. Squirm will replay this one memory for over 25 years."
+   },
+   {
+    "x": 2050,
+    "kind": "cake",
+    "text": "End of the show. Squirm: \"Come back tomorrow? Promise?\""
+   }
+  ],
+  "end": [
+   "The place closed. Squirm stayed alone in the dark.",
+   "Nobody ever reprogrammed his chip. He tuned his strings every night.",
+   "When you return as the night guard, he will recognize you. Front row, forever!"
+  ]
+ },
+ "3": {
+  "title": "ARCHIVE 1997 · HIDE AND SEEK",
+  "hero": "bunny",
+  "bg": "arcade",
+  "len": 2300,
+  "intro": "Spring 1997. You are Cocoa. Ema is afraid of the dark and hiding. Find her before the shadow does.",
+  "goals": [
+   {
+    "x": 600,
+    "kind": "cab",
+    "text": "Nobody behind the arcade cabinet... only dust and old tickets."
+   },
+   {
+    "x": 1100,
+    "kind": "tube",
+    "text": "\"Cocoa? I am scared of the dark.\" - \"Do not worry, I am here. Hide in the pipes.\""
+   },
+   {
+    "x": 1600,
+    "kind": "shadow",
+    "text": "Hollow Bunny stands in the dark. \"Ema... are we playing hide and seek?\" Cocoa stays silent."
+   },
+   {
+    "x": 2050,
+    "kind": "door",
+    "text": "Cocoa hid Ema in the pipes. But nobody ever found her again."
+   }
+  ],
+  "end": [
+   "Ema never came home from the pipes.",
+   "Her soul woke up inside Cocoa. That is why Cocoa hears two voices.",
+   "Since that night, Cocoa has been waiting for someone to help her."
+  ]
+ },
+ "4": {
+  "title": "NIGHT 3 · COCOA AND THE PIZZA",
+  "hero": "bunny",
+  "bg": "party",
+  "len": 2300,
+  "intro": "Night 3. Cocoa wants to bring you a pizza. Help her bake it in the right order, before Voxie finds you.",
+  "goals": [
+   {
+    "x": 520,
+    "kind": "pizza",
+    "text": "Cocoa: \"I brought you a pizza! Hee hee. Dough first!\""
+   },
+   {
+    "x": 1000,
+    "kind": "kid",
+    "c": "#ff6b6b",
+    "text": "The order: cheese, tomato, cheese. Cocoa sings it so she does not forget."
+   },
+   {
+    "x": 1500,
+    "kind": "voxie",
+    "text": "Footsteps in the hall. Voxie: \"Who wants cake?\" Quick, the oven!"
+   },
+   {
+    "x": 2050,
+    "kind": "cake",
+    "text": "The pizza is ready. Cocoa: \"Enjoy your meal! And thank you for everything.\""
+   }
+  ],
+  "end": [
+   "Cocoa does not bring you pizza for no reason. It is her way of saying: you are not alone here.",
+   "In ninety-seven she had her first show. And her last one.",
+   "Now she guards you, just like you guard the doors."
+  ]
+ },
+ "5": {
+  "title": "NIGHT 4 · REPAIRING COCOA VX84",
+  "hero": "guard",
+  "bg": "backstage",
+  "len": 2300,
+  "intro": "Night 4. Cocoa is broken in Parts and Service. Find the VX84 semiconductor and repair her.",
+  "goals": [
+   {
+    "x": 520,
+    "kind": "cab",
+    "text": "A crate full of parts. VX81, VX82... you need VX84."
+   },
+   {
+    "x": 1000,
+    "kind": "chip",
+    "text": "Semiconductor VX84! Cocoa and Squirm are the new 1997 generation: no springs, just chips and wires."
+   },
+   {
+    "x": 1500,
+    "kind": "bunny",
+    "text": "\"E... m... a...? Where... am... I...?\" Two voices. One is Cocoa's. The other one..."
+   },
+   {
+    "x": 2050,
+    "kind": "door",
+    "text": "Restart. \"I... I can see again! Thank you, friend!\""
+   }
+  ],
+  "end": [
+   "After the repair, Cocoa can see again. And Ema inside finally stops screaming. She sleeps.",
+   "\"You fixed me. Now I will guard you.\"",
+   "But Voxie broke after the anniversary. He no longer reacts to light like before."
+  ]
+ },
+ "6": {
+  "title": "CAPTAIN TICKET · FIVE TICKETS",
+  "hero": "guard",
+  "bg": "hall",
+  "len": 2400,
+  "intro": "Captain Ticket guards five tickets. Whoever finds them opens Mr. Vojtech's office, where the suit switch is.",
+  "goals": [
+   {
+    "x": 450,
+    "kind": "ticket",
+    "text": "Captain Ticket: \"TICKETS 0/5. Five tickets, one key.\""
+   },
+   {
+    "x": 950,
+    "kind": "paper",
+    "text": "Police tape from 1997. \"Accident. Case closed.\" Nobody asked more."
+   },
+   {
+    "x": 1500,
+    "kind": "voxie",
+    "text": "Voxie stands at the office door. He knocks. \"Let me out. Please.\""
+   },
+   {
+    "x": 2050,
+    "kind": "lock",
+    "text": "Mr. Vojtech's office. Behind the door is the switch. And the truth."
+   }
+  ],
+  "end": [
+   "Five tickets. One key. One office the former guard never opened.",
+   "He ran away. You came back.",
+   "And Squirm recognizes you. The only one without a soul stands on your side."
+  ]
+ },
+ "7": {
+  "title": "AFTER NIGHT 7 · THE FIRE",
+  "hero": "guard",
+  "bg": "hall",
+  "len": 2400,
+  "intro": "You survived seven nights and left. But someone still walks on the cameras. Who moved? Watch carefully...",
+  "goals": [
+   {
+    "x": 500,
+    "kind": "camera",
+    "text": "Camera 1: the stage. Squirm holds his guitar. \"Nobody touches my fan!\""
+   },
+   {
+    "x": 1000,
+    "kind": "bunny",
+    "text": "Camera 2: the kitchen. Cocoa sings a lullaby. The kind mothers sing to little girls."
+   },
+   {
+    "x": 1550,
+    "kind": "voxie",
+    "text": "Camera 3: the hall. Voxie looks into the camera. And starts running."
+   },
+   {
+    "x": 2100,
+    "kind": "fire",
+    "shake": 1.0,
+    "text": "Then the cameras went dark. The place burned down. Voxie stayed burnt."
+   }
+  ],
+  "end": [
+   "Voxie's Fun Factory burned down after you left.",
+   "Voxie was burnt, but Mr. Vojtech stayed inside him. The fire did not set him free.",
+   "In the burned building, someone searches for clues. And burnt Voxie is still waiting there."
+  ]
+ }
+};
+const HW=1280,HH=720,ground=560;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let M=null,keys={},hold=0,last=0;
+function menu(){M=null;cv.style.display='none';document.getElementById('back').style.display='none';
+ const m=document.getElementById('menu');m.style.display='block';
+ m.innerHTML=Object.keys(MINIS).map(n=>'<button onclick="start('+n+')">'+MINIS[n].title+'</button>').join('');}
+function start(n){const D=MINIS[n];M={hero:D.hero,shake:0,n:n,def:D,x:120,i:0,msg:D.intro,msgT:5,phase:'play',endT:0,dir:0,walk:0};
+ document.getElementById('menu').style.display='none';cv.style.display='block';
+ document.getElementById('back').style.display='inline-block';last=performance.now();requestAnimationFrame(loop);}
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+function ptr(e){const r=cv.getBoundingClientRect(),x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+ hold=x<r.width/2?-1:1;}
+cv.addEventListener('touchstart',e=>{e.preventDefault();ptr(e)},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();ptr(e)},{passive:false});
+cv.addEventListener('touchend',()=>hold=0);
+cv.addEventListener('mousedown',ptr);addEventListener('mouseup',()=>hold=0);
+cv.addEventListener('click',e=>{if(!M||M.phase!=='play')return;const r=cv.getBoundingClientRect();
+ const x=(e.clientX-r.left)*HW/r.width,y=(e.clientY-r.top)*HH/r.height;
+ if(x>HW-210&&x<HW-20&&y>20&&y<60){M.phase='end';M.endT=10;}});
+function px(x,y,w,h,c){ctx.globalAlpha=1;ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+function rect(x,y,w,h,c){px(x,y,w,h,c);}
+function txt(s,x,y,size,c,align){ctx.fillStyle=c;ctx.font='bold '+size+'px system-ui,sans-serif';
+ ctx.textAlign=align==='center'?'center':'left';ctx.fillText(s,x,y);}
+function hsl(h,s,l){return 'hsl('+((h%360)+360)%360+','+(s*100)+'%,'+(l*100)+'%)';}
+function sprite(kind,x,y,c,t,f){f=f||1;const P=6*f,st=Math.sin(t)>0?1:0;
+ const R=(a,b,w,h,col)=>px(x+a*P,y+b*P,w*P,h*P,col);
+ if(kind==='voxie'){R(-4,-24,3,3,'#5a3716');R(1,-24,3,3,'#5a3716');R(-4,-22,8,7,'#8a5a2b');R(-3,-20,2,2,'#fff');R(1,-20,2,2,'#fff');R(-1,-17,2,1,'#2a1608');R(-4,-15,8,8,'#8a5a2b');R(-2,-14,4,1,'#ff2bd6');R(-2,-12,4,4,'#d6a064');R(-3,-7,2,7-st,'#8a5a2b');R(1,-7,2,6+st,'#8a5a2b');}
+ else if(kind==='bunny'){R(-3,-30,2,8,'#7a4a2a');R(1,-30,2,8,'#7a4a2a');R(-4,-22,8,7,'#9a6238');R(-3,-20,2,2,'#111');R(1,-20,2,2,'#111');R(-1,-17,2,1,'#5a2a1a');R(-3,-15,6,1,'#fff');R(-3,-14,6,7,'#9a6238');R(-3,-7,2,7-st,'#9a6238');R(1,-7,2,6+st,'#9a6238');}
+ else if(kind==='guard'){R(-3,-23,6,2,'#1a2a5a');R(-3,-21,6,5,'#e0b090');R(-2,-19,1,1,'#111');R(1,-19,1,1,'#111');R(-4,-16,8,9,'#2a3a7a');R(-1,-15,2,1,'#ffe46b');R(-3,-7,2,7-st,'#1a1a2a');R(1,-7,2,6+st,'#1a1a2a');
+  ctx.fillStyle='rgba(255,242,196,0.18)';ctx.beginPath();ctx.moveTo(x+4*P,y-13*P);ctx.lineTo(x+60*P,y-30*P);ctx.lineTo(x+60*P,y+2*P);ctx.fill();}
+ else if(kind==='man'){R(-3,-25,6,2,'#3a2412');R(-3,-23,6,6,'#e0b090');R(-2,-21,1,1,'#111');R(1,-21,1,1,'#111');R(-1,-18,2,1,'#a05040');R(-4,-17,8,10,'#2a7a4a');R(-1,-16,2,1,'#ffe46b');R(-3,-7,2,7-st,'#2a2a3a');R(1,-7,2,6+st,'#2a2a3a');}
+ else if(kind==='kid'){R(-2,-15,4,2,c);R(-1,-17,2,2,'#ffe46b');R(-2,-13,4,4,'#e8b890');R(-1,-12,1,1,'#111');R(1,-12,1,1,'#111');R(-2,-9,4,5,c);R(-2,-4,1,4,'#333');R(1,-4,1,4,'#333');}
+ else if(kind==='cake'){R(-4,-8,8,1,'#ddd');R(-3,-12,6,4,'#ff8bea');R(-3,-12,6,1,'#fff');
+  for(let i=0;i<3;i++){R(-2+i*2,-14,1,2,'#fff');if(Math.sin(t*3+i)>-0.5)R(-2+i*2,-15,1,1,'#ffb000');}R(-1,-8,2,8,'#6a4a2a');}
+ else if(kind==='cab'){R(-4,-26,8,26,'#1d1a2a');R(-3,-24,6,4,hsl(t*60,0.8,0.55));R(-3,-19,6,1,'#ff3b3b');}
+ else if(kind==='tube'){ctx.strokeStyle='#3bb2ff';ctx.lineWidth=3*P;ctx.beginPath();ctx.arc(x,y-14*P,10*P,0,7);ctx.stroke();R(-1,-16,1,1,'#fff');R(1,-16,1,1,'#fff');}
+ else if(kind==='shadow'){ctx.globalAlpha=0.85;R(-5,-26,3,3,'#111');R(2,-26,3,3,'#111');R(-5,-24,10,24,'#0a0a0a');ctx.globalAlpha=1;}
+ else if(kind==='door'){R(-5,-30,10,30,'#3a2a1a');R(-4,-34,8,3,'#1a6a2a');R(3,-16,1,2,'#ffe46b');}
+ else if(kind==='paper'){R(-12,-10,24,2,'#ffd000');R(-4,-6,8,6,'#ddd');}
+ else if(kind==='ticket'){R(-5,-32,10,32,'#1a3a6a');R(-6,-34,12,2,'#111');R(-3,-26,6,3,'#000');R(-2,-25,4,1,'#ff3b3b');R(-1,-18,2,4,'#ffb3d0');}
+ else if(kind==='lock'){R(-5,-30,10,30,'#2a2a2a');R(-1,-16,2,3,'#ffe46b');R(-4,-34,8,3,'#660000');}
+ else if(kind==='squirm'){R(-2,-28,4,3,'#ff2bd6');R(-1,-31,2,3,'#ffe46b');R(-4,-25,8,8,'#37c8a3');R(-3,-23,2,2,'#111');R(1,-23,2,2,'#111');R(-2,-19,4,1,'#fff');R(-3,-17,6,6,'#2aa184');R(-3,-11,6,2,'#37c8a3');R(-3,-9,6,2,'#2aa184');R(-3,-7,2,7-st,'#2aa184');R(1,-7,2,6+st,'#2aa184');R(3,-14,5,5,'#8a5a2b');R(7,-18,2,5,'#6a4420');R(4,-13,2,2,'#2a1608');}
+ else if(kind==='guitar'){R(-3,-12,6,6,'#ff8bea');R(-1,-10,2,2,'#2a1608');R(2,-18,2,7,'#ff8bea');R(2,-20,3,2,'#d64bb0');}
+ else if(kind==='note'){R(-1,-22,1,12,'#7ff4ff');R(-1,-22,4,2,'#7ff4ff');R(-3,-12,3,3,'#7ff4ff');R(2,-10,3,3,'#ff8bea');R(4,-20,1,10,'#ff8bea');}
+ else if(kind==='pizza'){R(-6,-14,12,2,'#ddd');R(-5,-16,10,2,'#ffb000');R(-4,-16,2,1,'#d01020');R(1,-16,2,1,'#d01020');R(-1,-14,2,14,'#6a4a2a');}
+ else if(kind==='chip'){R(-4,-16,8,8,'#1a3a2a');R(-2,-14,4,4,'#37c8a3');R(-1,-13,2,1,'#fff');
+  for(let i=0;i<4;i++){R(-5,-15+i*2,1,1,'#c0c0c0');R(4,-15+i*2,1,1,'#c0c0c0');}R(-1,-8,2,8,'#333');}
+ else if(kind==='camera'){R(-4,-30,8,5,'#2a2a33');R(4,-29,3,3,'#15151c');R(5,-28,1,1,Math.sin(t*3)>0?'#ff3b3b':'#660000');R(-1,-25,2,25,'#22222a');}
+ else if(kind==='fire'){R(-6,-4,12,4,'#3a2a1a');
+  for(let i=0;i<5;i++){const fh=6+Math.floor(Math.abs(Math.sin(t*4+i*1.7))*8);R(-5+i*2,-4-fh,2,fh,i%2?'#ffb000':'#ff6b00');}R(-2,-12,4,8,'#ffe46b');}
+ else if(kind==='burnt'){R(-4,-24,3,3,'#1a120a');R(1,-24,3,3,'#1a120a');R(-4,-22,8,7,'#2a1c10');R(-3,-20,2,2,'#ff3b3b');R(1,-20,2,2,'#111');R(-4,-15,8,8,'#2a1c10');R(-2,-12,4,4,'#17100a');R(-3,-7,2,7-st,'#2a1c10');R(1,-7,2,6+st,'#2a1c10');}
+}
+function wrap(s,max){const ws=s.split(' '),ls=[];let cur='';
+ for(const w of ws){if((cur+' '+w).length>max&&cur){ls.push(cur);cur=w;}else cur=cur?cur+' '+w:w;}
+ if(cur)ls.push(cur);return ls;}
+function update(dt){M.msgT-=dt;
+ if(M.phase==='play'){let d=hold;if(keys['arrowleft']||keys['a'])d=-1;if(keys['arrowright']||keys['d'])d=1;
+  M.dir=d;M.x=Math.max(60,Math.min(M.def.len-60,M.x+d*240*dt));if(d)M.walk+=dt*10;
+  const g=M.i<M.def.goals.length?M.def.goals[M.i]:null;
+  if(g&&Math.abs(M.x-g.x)<46){M.msg=g.text;M.msgT=4.5;M.i++;if(g.shake)M.shake=g.shake;}
+  M.shake=Math.max(0,M.shake-dt*0.6);
+  if(!g&&M.msgT<0){M.phase='end';M.endT=0;}}
+ else M.endT+=dt;}
+function draw(t){const D=M.def,cx=Math.max(0,Math.min(D.len-HW,M.x-HW/2));
+ rect(0,0,HW,HH,'#07040c');ctx.save();
+ if(M.shake>0)ctx.translate((Math.random()*24-12)*M.shake,(Math.random()*16-8)*M.shake);
+ let x=-(cx*0.5%160);
+ while(x<HW){
+  if(D.bg==='party'){px(x+40,140,70,90,'#2a1640');
+   px(x+50,150,50,60,['#ff2bd6','#7ff4ff','#ffe46b'][Math.abs(Math.floor((x+cx*0.5)/160))%3]);}
+  if(D.bg==='arcade'){px(x+30,260,60,180,'#120f20');
+   px(x+38,275,44,30,hsl(x+t*40,0.7,Math.sin(t*2+x)>0?0.45:0.25));}
+  if(D.bg==='backstage'){px(x+10,90,150,10,'#2a2a33');px(x+70,100,10,140,'#22222a');px(x+30,400,60,60,'#3a2a1a');px(x+36,406,48,4,'#5a4a2a');}
+  if(D.bg==='hall'){px(x+60,120,20,8,Math.sin(t*9+x)>0.7?'#333':'#fff3c4');px(x+20,230,50,70,'#3b1d6e');}
+  x+=160;}
+ px(0,ground,HW,HH-ground,D.bg==='party'?'#3a1a2a':'#151020');
+ x=-(cx%48);while(x<HW){px(x,ground,24,8,'#2a2040');x+=48;}
+ D.goals.forEach((g,i)=>{const sx=g.x-cx;
+  if(sx>-100&&sx<HW+100){sprite(g.kind,sx,ground,g.c||'#fff',t,1);
+   if(i===M.i)txt('▼',sx,ground-(g.kind==='bunny'?200:230),22,'#ffe46b','center');}});
+ sprite(M.hero,M.x-cx,ground,'#ff6b6b',M.walk,1);
+ ctx.restore();
+ ctx.fillStyle='rgba(0,0,0,0.25)';for(let y=0;y<HH;y+=4)ctx.fillRect(0,y,HW,2);
+ txt(D.title,HW/2,50,26,'#7ff4ff','center');
+ if(M.phase==='play'){
+  if(M.msgT>0){const ls=wrap(M.msg,62);
+   ctx.fillStyle='rgba(0,0,0,0.75)';ctx.beginPath();ctx.roundRect(HW/2-400,80,800,ls.length*28+22,10);ctx.fill();
+   ls.forEach((l,i)=>txt(l,HW/2,108+i*28,21,'#fff','center'));}
+  txt('◀ hold left · hold right ▶',HW/2,690,16,'#888','center');
+  ctx.fillStyle='#2a1640';ctx.fillRect(HW-210,20,190,40);txt('SKIP ▶▶',HW-115,47,16,'#fff','center');
+ }else{ctx.fillStyle='rgba(0,0,0,'+Math.min(0.85,M.endT*0.5)+')';ctx.fillRect(0,0,HW,HH);
+  D.end.forEach((e,i)=>{if(M.endT>1+i*2.6)wrap(e,58).forEach((l,k)=>
+   txt(l,HW/2,250+i*90+k*30,24,i===D.end.length-1?'#ff8bea':'#fff','center'));});
+  if(M.endT>1+D.end.length*2.6)txt('Use BACK TO MINIGAMES below',HW/2,600,18,'#888','center');}}
+function loop(now){if(!M)return;const dt=Math.min(0.05,(now-last)/1000);last=now;
+ update(dt);draw(now/1000);requestAnimationFrame(loop);}
+menu();
+</script></body></html>

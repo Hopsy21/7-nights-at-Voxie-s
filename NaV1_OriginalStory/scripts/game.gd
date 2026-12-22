@@ -147,6 +147,8 @@ func _ready() -> void:
 		_shots_day()
 	elif "--cocoa" in OS.get_cmdline_user_args():
 		_shots_cocoa()
+	elif "--mini" in OS.get_cmdline_user_args():
+		_shots_mini()
 	elif "--n4" in OS.get_cmdline_user_args():
 		_shots_n4sq()
 	elif "--paths" in OS.get_cmdline_user_args():
@@ -786,8 +788,10 @@ func usage() -> int:
 
 ## každý den: nejdřív denní směna, pak noc
 func start_night(n: int) -> void:
-	if n >= 1 and n <= 7:
-		new_game(n)  # denní směny odstraněny – rovnou noc
+	if n >= 2 and n <= 6 and T.MINIS.has(str(n)):
+		hud.start_mini(n)  # přes den minihra, pak noc
+	elif n >= 1 and n <= 7:
+		new_game(n)
 	elif T.MINIS.has(str(n)):
 		hud.start_mini(n)
 	else:
@@ -1256,8 +1260,11 @@ func _process(delta: float) -> void:
 		vhs_rect.visible = on
 		var amt: float = st_get("vhs_amt", 1.0)
 		var camv: bool = scene_ == "play" and G != null and G.cams and G.camA >= 1
-		vhs_rect.material.set_shader_parameter("amt", amt * (1.3 if camv else 1.0))
-		vhs_rect.material.set_shader_parameter("glitch", vhs_glitch + (G.camStatic * 0.5 if camv else 0.0) + (0.35 if randf() < 0.01 else 0.0))
+		# pohled hráče (kancelář, chůze) je bez VHS – jen jemný šum; VHS jen v menu a na kamerách
+		var player_view: bool = scene_ in ["play", "scare", "intro"] and not camv
+		vhs_rect.material.set_shader_parameter("amt", 0.0 if player_view else amt * (1.3 if camv else 1.0))
+		vhs_rect.material.set_shader_parameter("grain", 0.035 * amt if player_view else 0.0)
+		vhs_rect.material.set_shader_parameter("glitch", 0.0 if player_view else vhs_glitch + (G.camStatic * 0.5 if camv else 0.0) + (0.35 if randf() < 0.01 else 0.0))
 	update(dt)
 	render(t_now)
 
@@ -2952,6 +2959,18 @@ func _test_paths() -> void:
 						img.fill_rect(Rect2i(int((q.x - NG.x0) / NG.c * 4) - 1, int((q.z - NG.z0) / NG.c * 4) - 1, 3, 3), cols[ci % cols.size()])
 				ci += 1
 	img.save_png("user://paths.png")
+	get_tree().quit()
+
+func _shots_mini() -> void:
+	for n in [2, 3, 4, 5, 6, 7]:
+		hud.start_mini(n)
+		hud.M.x = 600.0
+		await _wait(1.2)
+		await _shot("mini" + str(n))
+	scene_ = "menu"
+	start_night(1)
+	await _wait(2.0)
+	await _shot("office_novhs")
 	get_tree().quit()
 
 func _shots_ui() -> void:
