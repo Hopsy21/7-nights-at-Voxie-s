@@ -130,31 +130,48 @@ func jumpscare(t, k):
 	for e in C.ears: pitch(e, lerp(-25.0, -40.0, p))
 
 func perform(t, k):
+	# vystoupení na pódiu: Squirm hraje na kytaru, Cocoa tančí a mává mrkví
 	var w = TAU / k.dur
-	var b = sin(w * 2 * t)           # beat
-	var sw = sin(w * t)              # sway L/R
-	off = Vector3(0.12 * sw, -0.08 + 0.08 * abs(b), 0)
+	var b = sin(w * 2 * t)           # beat (2 doby za cyklus)
+	var sw = sin(w * t)              # houpání L/P
 	if C.quad:
-		roll(C.torso, 8 * sw); pitch(C.torso, -10)
+		off = Vector3(0, -0.06 + 0.07 * abs(b), 0)
+		pitch(C.torso, -8 + 4 * b); roll(C.torso, 4 * sw)
 		for i in C.frontlegs.size():
-			var L = C.frontlegs[i]; leg_fwd(L[0], 15 * sin(w * 2 * t + i * PI)); leg_fwd(L[1], -15 * max(0.0, sin(w * 2 * t + i * PI)))
+			var L = C.frontlegs[i]; var ph = max(0.0, sin(w * 2 * t + i * PI))
+			leg_fwd(L[0], 14 * ph); leg_fwd(L[1], -18 * ph)
 		for i in C.backlegs.size():
-			var L = C.backlegs[i]; leg_fwd(L[0], 12 * sin(w * 2 * t + i * PI + PI)); leg_fwd(L[1], -12 * max(0.0, sin(w * 2 * t + i * PI + PI)))
-		yaw(C.tail, 30 * sw)
+			var L = C.backlegs[i]; leg_fwd(L[0], 6 * sin(w * 2 * t + i * PI))
+		yaw(C.tail, 25 * sw)
+		roll(C.chest, -3 * sw); pitch(C.head, 14 * b); roll(C.head, 9 * sw)
+		# brnkací ruka (dolů ke kytaře, rychlé brnkání)
+		var s = C.sR; var A = C.armR
+		arm_down(A[0], s, 58); arm_fwd(A[0], s, 38)
+		arm_fwd(A[1], s, 55); arm_down(A[1], s, 8 + 14 * sin(w * 8 * t))
+		roll(A[2], s * 25 * sin(w * 8 * t))
+		# hmatníková ruka (přes tělo nahoru ke krku kytary)
+		var s2 = -C.sR; var B = C.armL
+		arm_down(B[0], s2, 35 + 4 * sw); arm_fwd(B[0], s2, 50)
+		arm_fwd(B[1], s2, 65); arm_down(B[1], s2, -10)
+		roll(B[2], s2 * 10 * sin(w * 4 * t))
 	else:
-		roll(C.spine, 6 * sw)
+		off = Vector3(0.1 * sw, -0.12 + 0.12 * abs(b), 0)
+		roll(C.spine, 7 * sw); roll(C.chest, -4 * sw)
 		for i in C.legs.size():
 			var L = C.legs[i]; var ph = max(0.0, sin(w * t + i * PI))
-			leg_fwd(L[0], 35 * ph); leg_fwd(L[1], -55 * ph); leg_fwd(L[2], 20 * ph)
+			leg_fwd(L[0], 30 * ph); leg_fwd(L[1], -50 * ph); leg_fwd(L[2], 18 * ph)
 		yaw(C.tail, 25 * sw)
-	roll(C.chest, -4 * sw); pitch(C.head, 8 * b); roll(C.head, 10 * sw)
-	# arms: alternating "hands up" on the beat
-	for idx in 2:
-		var A = C.armR if idx == 0 else C.armL; var s = C.sR if idx == 0 else -C.sR
-		var up = 0.5 + 0.5 * sin(w * t + idx * PI)
-		arm_down(A[0], s, lerp(60.0, -10.0, up)); arm_fwd(A[0], s, lerp(15.0, 10.0, up))
-		arm_down(A[1], s, lerp(10.0, -40.0, up)); roll(A[2], s * 20 * b)
-	for e in C.ears: roll(e, 10 * sin(w * 2 * t + e))
+		pitch(C.head, 7 * b); roll(C.head, 12 * sw)
+		# obě ruce roztažené od těla, střídavě nahoru (fandění), mrkev nahoře
+		var s = -C.sR; var A = C.armL
+		var upA = 0.5 + 0.5 * sin(w * t)
+		arm_down(A[0], s, lerp(10.0, -40.0, upA)); arm_fwd(A[0], s, 12)
+		arm_down(A[1], s, -15); roll(A[2], s * 20 * b)
+		var s2 = C.sR; var B = C.armR
+		var upB = 1.0 - upA
+		arm_down(B[0], s2, lerp(20.0, -25.0, upB)); arm_fwd(B[0], s2, 12)
+		arm_down(B[1], s2, -15); roll(B[2], s2 * 20 * b)
+	for e in C.ears: roll(e, 12 * sin(w * 2 * t + e))
 
 const ANIMS = [["Perform", 2.0, true], ["Idle", 4.0, true], ["Wave", 2.0, true], ["Sit", 4.0, true], ["Talk", 3.0, true], ["JumpscareReady", 2.0, true], ["Jumpscare", 1.2, false]]
 
@@ -270,7 +287,7 @@ func _ready():
 		var ap = build(r)
 		var d = GLTFDocument.new(); var s = GLTFState.new(); d.append_from_scene(r, s); d.write_to_filesystem(s, OUT + ch[0] + "_animace.glb")
 		# contact sheet: 6 copies, each frozen at a representative time
-		var times = {"Perform": 0.5, "Idle": 1.0, "Wave": 0.5, "Sit": 1.0, "Talk": 0.7, "JumpscareReady": 0.6, "Jumpscare": 0.5}
+		var times = {"Perform": 0.3, "Idle": 1.0, "Wave": 0.5, "Sit": 1.0, "Talk": 0.7, "JumpscareReady": 0.6, "Jumpscare": 0.5}
 		var holder = Node3D.new(); add_child(holder)
 		var aabb = AABB()
 		for i in ANIMS.size():
