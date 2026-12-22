@@ -25,6 +25,7 @@ var dev_fps = 60
 var dev_fpsT = 0.0
 var dev_frames = 0
 var NEWS_WIN = []
+var news_img = null
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -841,6 +842,25 @@ func draw_news(t: float) -> void:
 	rotate_((1 - k) * -0.25 - 0.02)
 	scale_(0.6 + 0.4 * k, 0.6 + 0.4 * k)
 	translate(-cx, -HH / 2)
+	if not news_secret:
+		# nový článek: Maple Grove Record
+		if news_img == null:
+			news_img = load("res://ui/clanek_pozar.png")
+		var ih2 = HH - 30.0
+		var iw2 = ih2 * news_img.get_width() / news_img.get_height()
+		rect(cx - iw2 / 2 + 8, 25, iw2, ih2, Color(0, 0, 0, 0.5))
+		draw_texture_rect(news_img, Rect2(cx - iw2 / 2, 15, iw2, ih2), false)
+		restore_()
+		noise(0.04)
+		vignette(0.6)
+		if game.scene_t > 4:
+			save_()
+			alpha = clampf((game.scene_t - 4) / 1.5, 0, 1)
+			neon("THE END…?", 150, HH - 40, 30, "#ff2bd6", 18)
+			restore_()
+		if game.scene_t > 6:
+			big_btn(HW - 230, HH - 76, 200, 50, "MENU", "menu", game.to_menu, true, 18)
+		return
 	var x0 = cx - 430
 	var y0 = 30.0
 	var w = 860.0

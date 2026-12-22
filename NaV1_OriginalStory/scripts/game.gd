@@ -147,6 +147,10 @@ func _ready() -> void:
 		_shots_day()
 	elif "--cocoa" in OS.get_cmdline_user_args():
 		_shots_cocoa()
+	elif "--n4" in OS.get_cmdline_user_args():
+		_shots_n4sq()
+	elif "--paths" in OS.get_cmdline_user_args():
+		_test_paths()
 	elif "--ui" in OS.get_cmdline_user_args():
 		_shots_ui()
 	elif "--shots" in OS.get_cmdline_user_args():
@@ -699,6 +703,27 @@ func _menu_stage_update(t: float, dt: float) -> void:
 	if SQ.eye:
 		SQ.eye.light_energy = 0.15 + 1.6 * stare.S
 
+# noc 4: Squirm je v klidu v Parts & Service a sleduje, co hráč dělá u Cocoy
+const SQ_N4 := Vector3(-16.6, 0, -3.6)
+func _squirm_n4(t: float) -> void:
+	if SQ.root.position.distance_to(SQ_N4) > 0.1:
+		SQ.root.position = SQ_N4
+		SQ.root.rotation.y = atan2(REP_SEAT.x - SQ_N4.x, REP_SEAT.y - SQ_N4.z)
+	if SQ.sk == null or not SQ.b.has("head"):
+		return
+	var tgt: Vector3 = roam_cam.global_position if roam.on else office_cam.global_position
+	var loc: Vector3 = SQ.root.global_transform.affine_inverse() * tgt
+	var yaw := clampf(atan2(loc.x, loc.z), -1.1, 1.1)
+	var pitch := clampf(-atan2(loc.y - 1.4, Vector2(loc.x, loc.z).length()), -0.4, 0.4)
+	var cur: Quaternion = SQ.sk.get_bone_pose_rotation(SQ.b.head)
+	var want: Quaternion = SQ.rest.head * Quaternion.from_euler(Vector3(pitch, yaw, 0.04 * sin(t * 1.3)))
+	SQ.sk.set_bone_pose_rotation(SQ.b.head, cur.slerp(want, 0.08))
+	for k in ["torso", "chest", "L_arm", "R_arm", "tail"]:
+		if SQ.b.has(k):
+			SQ.sk.set_bone_pose_rotation(SQ.b[k], SQ.rest[k] * Quaternion.from_euler(Vector3(0, (sin(t * 0.8) * 0.08 if k == "tail" else 0.0), 0)))
+	if SQ.eye:
+		SQ.eye.light_energy = 0.35
+
 func menu_spots() -> void:
 	VOX.root.position = Vector3(0.9, 0.97, -25.6)
 	COC.root.position = Vector3(-0.9, 0.97, -25.0)
@@ -1216,8 +1241,11 @@ func _process(delta: float) -> void:
 	frame_dt = dt
 	t_now += dt
 	if SQ.root:
-		SQ.root.visible = scene_ in MENU_SCENES
-		if SQ.root.visible:
+		var n4: bool = scene_ in ["play", "scare"] and G != null and G.night == 4
+		SQ.root.visible = scene_ in MENU_SCENES or n4
+		if n4:
+			_squirm_n4(t_now)
+		elif SQ.root.visible:
 			_menu_stage_update(t_now, dt)
 	vhs_glitch = move_toward(vhs_glitch, 0.0, dt * 2.2)
 	if vhs_rect:
@@ -2065,12 +2093,150 @@ func nav_rooms(from: Vector3, to: Vector3) -> Array:
 	pts.append(to)
 	return pts
 
+# ---------- AI cestičky: síť bodů po chodbách a dveřích mapy 1997 ----------
+const WP := {
+	"stage": [0, -22.4], "h1": [0, -15], "h2": [-5, -15], "h3": [5, -15], "h4": [-5, -10.5], "h5": [5, -10.5], "hin": [0, -9.6],
+	"hout": [0, -7], "cX": [-24, -7], "cR": [-14, -7], "cW": [-4.1, -7], "cE": [4.1, -7], "cK": [15, -7], "cA": [20, -7], "cEnd": [27, -7],
+	"xin": [-24, -9.6], "x1": [-24, -11.8], "rin": [-14, -9.6], "r1": [-14, -13],
+	"ain": [20, -9.6], "a1": [20, -13.5], "a2": [14, -13], "a3": [25, -14],
+	"pin": [-14, -4.4], "p1": [-15.6, -2.2], "p2": [-12.5, -2.0],
+	"kin": [15, -4.4], "k1": [13.5, -2.2], "k2": [17, 0],
+	"win": [-4.1, -4.4], "w1": [-4.1, -1.5], "wd": [-4.1, 0], "ein": [4.1, -4.4], "e1": [4.1, -1.5], "ed": [4.1, 0],
+}
+const WE := [["stage", "h1"], ["h1", "h2"], ["h1", "h3"], ["h2", "h4"], ["h3", "h5"], ["h1", "hin"], ["h4", "hin"], ["h5", "hin"], ["hin", "hout"],
+	["hout", "cW"], ["hout", "cE"], ["cW", "cR"], ["cR", "cX"], ["cE", "cK"], ["cK", "cA"], ["cA", "cEnd"],
+	["cX", "xin"], ["xin", "x1"], ["cR", "rin"], ["rin", "r1"], ["cA", "ain"], ["ain", "a1"], ["a1", "a2"], ["a1", "a3"],
+	["cR", "pin"], ["pin", "p1"], ["pin", "p2"], ["cK", "kin"], ["kin", "k1"], ["kin", "k2"],
+	["cW", "win"], ["win", "w1"], ["w1", "wd"], ["cE", "ein"], ["ein", "e1"], ["e1", "ed"]]
+var WADJ = {}
+
+func _wp_v(k: String) -> Vector3:
+	return Vector3(WP[k][0], 0, WP[k][1])
+
+func _wp_near(p: Vector3) -> String:
+	var rm = room_at(p.x, p.z)
+	var best = ""
+	var bd = 1e9
+	for k in WP:
+		var v := _wp_v(k)
+		var d := Vector2(v.x - p.x, v.z - p.z).length()
+		if rm != null and room_at(v.x, v.z) != rm:
+			d += 50.0
+		if d < bd:
+			bd = d
+			best = k
+	return best
+
+# A* po mřížce překážek vygenerované z 3D mapy (data/navgrid.json)
+var NG = null
+var NGA: AStarGrid2D
+
+func _ng_load() -> void:
+	NG = JSON.parse_string(FileAccess.get_file_as_string("res://data/navgrid.json"))
+	NGA = AStarGrid2D.new()
+	NGA.region = Rect2i(0, 0, int(NG.nx), int(NG.nz))
+	NGA.cell_size = Vector2(1, 1)
+	NGA.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	NGA.update()
+	for j in int(NG.nz):
+		var row: String = NG.rows[j]
+		for i in int(NG.nx):
+			if row[i] == "#":
+				NGA.set_point_solid(Vector2i(i, j), true)
+
+func _ng_cell(p: Vector3) -> Vector2i:
+	return Vector2i(clampi(int((p.x - NG.x0) / NG.c), 0, int(NG.nx) - 1), clampi(int((p.z - NG.z0) / NG.c), 0, int(NG.nz) - 1))
+
+func _ng_pos(c: Vector2i) -> Vector3:
+	return Vector3(NG.x0 + (c.x + 0.5) * NG.c, 0, NG.z0 + (c.y + 0.5) * NG.c)
+
+func _ng_free(c: Vector2i) -> Vector2i:
+	if not NGA.is_point_solid(c):
+		return c
+	for r in range(1, 14):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var q = c + Vector2i(dx, dy)
+				if NGA.region.has_point(q) and not NGA.is_point_solid(q):
+					return q
+	return c
+
+func _ng_los(a: Vector2i, b: Vector2i) -> bool:
+	var n := maxi(absi(b.x - a.x), absi(b.y - a.y)) * 2
+	for k in n + 1:
+		var f := float(k) / maxf(1.0, n)
+		var c := Vector2i(roundi(lerpf(a.x, b.x, f)), roundi(lerpf(a.y, b.y, f)))
+		if NGA.is_point_solid(c):
+			return false
+	return true
+
 func nav_path(from: Vector3, to: Vector3) -> Dictionary:
-	var pts = nav_rooms(from, to)
-	var out = {"pts": [pts[0]], "arc": {}}
-	for i in range(1, pts.size()):
-		append_leg(out, pts[i - 1], pts[i])
-	return out
+	if NG == null:
+		_ng_load()
+	var ca := _ng_free(_ng_cell(from))
+	var cb := _ng_free(_ng_cell(to))
+	var ids = NGA.get_id_path(ca, cb)
+	if ids.size() >= 2:
+		# vyhlazení: přeskočí body, mezi kterými je volný výhled
+		var keep = [ids[0]]
+		var i = 0
+		while i < ids.size() - 1:
+			var j = ids.size() - 1
+			while j > i + 1 and not _ng_los(ids[i], ids[j]):
+				j -= 1
+			keep.append(ids[j])
+			i = j
+		var pts = [from]
+		for c in keep.slice(1, keep.size() - 1):
+			pts.append(_ng_pos(c))
+		pts.append(to)
+		return {"pts": pts, "arc": {}}
+	return _wp_path(from, to)
+
+func _wp_path(from: Vector3, to: Vector3) -> Dictionary:
+	if WADJ.is_empty():
+		for e in WE:
+			for pr in [[e[0], e[1]], [e[1], e[0]]]:
+				if not WADJ.has(pr[0]):
+					WADJ[pr[0]] = []
+				WADJ[pr[0]].append(pr[1])
+	var s := _wp_near(from)
+	var g := _wp_near(to)
+	# Dijkstra
+	var dist = {s: 0.0}
+	var prev = {}
+	var open = [s]
+	while not open.is_empty():
+		var bi = 0
+		for i in open.size():
+			if dist[open[i]] < dist[open[bi]]:
+				bi = i
+		var u: String = open[bi]
+		open.remove_at(bi)
+		if u == g:
+			break
+		for v in WADJ.get(u, []):
+			var nd: float = dist[u] + _wp_v(u).distance_to(_wp_v(v))
+			if nd < dist.get(v, 1e9):
+				dist[v] = nd
+				prev[v] = u
+				if not open.has(v):
+					open.append(v)
+	var chain = [g]
+	while chain[0] != s and prev.has(chain[0]):
+		chain.push_front(prev[chain[0]])
+	var pts = [from]
+	for k in chain:
+		var v := _wp_v(k)
+		v.y = 0.0
+		if pts[-1].distance_to(v) > 0.3:
+			pts.append(v)
+	if pts[-1].distance_to(to) > 0.05:
+		pts.append(to)
+	# zbytečné první/poslední body (když je cíl blíž než uzel)
+	if pts.size() > 2 and from.distance_to(pts[2]) < from.distance_to(pts[1]) + 0.01:
+		pts.remove_at(1)
+	return {"pts": pts, "arc": {}}
 
 func start_walk(a: Dictionary, from: Vector3) -> void:
 	var ch: Rig = _ai_def(a.id).ch
@@ -2730,6 +2896,41 @@ func _shot(n: String) -> void:
 
 func _wait(s: float) -> void:
 	await get_tree().create_timer(s).timeout
+
+func _shots_n4sq() -> void:
+	new_game(4)
+	await _wait(3.0)
+	scene_ = "play"
+	if not roam.on:
+		toggle_roam()
+	await _wait(0.5)
+	roam.pos = Vector3(-12.0, 1.6, -0.9)
+	roam.yaw = atan2(-(SQ_N4.x + 12.0), -(SQ_N4.z + 0.9))
+	roam.pitch = -0.1
+	await _wait(2.0)
+	await _shot("n4_squirm")
+	get_tree().quit()
+
+func _test_paths() -> void:
+	if NG == null:
+		_ng_load()
+	var img = Image.create(int(NG.nx) * 4, int(NG.nz) * 4, false, Image.FORMAT_RGB8)
+	for j in int(NG.nz):
+		for i in int(NG.nx):
+			img.fill_rect(Rect2i(i * 4, j * 4, 4, 4), Color(0.12, 0.12, 0.12) if NG.rows[j][i] == "#" else Color(0.9, 0.9, 0.9))
+	var cols = [Color.RED, Color.BLUE, Color.MAGENTA, Color.DARK_GREEN, Color.ORANGE]
+	var ci = 0
+	for who in NEXT:
+		for a in NEXT[who]:
+			for b in NEXT[who][a]:
+				var P = nav_path(v3(SPOTS[a].p), v3(SPOTS[b].p)).pts
+				for k in range(1, P.size()):
+					for f in 60:
+						var q: Vector3 = P[k - 1].lerp(P[k], f / 60.0)
+						img.fill_rect(Rect2i(int((q.x - NG.x0) / NG.c * 4) - 1, int((q.z - NG.z0) / NG.c * 4) - 1, 3, 3), cols[ci % cols.size()])
+				ci += 1
+	img.save_png("user://paths.png")
+	get_tree().quit()
 
 func _shots_ui() -> void:
 	await _wait(2.0)
