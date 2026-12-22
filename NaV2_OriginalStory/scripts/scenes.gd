@@ -512,6 +512,21 @@ func _finish_arrest() -> void:
 	game.S = "news"
 	game.scene_t = 0.0
 
+func hide_all() -> void:
+	if suburb: suburb.visible = false
+	cell.visible = false
+	road.visible = false
+	dman.root.visible = false
+	kral.root.visible = false
+	suit.visible = false
+	store.visible = false
+	pool.visible = false
+	for i in 400:
+		bl_l[i] = 0.0
+	_blood_tick(0.0)
+	game.red_light.light_energy = 0.0
+	game.env.fog_depth_end = 18.0
+
 func end_prison() -> void:
 	cell.visible = false
 	road.visible = false

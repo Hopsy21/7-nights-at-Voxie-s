@@ -103,10 +103,30 @@ func rr(x: float, y: float, w: float, h: float, r: float, fill, stroke = null, l
 		sb.draw_center = fill != null
 	draw_style_box(sb, Rect2(x, y, w, h))
 
+## všechny texty na obrazovce jdou přes překlad do angličtiny (hlasy zůstávají navázané na původní text)
+var _en: Dictionary = {}
+var _en_c := {}
+func T(s: String) -> String:
+	if _en.is_empty():
+		_en = JSON.parse_string(FileAccess.get_file_as_string("res://data/en.json"))
+	if _en.exact.has(s):
+		return _en.exact[s]
+	if _en_c.has(s):
+		return _en_c[s]
+	var r := s
+	for f in _en.frag:
+		r = r.replace(f[0], f[1])
+	if _en_c.size() > 3000:
+		_en_c.clear()
+	_en_c[s] = r
+	return r
+
 func tw(s: String, size: float) -> float:
+	s = T(s)
 	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size)).x
 
 func txt(s: String, x: float, y: float, size: float, col, align := "left") -> void:
+	s = T(s)
 	var w = tw(s, size)
 	var xx = x
 	if align == "center":
@@ -130,6 +150,7 @@ func neon(s: String, x: float, y: float, size: float, col, blur := 18.0, align :
 	alpha = a0
 
 func wrapt(s: String, max_w: float, size: float) -> Array:
+	s = T(s)
 	var lines = []
 	var line = ""
 	for w in s.split(" "):
@@ -196,6 +217,11 @@ func btn(x: float, y: float, w: float, h: float, label: String, id: String, cb: 
 	txt(label, x + w / 2, y + h / 2 + size * 0.36, size, "#ffffff" if on else "#666666", "center")
 	if on:
 		add_btn(x, y, w, h, id, cb)
+
+func _msg(m: String) -> void:
+	var ls = wrapt(m, 720, 19)
+	for i in ls.size():
+		txt(ls[i], HW / 2, 96 + i * 25, 19, "#ffd0d0", "center")
 
 func wrap_txt(s: String, x: float, y: float, max_w: float, size: float, col) -> float:
 	var ls = wrapt(s, max_w, size)
@@ -339,7 +365,7 @@ func draw_desk(t: float) -> void:
 	if G.msgT > 0 and G.monA < 0.5:
 		save_()
 		alpha = minf(1, G.msgT)
-		txt(G.msg, HW / 2, 110, 20, "#ffd0d0", "center")
+		_msg(G.msg)
 		restore_()
 	if G.out:
 		rect(0, 0, HW, HH, Color(0, 0, 0, minf(0.92, G.outT * 0.2)))
@@ -364,9 +390,7 @@ func draw_speech(mon: bool) -> void:
 
 ## počítač ve stylu Windows 98 (rok 2002, CRT monitor): okno VOXIE-CAM na modrozelené ploše
 func bevel(x: float, y: float, w: float, h: float, sunk := false, face := "#c0c0c0") -> void:
-	rect(x, y, w, h, "#070202" if sunk else "#1a0606")
-	draw_rect(Rect2(x, y, w, h), C("#5a1010" if sunk else R_DARK), false, 1.0)
-	return
+	rect(x, y, w, h, face)
 	var lt = "#808080" if sunk else "#ffffff"
 	var dk = "#ffffff" if sunk else "#404040"
 	rect(x, y, w, 2, lt)
@@ -377,30 +401,29 @@ func bevel(x: float, y: float, w: float, h: float, sunk := false, face := "#c0c0
 	rect(x + w - 4, y + 2, 2, h - 4, "#808080" if not sunk else face)
 func w98_btn(x: float, y: float, w: float, h: float, label: String, id: String, cb: Callable, on := true, size := 15.0) -> void:
 	var pressed = hover_btn == id
-	rect(x, y, w, h, Color(0.3, 0.03, 0.03, 0.95) if pressed else Color(0.1, 0.02, 0.02, 0.95))
-	draw_rect(Rect2(x, y, w, h), C(R_MAIN if pressed else R_DARK), false, 1.5)
+	bevel(x, y, w, h, pressed)
 	while size > 9 and tw(label, size) > w - 12:
 		size -= 1
-	txt(label, x + w / 2 + (1 if pressed else 0), y + h / 2 + size * 0.36 + (1 if pressed else 0), size, "#e8d8d8" if on else "#808080", "center")
+	txt(label, x + w / 2 + (1 if pressed else 0), y + h / 2 + size * 0.36 + (1 if pressed else 0), size, "#000000" if on else "#808080", "center")
 	if on:
 		add_btn(x, y, w, h, id, cb)
 func draw_computer(t: float) -> void:
 	var G = game.G
 	# rámeček CRT monitoru (béžový plast) a zaoblené zakřivené sklo
-	rr(4, 4, HW - 8, HH - 8, 40, "#d8cfb4", "#8a8470", 6)
+	rr(4, 4, HW - 8, HH - 8, 40, "#c8c0a8", "#8a8470", 6)
 	var x0 = 44.0
 	var y0 = 30.0
 	var w = HW - 88
 	var h = HH - 120
 	rr(x0 - 6, y0 - 6, w + 12, h + 12, 26, "#151515")
-	rect(x0, y0, w, h, "#0a0202")
+	rect(x0, y0, w, h, "#008080")
 	# ikony na ploše (klikací aplikace)
 	var icons = [["cam", "📹", "CAMERAS"], ["web", "🌐", "INTERNET"], ["tapes", "📼", "D. TAPES"], ["fire", "🎞", "FIRE_CAM7.AVI"], ["bin", "🗑", "TRASH"]]
 	for i in icons.size():
 		var ic = icons[i]
 		var iy = y0 + 14 + i * 82
 		if pc.app == ic[0]:
-			rect(x0 + 6, iy, 72, 70, Color(0.5, 0.05, 0.05, 0.6))
+			rect(x0 + 6, iy, 72, 70, Color(0, 0, 0.5, 0.6))
 		txt(ic[1], x0 + 42, iy + 38, 30, "#ffffff", "center")
 		txt(ic[2], x0 + 42, iy + 62, 10, "#ffffff", "center")
 		var app: String = ic[0]
@@ -419,11 +442,11 @@ func draw_computer(t: float) -> void:
 	# hlavní panel Windows
 	bevel(x0, y0 + h - 34, w, 34)
 	bevel(x0 + 4, y0 + h - 30, 86, 26)
-	txt("VOXIE", x0 + 47, y0 + h - 11, 15, "#e8d8d8", "center")
+	txt("⊞ Start", x0 + 47, y0 + h - 11, 15, "#000000", "center")
 	bevel(x0 + 98, y0 + h - 30, 230, 26, true)
-	txt({"cam": "VOXIE-CAM 2.0", "web": "Web Browser", "tapes": "D. Tapes", "fire": "Media Player", "bin": "Trash"}[pc.app], x0 + 110, y0 + h - 11, 13, "#e8d8d8")
+	txt({"cam": "VOXIE-CAM 2.0", "web": "Web Browser", "tapes": "D. Tapes", "fire": "Media Player", "bin": "Trash"}[pc.app], x0 + 110, y0 + h - 11, 13, "#000000")
 	bevel(x0 + w - 120, y0 + h - 30, 116, 26, true)
-	txt("🔋 " + clock_s(), x0 + w - 62, y0 + h - 11, 13, "#e8d8d8", "center")
+	txt("🔋 " + clock_s(), x0 + w - 62, y0 + h - 11, 13, "#000000", "center")
 	# zakřivení a prokládání CRT
 	var yy = y0
 	while yy < y0 + h:
@@ -436,12 +459,12 @@ func cam_window(G, wx: float, wy: float, ww: float, wh: float, t: float) -> void
 	bevel(wx, wy, ww, wh)
 	for i in 40:
 		var k = i / 40.0
-		rect(wx + 4 + (ww - 8) * k, wy + 4, (ww - 8) / 40.0 + 1, 24, Color(0.35, 0.02, 0.02).lerp(Color(0.1, 0.0, 0.0), k))
+		rect(wx + 4 + (ww - 8) * k, wy + 4, (ww - 8) / 40.0 + 1, 24, Color(0, 0, 0.5).lerp(Color(0.06, 0.52, 0.82), k))
 	txt("📹 VOXIE-CAM v2.0 - [CAM " + G.cam + "]", wx + 12, wy + 22, 15, "#ffffff")
 	for i in 3:
 		bevel(wx + ww - 70 + i * 22, wy + 7, 20, 18)
-		txt(["_", "□", "×"][i], wx + ww - 60 + i * 22, wy + 21, 13, "#e8d8d8", "center")
-	txt("File   Camera   View   Help", wx + 10, wy + 46, 13, "#e8d8d8")
+		txt(["_", "□", "×"][i], wx + ww - 60 + i * 22, wy + 21, 13, "#000000", "center")
+	txt("File   Camera   View   Help", wx + 10, wy + 46, 13, "#000000")
 	var fx = wx + 12
 	var fy = wy + 58
 	var fw = ww - 470
@@ -451,7 +474,7 @@ func cam_window(G, wx: float, wy: float, ww: float, wh: float, t: float) -> void
 	if not game.online(G.cam):
 		noise_rect(0.8, fx, fy, fw, fh)
 		rect(fx, fy + fh / 2 - 30, fw, 60, Color(0, 0, 0, 0.7))
-		txt("NO SIGNAL", fx + fw / 2, fy + fh / 2 + 12, 40, "#ff4040", "center")
+		txt("NO SIGNAL", fx + fw / 2, fy + fh / 2 + 12, 40, "#0000aa", "center")
 	else:
 		if G.monA >= 1:
 			draw_texture_rect(game.feed_vp.get_texture(), Rect2(fx, fy, fw, fh), false, Color(0.8, 1.0, 0.85, alpha))
@@ -464,7 +487,7 @@ func cam_window(G, wx: float, wy: float, ww: float, wh: float, t: float) -> void
 	# panel s mapou
 	var mx = fx + fw + 20
 	var my = fy
-	bevel(mx - 4, my - 4, 440, 290, true, "#070202")
+	bevel(mx - 4, my - 4, 440, 290, true, "#ffffff")
 	var sc = 1.0
 	save_()
 	translate(mx + 8, my + 8)
@@ -477,9 +500,9 @@ func cam_window(G, wx: float, wy: float, ww: float, wh: float, t: float) -> void
 		var r = game.D.MAP[id]
 		var sel = G.cam == id
 		var on = game.online(id)
-		rect(r[0], r[1], r[2], r[3], "#7a0a0a" if id == "TY" else ("#c02020" if sel else ("#3a1010" if on else "#1a0a0a")))
-		draw_rect(Rect2(r[0], r[1], r[2], r[3]), C("#e8d8d8"), false, 1)
-		txt("TY" if id == "TY" else id, r[0] + r[2] / 2, r[1] + r[3] / 2 + 5, 13, "#ffffff" if (sel or id == "TY") else ("#e0c0c0" if on else "#604040"), "center")
+		rect(r[0], r[1], r[2], r[3], "#800000" if id == "TY" else ("#000080" if sel else ("#c0c0c0" if on else "#808080")))
+		draw_rect(Rect2(r[0], r[1], r[2], r[3]), C("#000000"), false, 1)
+		txt("TY" if id == "TY" else id, r[0] + r[2] / 2, r[1] + r[3] / 2 + 5, 13, "#ffffff" if (sel or id == "TY") else ("#000000" if on else "#404040"), "center")
 		if game.CAMS.has(id):
 			var cid: String = id
 			add_btn(r[0], r[1], r[2], r[3], "c" + id, func():
@@ -493,24 +516,24 @@ func cam_window(G, wx: float, wy: float, ww: float, wh: float, t: float) -> void
 	if game.online(G.cam):
 		w98_btn(mx, by, 300, 34, "🔊 PLAY SOUND LURE  (-4%)", "lure", game.lure)
 	else:
-		txt("⚠ Signal lost… try another camera", mx, by + 22, 15, "#ff5050")
+		txt("⚠ Signal lost… try another camera", mx, by + 22, 15, "#800000")
 	var on_l = G.online.duplicate()
 	on_l.sort()
-	txt("Signal: STABLE" if G.stable else "Online: " + ", ".join(on_l), mx, by + 60, 13, "#e8d8d8")
+	txt("Signal: STABLE" if G.stable else "Online: " + ", ".join(on_l), mx, by + 60, 13, "#000000")
 	# stavový řádek
 	bevel(wx + 6, wy + wh - 30, ww - 12, 24, true)
-	txt("Battery: " + str(ceili(G.bat)) + "%   |   " + ("Repairing camera…" if G.fix else "Ready"), wx + 14, wy + wh - 12, 13, "#e8d8d8")
+	txt("Battery: " + str(ceili(G.bat)) + "%   |   " + ("Repairing camera…" if G.fix else "Ready"), wx + 14, wy + wh - 12, 13, "#000000")
 
 
 # ---------------------------------------------------------------- další aplikace v počítači
 var pc = {"app": "cam", "q": "", "art": null, "tape": -1, "tapeT": 0.0, "fireT": 0.0, "fireOn": false}
 var tape_player = null
 const TAPES_D := [
-	["05-12-1997", "Tape one. May twelfth, ninety-seven. D. here, night shift. There's an old suit under a tarp in storage. They call it Glitch. Spring locks. Mr. Vojtech says it's safe."],
-	["05-20-1997", "Tape two. Found a folder in the office. The first Voxie. Deactivated in nineteen eighty. They say he moved on his own at night, even switched off. So they took him apart. The head is still missing."],
-	["06-02-1997", "Tape three. There's a yellow rabbit in storage. Hollow Bunny. Springlock, like Voxie. Shut down in eighty, the locks kept snapping open by themselves. Mr. Vojtech wants him out for the party on June fourteenth. For Ema."],
-	["06-09-1997", "Tape four. The springlocks click when it's damp. I told Mr. Vojtech. He won't listen. He wants to perform at the party himself, in the Voxie suit."],
-	["06-13-1997", "Tape five. June thirteenth, the night before the party. I have the key to the office. If something happens... I don't know if I'll have the guts to unlock it."],
+	["05-12-1997", "May twelfth, nineteen ninety-seven. There's an old springlock suit in the storage room. Glitch. Vojtech says it's safe.", "res://voice/new/219_d_tape1.ogg"],
+	["05-20-1997", "May twentieth, nineteen ninety-seven. I found a folder about the first Voxie. Deactivated in nineteen eighty. They say it moved by itself. Its head is missing.", "res://voice/new/220_d_tape2.ogg"],
+	["06-02-1997", "June second, nineteen ninety-seven. The yellow rabbit, Hollow Bunny. Its locks are loosening. Vojtech wants to bring it out for Ema's party.", "res://voice/new/221_d_tape3.ogg"],
+	["06-09-1997", "June ninth, nineteen ninety-seven. The springlocks click in the damp. Vojtech won't listen. He wants to perform himself.", "res://voice/new/222_d_tape4.ogg"],
+	["06-13-1997", "June thirteenth, nineteen ninety-seven. I have the office key. If something happens... I don't know if I'll have the courage to unlock it.", "res://voice/new/223_d_tape5.ogg"],
 ]
 const SEARCH := ["Voxie's fire", "Chief Kral arsonist", "Vojtech missing", "Ema 1997", "Voxie history 1980", "Hollow Bunny"]
 const ARTICLES := [
@@ -529,11 +552,11 @@ func win98_frame(x: float, y: float, w: float, h: float, title: String) -> void:
 	bevel(x, y, w, h)
 	for i in 40:
 		var k = i / 40.0
-		rect(x + 4 + (w - 8) * k, y + 4, (w - 8) / 40.0 + 1, 24, Color(0.35, 0.02, 0.02).lerp(Color(0.1, 0.0, 0.0), k))
+		rect(x + 4 + (w - 8) * k, y + 4, (w - 8) / 40.0 + 1, 24, Color(0, 0, 0.5).lerp(Color(0.06, 0.52, 0.82), k))
 	txt(title, x + 12, y + 22, 15, "#ffffff")
 	for i in 3:
 		bevel(x + w - 70 + i * 22, y + 7, 20, 18)
-		txt(["_", "□", "×"][i], x + w - 60 + i * 22, y + 21, 13, "#e8d8d8", "center")
+		txt(["_", "□", "×"][i], x + w - 60 + i * 22, y + 21, 13, "#000000", "center")
 	add_btn(x + w - 26, y + 7, 20, 18, "wclose", func():
 		pc.app = "cam"
 		_stop_tape())
@@ -547,25 +570,25 @@ func app_window(G, wx: float, wy: float, ww: float, wh: float, t: float) -> void
 
 func web_app(x: float, y: float, w: float, h: float) -> void:
 	win98_frame(x, y, w, h, "🌐 Web Browser – Search")
-	txt("File   Edit   View   Favorites", x + 10, y + 46, 13, "#e8d8d8")
-	bevel(x + 8, y + 54, w - 16, 26, true, "#070202")
+	txt("File   Edit   View   Favorites", x + 10, y + 46, 13, "#000000")
+	bevel(x + 8, y + 54, w - 16, 26, true, "#ffffff")
 	var url = "http://www.search97.com/" + ("article" if pc.art != null else "?q=" + pc.q.replace(" ", "+"))
-	txt("Address: " + url, x + 14, y + 72, 13, "#e8d8d8")
+	txt("Address: " + url, x + 14, y + 72, 13, "#000000")
 	var cx = x + 10
 	var cy = y + 88
 	var cw = w - 20
 	var ch = h - 100
-	rect(cx, cy, cw, ch, "#0c0404")
+	rect(cx, cy, cw, ch, "#ffffff")
 	if pc.art != null:
 		var A = ARTICLES[pc.art]
 		w98_btn(cx + 10, cy + 10, 110, 28, "◀ Back", "wback", func(): pc.art = null)
-		txt(A.t, cx + 20, cy + 76, 24, "#ff6a6a")
-		txt(A.d, cx + 20, cy + 100, 13, "#a08080")
-		wrap_txt(A.b, cx + 20, cy + 134, cw - 40, 17, "#e8d8d8")
+		txt(A.t, cx + 20, cy + 76, 24, "#000080")
+		txt(A.d, cx + 20, cy + 100, 13, "#666666")
+		wrap_txt(A.b, cx + 20, cy + 134, cw - 40, 17, "#000000")
 		return
-	txt("search97", cx + cw / 2, cy + 50, 34, "#ff4040", "center")
-	bevel(cx + cw / 2 - 240, cy + 66, 480, 30, true, "#070202")
-	txt(pc.q if pc.q != "" else "Pick a search term…", cx + cw / 2 - 230, cy + 87, 15, "#e8d8d8" if pc.q != "" else "#888888")
+	txt("search97", cx + cw / 2, cy + 50, 34, "#0000aa", "center")
+	bevel(cx + cw / 2 - 240, cy + 66, 480, 30, true, "#ffffff")
+	txt(pc.q if pc.q != "" else "Pick a search term…", cx + cw / 2 - 230, cy + 87, 15, "#000000" if pc.q != "" else "#888888")
 	for i in SEARCH.size():
 		var qi = i
 		w98_btn(cx + 20 + (i % 3) * ((cw - 40) / 3.0), cy + 106 + floor(i / 3.0) * 36, (cw - 40) / 3.0 - 8, 30, "🔎 " + SEARCH[i], "q" + str(i), func():
@@ -575,16 +598,16 @@ func web_app(x: float, y: float, w: float, h: float) -> void:
 		return
 	var qi = SEARCH.find(pc.q)
 	var yy = cy + 196
-	txt("Results for \"" + pc.q + "\":", cx + 20, yy, 15, "#e8d8d8")
+	txt("Results for \"" + pc.q + "\":", cx + 20, yy, 15, "#000000")
 	yy += 14
 	for i in ARTICLES.size():
 		var A = ARTICLES[i]
 		if not A.q.has(qi):
 			continue
 		var ai = i
-		txt(A.t, cx + 24, yy + 22, 17, "#ff8080")
-		draw_line(Vector2(cx + 24, yy + 25), Vector2(cx + 24 + tw(A.t, 17), yy + 25), C("#ff8080"), 1)
-		txt(A.d, cx + 24, yy + 42, 12, "#8aff9a")
+		txt(A.t, cx + 24, yy + 22, 17, "#0000ee")
+		draw_line(Vector2(cx + 24, yy + 25), Vector2(cx + 24 + tw(A.t, 17), yy + 25), C("#0000ee"), 1)
+		txt(A.d, cx + 24, yy + 42, 12, "#008000")
 		add_btn(cx + 20, yy + 4, cw - 40, 42, "art" + str(i), func():
 			pc.art = ai
 			game.audio.sfx("click"))
@@ -592,8 +615,8 @@ func web_app(x: float, y: float, w: float, h: float) -> void:
 
 func tapes_app(x: float, y: float, w: float, h: float) -> void:
 	win98_frame(x, y, w, h, "📼 D. Tapes – dictaphone (1997)")
-	bevel(x + 8, y + 40, w - 16, h - 50, true, "#070202")
-	txt("Found on disk: D_TAPES\\ (5 files)", x + 20, y + 66, 14, "#e8d8d8")
+	bevel(x + 8, y + 40, w - 16, h - 50, true, "#ffffff")
+	txt("Found on disk: D_TAPES\\ (5 files)", x + 20, y + 66, 14, "#000000")
 	for i in TAPES_D.size():
 		var yy = y + 80 + i * 44
 		var ti = i
@@ -602,14 +625,14 @@ func tapes_app(x: float, y: float, w: float, h: float) -> void:
 				_stop_tape()
 			else:
 				_play_tape(ti), true, 16)
-		txt("TAPE_" + str(i + 1) + ".WAV   " + TAPES_D[i][0], x + 76, yy + 23, 15, "#ff6a6a" if pc.tape == i else "#e8d8d8")
+		txt("TAPE_" + str(i + 1) + ".WAV   " + TAPES_D[i][0], x + 76, yy + 23, 15, "#000080" if pc.tape == i else "#000000")
 	if pc.tape >= 0:
-		var len_ = 13.0 if pc.tape == 2 else 11.5
+		var len_: float = load(TAPES_D[pc.tape][2]).get_length()
 		pc.tapeT += game.frame_dt
 		var k = clampf(pc.tapeT / len_, 0, 1)
 		bevel(x + 20, y + 310, w - 40, 22, true)
-		rect(x + 24, y + 314, (w - 48) * k, 14, "#ff6a6a")
-		wrap_txt("D.: \"" + TAPES_D[pc.tape][1] + "\"", x + 24, y + 360, w - 48, 16, "#e8d8d8")
+		rect(x + 24, y + 314, (w - 48) * k, 14, "#000080")
+		wrap_txt("D.: \"" + TAPES_D[pc.tape][1] + "\"", x + 24, y + 360, w - 48, 16, "#000000")
 		if k >= 1:
 			pc.tape = -1
 
@@ -617,7 +640,7 @@ func _play_tape(i: int) -> void:
 	_stop_tape()
 	pc.tape = i
 	pc.tapeT = 0.0
-	tape_player = game.audio._play(load("res://voice/tape_d" + str(i) + ".wav"), 1.0, 0.0)
+	tape_player = game.audio._play(load(TAPES_D[i][2]), game.st_get("vol_voice", 1.0), 0.0)
 func _stop_tape() -> void:
 	if tape_player and is_instance_valid(tape_player):
 		tape_player.queue_free()
@@ -634,7 +657,7 @@ func fire_app(x: float, y: float, w: float, h: float) -> void:
 	var vy = y + 38
 	var vw = w - 300
 	var vh = h - 110
-	rect(vx, vy, vw, vh, "#050202")
+	rect(vx, vy, vw, vh, "#000000")
 	# půdorys herny a šíření ohně
 	var sc = minf(vw / 410.0, vh / 290.0)
 	save_()
@@ -660,7 +683,7 @@ func fire_app(x: float, y: float, w: float, h: float) -> void:
 	txt("6:" + "%02d" % int(pc.fireT * 0.6) + "  " + cur[2], vx + 10, vy + vh - 12, 15, "#ffe46b")
 	# ovládání přehrávače
 	bevel(vx, vy + vh + 8, vw, 22, true)
-	rect(vx + 4, vy + vh + 12, (vw - 8) * pc.fireT / 20.0, 14, "#ff6a6a")
+	rect(vx + 4, vy + vh + 12, (vw - 8) * pc.fireT / 20.0, 14, "#000080")
 	w98_btn(vx, vy + vh + 36, 90, 30, "❚❚" if pc.fireOn else "▶", "fplay", func():
 		if pc.fireT >= 20.0:
 			pc.fireT = 0.0
@@ -668,22 +691,22 @@ func fire_app(x: float, y: float, w: float, h: float) -> void:
 	w98_btn(vx + 100, vy + vh + 36, 90, 30, "⏮", "frew", func(): pc.fireT = 0.0, true, 15)
 	# protokol
 	var lx = x + w - 280
-	bevel(lx, vy, 268, vh + 66, true, "#070202")
-	txt("Fire timeline:", lx + 10, vy + 22, 14, "#e8d8d8")
+	bevel(lx, vy, 268, vh + 66, true, "#ffffff")
+	txt("Fire timeline:", lx + 10, vy + 22, 14, "#000000")
 	for i in FIRE_LOG.size():
 		var e = FIRE_LOG[i]
 		var on = pc.fireT >= e[0]
-		txt(e[1] + " " + e[2], lx + 10, vy + 46 + i * 34, 11, "#e8d8d8" if on else "#5a4040")
-	txt("Police · Chief Král: evidence secured", lx + 10, vy + vh + 56, 10, "#ff5050")
+		txt(e[1] + " " + e[2], lx + 10, vy + 46 + i * 34, 11, "#000000" if on else "#aaaaaa")
+	txt("Police · Chief Král: evidence secured", lx + 10, vy + vh + 56, 10, "#800000")
 
 func bin_app(x: float, y: float, w: float, h: float) -> void:
 	win98_frame(x, y, w, h, "🗑 Trash")
-	bevel(x + 8, y + 40, w - 16, h - 50, true, "#070202")
+	bevel(x + 8, y + 40, w - 16, h - 50, true, "#ffffff")
 	var items = [["📄", "cam7_footage_07-14-2023.avi", "Cannot restore: file was overwritten."], ["📄", "shift_d_1997.txt", "\"Return the office key to the owner.\" - never sent"], ["📄", "insurance_policy.doc", "Building insurance. Raised one week before the fire. Signature illegible."]]
 	for i in items.size():
-		txt(items[i][0], x + 30, y + 86 + i * 70, 26, "#e8d8d8")
-		txt(items[i][1], x + 70, y + 76 + i * 70, 15, "#ff6a6a")
-		txt(items[i][2], x + 70, y + 98 + i * 70, 13, "#b09090")
+		txt(items[i][0], x + 30, y + 86 + i * 70, 26, "#000000")
+		txt(items[i][1], x + 70, y + 76 + i * 70, 15, "#000080")
+		txt(items[i][2], x + 70, y + 98 + i * 70, 13, "#444444")
 
 func noise_rect(a: float, x: float, y: float, w: float, h: float) -> void:
 	if a > 0:
@@ -752,7 +775,7 @@ func draw_roam(t: float) -> void:
 	if G.msgT > 0:
 		save_()
 		alpha = minf(1, G.msgT)
-		txt(G.msg, HW / 2, 110, 20, "#ffd0d0", "center")
+		_msg(G.msg)
 		restore_()
 	if G.out:
 		rect(0, 0, HW, HH, Color(0, 0, 0, minf(0.92, G.outT * 0.2)))
@@ -1229,77 +1252,137 @@ func draw_dev_menu(t: float) -> void:
 	btn(cx - 150, 600, 300, 54, "← MENU", "dvb", game.to_menu, true, 20, "#5dff8a")
 
 # ---------------------------------------------------------------- EXTRAS
+const EX_CHARS := [
+	{"name": "BURNT VOXIE", "sub": "springlock · 6'6\" · Mr. Vojtech is still inside", "col": "#ff6b4a", "text": "The fire turned Voxie into a charred skeleton. An ear and a hand are gone, the jaw hangs loose and cables stick out of the broken belly. One eye dangles, the other glows red. He walks from the stage to the LEFT door. You hear him sparking before you see him. He only fears the light."},
+	{"name": "SHADOW COCOA", "sub": "soul · no body · only eyes", "col": "#d0a0ff", "text": "All that is left of Cocoa is a black silhouette with glowing eyes. She appears in the office and drains the battery until you shine a light on her. She still wants to help - drive her off and she whispers a hint. Vojtech claims she belongs to him. Her name was Ema."},
+	{"name": "BROKEN SQUIRM", "sub": "band animatronic · no arms · guitar in the skull", "col": "#8aff6a", "text": "Squirm was on stage when the roof came down. Both arms were torn off, the eyes burst and only red lamps are left in the sockets. The neck of his own guitar went straight through his head. He crawls from the arcade to the RIGHT door. Sound lures him away, the flashlight stops him."},
+	{"name": "COCOA'S REMAINS", "sub": "arcade · the real body", "col": "#ffb080", "text": "The burnt body of the real Cocoa, sitting headless by the arcade wall. The head lies next to it: crushed, one eye socket empty, thick cables hanging from the neck. A burnt photo lies in front of her. A little girl and her father."},
+]
+const EX_SCENES := [["PHONE CALL FROM D.", "home"], ["DRIVE TO VOXIE'S", "drive"], ["COMPUTER BOOT", "boot"], ["PULLED OVER", "cop"], ["PRISON & SPRINGLOCK", "prison"]]
 func draw_extras(t: float) -> void:
-	var tabs = [["chars", "POSTAVY"], ["map", "MAPA"]]
+	var tabs = [["chars", "CHARACTERS"], ["map", "MAP"], ["mini", "MINIGAMES"], ["scenes", "SCENES"]]
 	if EX.page != "chars":
-		rect(0, 0, HW, HH, Color(0.04, 0.008, 0.008, 0.92))
-	txt("★ EXTRAS", 40, 60, 36, "#ff8080")
+		rect(0, 0, HW, HH, Color(0.03, 0.0, 0.0, 0.93))
+	vhs_title("EXTRAS", 40, 62, 40)
 	for i in tabs.size():
 		var id: String = tabs[i][0]
-		btn(260 + i * 160, 26, 150, 44, tabs[i][1], "ext" + id, func():
+		big_btn(250 + i * 170, 26, 160, 44, tabs[i][1], "ext" + id, func():
 			EX.page = id
-			EX.scare = -1.0, true, 17)
+			EX.scare = -1.0
+			game.audio.sfx("click"), true, 17, true)
 		if EX.page == id:
-			rect(260 + i * 160, 72, 150, 4, "#ff3030")
-	btn(HW - 180, 26, 160, 44, "← MENU", "exb", game.to_menu, true, 17)
-	if EX.page == "chars":
-		var b = game.D.BIOS[EX.idx]
-		var x = HW - 520
-		rr(x, 110, 490, 470, 12, Color(0, 0, 0, 0.75))
-		neon(b.name, x + 245, 160, 36, b.col, 16)
-		txt(b.sub, x + 245, 190, 15, "#cccccc", "center")
-		wrap_txt(b.text, x + 20, 230, 450, 17, "#ffffff")
-		var anims = [["IDLE", "Idle"], ["POHYB", "Walk"], ["KULHÁNÍ", "Limp"]] if EX.idx == 0 else [["IDLE", "Idle"], ["POHYB", "Float"], ["ZMIZENÍ", "Vanish"]]
-		txt("Animace:" if EX.idx < 2 else "", x + 20, 432, 15, "#cccccc")
-		for i in (3 if EX.idx < 2 else 0):
-			var nm: String = anims[i][1]
-			var cur: String = EX.vAnim if EX.idx == 0 else EX.cAnim
-			btn(x + 20 + i * 156, 442, 146, 46, anims[i][0], "exa" + str(i), func():
-				if EX.idx == 0:
-					EX.vAnim = nm
-				else:
-					EX.cAnim = nm
-				EX.at = 0.0
-				EX.scare = -1.0, true, 16, "#ffb030" if cur == nm else "#ff3b3b")
-		btn(x + 20, 500, 220, 56, "😱 JUMPSCARE" if EX.idx == 0 else "😱 LUNGE", "exj", func():
+			rect(250 + i * 170, 72, 160, 4, R_MAIN)
+	big_btn(HW - 180, 26, 160, 44, "← MENU", "exb", game.to_menu, true, 17, true)
+	match EX.page:
+		"chars": _ex_chars()
+		"map": _ex_map()
+		"mini": _ex_mini()
+		"scenes": _ex_scenes()
+
+func _panel(x: float, y: float, w: float, h: float) -> void:
+	rect(x, y, w, h, Color(0.02, 0.0, 0.0, 0.8))
+	draw_rect(Rect2(x, y, w, h), C(R_DARK), false, 2)
+	rect(x, y, 5, h, R_MAIN)
+
+func _ex_chars() -> void:
+	var b = EX_CHARS[EX.idx]
+	var x = HW - 520
+	_panel(x, 110, 490, 480)
+	vhs_title(b.name, x + 24, 160, 36, "left", b.col)
+	txt(b.sub, x + 24, 188, 14, "#b0a0a0")
+	wrap_txt(b.text, x + 24, 226, 444, 16, "#f2f2f2")
+	var anims = [[["IDLE", "Idle"], ["WALK", "Walk"], ["LIMP", "Limp"]], [["IDLE", "Idle"], ["FLOAT", "Float"], ["VANISH", "Vanish"]], [], []][EX.idx]
+	for i in anims.size():
+		var nm: String = anims[i][1]
+		var cur: String = EX.vAnim if EX.idx == 0 else EX.cAnim
+		big_btn(x + 24 + i * 150, 440, 142, 42, anims[i][0], "exa" + str(i), func():
+			if EX.idx == 0: EX.vAnim = nm
+			else: EX.cAnim = nm
+			EX.at = 0.0
+			EX.scare = -1.0, true, 15, true)
+		if cur == nm:
+			rect(x + 24 + i * 150, 483, 142, 3, R_MAIN)
+	if game.ex_endo.has(EX.idx):
+		big_btn(x + 24, 392, 442, 40, "SHOW SUIT" if EX.get("endo", false) else "SHOW ENDOSKELETON", "exendo", func():
+			EX["endo"] = not EX.get("endo", false)
+			game.audio.sfx("click"), true, 15, true)
+	if EX.idx < 3:
+		big_btn(x + 24, 500, 216, 60, "JUMPSCARE", "exj", func():
 			EX.scare = 0.0
-			game.scare_sound("V" if EX.idx == 0 else "C"), EX.scare < 0, 18)
-		btn(x + 250, 500, 220, 56, ["COCOA ▶", "HOLLOW BUNNY ▶", "◀ VOXIE"][EX.idx], "exn", func():
-			EX.idx = (EX.idx + 1) % 3
-			EX.scare = -1.0, true, 18)
-		if EX.scare >= 0 and EX.scare < 0.05:
-			rect(0, 0, HW, HH, "#ffffff")
+			game.scare_sound(["V", "C", "V"][EX.idx])
+			if EX.idx == 2: game.sq_say("scare", 1.0), EX.scare < 0, 18, true)
+	for d in [-1, 1]:
+		var dd: int = d
+		big_btn(x + (252 if d < 0 else 364), 500, 102, 60, "◀" if d < 0 else "▶", "exn" + str(d), func():
+			EX.idx = posmod(EX.idx + dd, EX_CHARS.size())
+			EX.scare = -1.0
+			game.audio.sfx("click"), true, 24, true)
+	for i in EX_CHARS.size():
+		rect(x + 205 + i * 22, 604, 14, 5, R_MAIN if i == EX.idx else "#4a2020")
+	txt("◀ drag to rotate ▶", 330, 690, 14, "#8a7070", "center")
+	if EX.scare >= 0 and EX.scare < 0.05:
+		rect(0, 0, HW, HH, "#ffffff")
+
+const EX_ROOMS := {"1A": "The collapsed stage. Burnt Voxie starts here.", "1B": "The main hall. Tables, party hats and what is left of the guests.", "2": "The kitchen. The ceiling caved in, only the pizza oven still stands.", "3": "The wrecked arcade. Broken Squirm hides here - and Cocoa's remains.", "4": "Parts & Service. This is where the fire started.", "6": "The restrooms. The water still drips.", "7": "The long corridor. Its footage was deleted.", "8": "The west hall. Leads to your LEFT door. Voxie comes this way.", "9": "The east hall. Leads to your RIGHT door. Squirm comes this way.", "TY": "Your ruined office. The computer runs on a battery and the doors no longer close.", "H": "A hole in the wall. The only way out of the office."}
+func _ex_map() -> void:
+	_panel(40, 110, 680, 480)
+	var sc = 1.6
+	save_()
+	translate(64, 130)
+	scale_(sc, sc)
+	for l in game.D.LINKS:
+		var A = game.D.MAP[l[0]]
+		var B2 = game.D.MAP[l[1]]
+		line(A[0] + A[2] / 2, A[1] + A[3] / 2, B2[0] + B2[2] / 2, B2[1] + B2[3] / 2, Color(1, 0.2, 0.2, 0.25), 6)
+	for id in game.D.MAP:
+		var r = game.D.MAP[id]
+		var sel = EX.room == id
+		rect(r[0], r[1], r[2], r[3], "#8a1010" if sel else ("#3a0c0c" if id == "TY" else "#1a0a0a"))
+		draw_rect(Rect2(r[0], r[1], r[2], r[3]), C(R_HOT if sel else R_DARK), false, 2)
+		txt("YOU" if id == "TY" else id, r[0] + r[2] / 2, r[1] + r[3] / 2 + 5, 13, "#ffffff", "center")
+		var rid: String = id
+		add_btn(r[0], r[1], r[2], r[3], "exr" + id, func():
+			EX.room = rid
+			game.audio.sfx("click"))
+	restore_()
+	var x = 750.0
+	_panel(x, 110, HW - x - 30, 480)
+	vhs_title("BURNT ARCADE", x + 24, 158, 28)
+	if EX.room != null:
+		var rm: String = EX.room
+		txt("Your office" if rm == "TY" else ("Hole in the wall" if rm == "H" else "CAM " + rm + " · " + game.CAMS.get(rm, rm)), x + 24, 204, 19, R_HOT)
+		wrap_txt(EX_ROOMS.get(rm, ""), x + 24, 240, HW - x - 80, 17, "#f2f2f2")
 	else:
-		var sc = 1.5
-		save_()
-		translate(70, 110)
-		scale_(sc, sc)
-		for l in game.D.LINKS:
-			var A = game.D.MAP[l[0]]
-			var B2 = game.D.MAP[l[1]]
-			line(A[0] + A[2] / 2, A[1] + A[3] / 2, B2[0] + B2[2] / 2, B2[1] + B2[3] / 2, Color(1, 0.31, 0.31, 0.25), 6)
-		for id in game.D.MAP:
-			var r = game.D.MAP[id]
-			var sel = EX.room == id
-			rect(r[0], r[1], r[2], r[3], "#7a1a1a" if sel else ("#3a1010" if id == "TY" else "#1a1414"))
-			draw_rect(Rect2(r[0], r[1], r[2], r[3]), C("#ff6b6b" if sel else "#663333"), false, 2)
-			txt(id, r[0] + r[2] / 2, r[1] + r[3] / 2 + 5, 13, "#ffffff", "center")
-			var rid: String = id
-			add_btn(r[0], r[1], r[2], r[3], "exr" + id, func(): EX.room = rid)
-		restore_()
-		var x = 740.0
-		rr(x, 120, HW - x - 40, 420, 12, Color(0, 0, 0, 0.6))
-		txt("Mapa vyhořelé herny", x + 20, 160, 24, "#ff8080")
-		if EX.room != null:
-			var rm: String = EX.room
-			txt("Tvoje kancelář (zbořená)" if rm == "TY" else "CAM " + rm + " – " + game.CAMS.get(rm, rm), x + 20, 210, 19, "#ffb0b0")
-			var info = "Jediný funkční počítač na baterii. Zbořená kancelář bez dveří: boční vchody zasypala suť, ven se dá jen dírou ve zdi přes toalety – a tudy chodí i Voxie." if rm == "TY" else ("Kamera po požáru funguje." if ["2", "5", "8"].has(rm) else "Kamera je spálená, dá se opravit přepojením kabelů.")
-			if rm == "6":
-				info = "Toalety. Prolomená zeď vede přímo do tvé kanceláře."
-			wrap_txt(info, x + 20, 245, HW - x - 80, 17, "#ffffff")
-		else:
-			txt("Klepni na místnost.", x + 20, 210, 18, "#aaaaaa")
-		txt("Voxie: Pódium → Herna → … → Toalety → díra", x + 20, 470, 14, "#ffb0b0")
+		txt("Tap a room.", x + 24, 204, 18, "#a08a8a")
+	txt("Voxie:  Stage → Hall → West Hall → LEFT door", x + 24, 520, 14, "#ff8a7a")
+	txt("Squirm: Arcade → Kitchen → East Hall → RIGHT door", x + 24, 546, 14, "#9fff8a")
+
+func _ex_mini() -> void:
+	var un: int = game.st_get("v2_night", 1)
+	for i in 7:
+		var n = i + 1
+		var M = game.D.MINIS[str(n)]
+		var x = 60 + (i % 4) * 295
+		var y = 130 + int(i / 4.0) * 230
+		var on = n <= un or game.st_get("v2_won", false)
+		_panel(x, y, 275, 205)
+		vhs_title(str(n), x + 24, y + 62, 52, "left", R_MAIN if on else "#4a2020")
+		txt(M.title if on else "LOCKED", x + 74, y + 44, 19, "#ffffff" if on else "#6a5050")
+		txt(M.sub if on else "Reach night " + str(n), x + 74, y + 68, 11, "#a08a8a")
+		big_btn(x + 24, y + 130, 227, 50, "▶ PLAY", "exm" + str(n), func():
+			start_mini(n)
+			MG.replay = true, on, 18, true)
+
+func _ex_scenes() -> void:
+	var won: bool = game.st_get("v2_won", false)
+	for i in EX_SCENES.size():
+		var e = EX_SCENES[i]
+		var on: bool = i < 3 or won
+		var y = 120 + i * 92
+		_panel(60, y, HW - 120, 78)
+		txt("%02d" % (i + 1), 90, y + 48, 30, R_MAIN if on else "#4a2020")
+		txt(e[0] if on else "LOCKED - finish the story", 160, y + 47, 24, "#ffffff" if on else "#6a5050")
+		big_btn(HW - 270, y + 14, 180, 50, "▶ WATCH", "exs" + str(i), func(): game.replay(e[1]), on, 18, true)
 
 # ---------------------------------------------------------------- minihry (před každou nocí)
 const MSX := 960.0 / 44
@@ -1330,6 +1413,9 @@ func start_mini(n: int) -> void:
 	game.scene_t = 0.0
 	game.audio.sfx("cam")
 func mini_done() -> void:
+	if MG.get("replay", false):
+		game.back_to_extras()
+		return
 	if MG.n == 1:
 		game.start_home()
 	else:
@@ -1482,8 +1568,8 @@ func draw_mini(t: float) -> void:
 	if MG.msgT > 0:
 		save_()
 		alpha = minf(1, MG.msgT)
-		rr(HW / 2 - 400, 612, 800, 56, 10, Color(0.12, 0, 0, 0.85))
-		txt(MG.msg, HW / 2, 648, 19, "#ffd8d8", "center")
+		rr(HW / 2 - 440, 612, 880, 56, 4, Color(0.05, 0, 0, 0.9), R_DARK, 2)
+		txt(MG.msg, HW / 2, 647, 18, "#ffd8d8", "center")
 		restore_()
 	if MG.endT >= 0:
 		if MG.endT < 1.2:
@@ -1791,6 +1877,9 @@ func _down(id: int, p: Vector2) -> void:
 	if game.S == "mini" or (game.S == "play" and G.roam and p.x < HW * 0.45):
 		joy = {"id": id, "ox": p.x, "oy": p.y, "dx": 0.0, "dy": 0.0}
 		return
+	if game.S == "extras" and EX.page == "chars":
+		drag = {"id": id, "x": p.x, "ex": true}
+		return
 	if game.S == "play" and G.roam:
 		drag = {"id": id, "x": p.x, "y": p.y, "yaw": G.rp.yaw, "pitch": G.rp.pitch, "roam": true}
 		return
@@ -1813,6 +1902,9 @@ func _move(id: int, p: Vector2) -> void:
 			inspect.rx = clampf(inspect.get("rx", 0.1) + (p.y - drag.y) / HH * 4, -1.4, 1.4)
 			drag.x = p.x
 			drag.y = p.y
+		elif drag.get("ex"):
+			EX.rot += (p.x - drag.x) / HW * 7
+			drag.x = p.x
 		elif drag.get("roam"):
 			G.rp.yaw = drag.yaw - (p.x - drag.x) / HW * 4
 			G.rp.pitch = clampf(drag.pitch - (p.y - drag.y) / HH * 2.5, -0.9, 0.7)

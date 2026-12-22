@@ -807,10 +807,11 @@ func _build_items() -> void:
 	draw3d.visible = false
 	egg_head = Node3D.new()
 	add_child(egg_head)
-	var hd = load("res://models/cocoa_torn_head.glb").instantiate()
+	var hd = load("res://models/cocoa_burnt_head.glb").instantiate()
 	hd.scale = Vector3.ONE * (0.3 / 2.66)
 	egg_head.add_child(hd)
 	egg_head.visible = false
+	_arcade_cocoa()
 	for i in 3:
 		var ph = _make_photo(i)
 		add_child(ph)
@@ -858,6 +859,57 @@ func _build_items() -> void:
 	out_ground.material_override = _mat("#0b0b0e", 1.0)
 	add_child(out_ground)
 	out_ground.visible = false
+
+## herna: ohořelé tělo Cocoy bez hlavy, hlava vedle něj a spálená fotka Emy s tátou
+const COC_REST := Vector3(16.6, 0.0, -9.25)
+var coc_body: Node3D
+var burnt_photo: MeshInstance3D
+var photo_seen := false
+var ex_remains: Node3D
+var ex_endo := {}
+func _arcade_cocoa() -> void:
+	coc_body = Node3D.new()
+	add_child(coc_body)
+	var b = load("res://models/cocoa_burnt_body.glb").instantiate()
+	b.scale = Vector3.ONE * 0.26
+	b.position.y = 1.5 * 0.26
+	coc_body.add_child(b)
+	coc_body.position = COC_REST
+	coc_body.rotation.y = PI + 0.12
+	ex_remains = Node3D.new()
+	add_child(ex_remains)
+	var b2 = b.duplicate()
+	b2.scale = Vector3.ONE * 0.4
+	b2.position = Vector3(0.45, 0.62, 0)
+	ex_remains.add_child(b2)
+	var h2 = load("res://models/cocoa_burnt_head.glb").instantiate()
+	h2.scale = Vector3.ONE * 0.3
+	h2.position = Vector3(-0.75, 0.55, 0.35)
+	h2.rotation = Vector3(-0.1, 0.25, 0.2)
+	ex_remains.add_child(h2)
+	ex_remains.visible = false
+	for e in [[1, "cocoa_endo", 0.4, 2.76], [2, "squirm_endo", 0.31, 0.0]]:
+		var en = Node3D.new()
+		var em = load("res://models/%s.glb" % e[1]).instantiate()
+		em.scale = Vector3.ONE * e[2]
+		em.position.y = e[2] * e[3]
+		en.add_child(em)
+		add_child(en)
+		en.visible = false
+		ex_endo[e[0]] = en
+	burnt_photo = MeshInstance3D.new()
+	var q = QuadMesh.new()
+	q.size = Vector2(0.24, 0.3)
+	burnt_photo.mesh = q
+	var m = StandardMaterial3D.new()
+	m.albedo_texture = load("res://models/burnt_photo.png")
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.6
+	burnt_photo.material_override = m
+	add_child(burnt_photo)
+	burnt_photo.position = COC_REST + Vector3(-0.35, 0.03, -0.95)
+	burnt_photo.rotation = Vector3(-PI / 2 + 0.06, PI + 0.35, 0)
 
 func _flame_tex() -> Texture2D:
 	var g = GradientTexture2D.new()
@@ -1122,7 +1174,7 @@ func vox_walk(dt: float) -> void:
 func update(dt: float) -> void:
 	scene_t += dt
 	if S == "extras":
-		hud.EX.rot += dt * 0.6
+		if hud.drag == null: hud.EX.rot += dt * 0.35
 		hud.EX.at += dt
 		if hud.EX.scare >= 0:
 			hud.EX.scare += dt
@@ -1404,7 +1456,7 @@ func win_night() -> void:
 func tasks(n: int) -> Array:
 	match n:
 		2: return [{"room": "2", "kind": "pick", "name": "pojistku 1/3", "col": Color("#ffd040"), "on": "bat15"}, {"room": "3", "kind": "pick", "name": "pojistku 2/3", "col": Color("#ffd040"), "on": "bat15"}, {"room": "4", "kind": "pick", "name": "pojistku 3/3", "col": Color("#ffd040"), "on": "bat15"}]
-		3: return [{"room": "5", "kind": "pick", "name": "kazetu 1/3", "col": Color("#ff60ff"), "on": "tape0"}, {"room": "1B", "kind": "pick", "name": "kazetu 2/3", "col": Color("#ff60ff"), "on": "tape1"}, {"room": "7", "kind": "pick", "name": "kazetu 3/3", "col": Color("#ff60ff"), "on": "tape2"}]
+		3: return [{"room": "6", "kind": "pick", "name": "kazetu 1/3", "col": Color("#ff60ff"), "on": "tape0"}, {"room": "1B", "kind": "pick", "name": "kazetu 2/3", "col": Color("#ff60ff"), "on": "tape1"}, {"room": "7", "kind": "pick", "name": "kazetu 3/3", "col": Color("#ff60ff"), "on": "tape2"}]
 		4: return [{"room": "9", "kind": "hold", "t": 4.0, "name": "oprav rozvaděč (stůj u něj)", "col": Color("#40c0ff"), "on": "stable"}]
 		5: return [{"room": "3", "kind": "pick", "name": "Cocoinu hlavu", "col": Color("#d0a0ff"), "on": "calm"}]
 		6: return [{"room": "1A", "kind": "pick", "name": "klíč na pódiu", "col": Color("#ffe46b"), "on": "key"}, {"room": "4", "kind": "hold", "t": 3.0, "name": "odemkni skříňku ve skladu", "col": Color("#ffe46b"), "on": "bat40"}]
@@ -1612,7 +1664,7 @@ func reset_extras() -> void:
 		{"id": "draw", "room": "3", "far": 2.2, "seed": 3.0, "y": 0.3, "p": null},
 		{"id": "head", "room": "3", "far": 2.2, "seed": 0.0, "y": 0.22, "p": null},
 		{"id": "photo0", "room": "2", "far": 2.0, "seed": 5.0, "y": 0.5, "p": null},
-		{"id": "photo1", "room": "5", "far": 1.8, "seed": 2.0, "y": 0.5, "p": null},
+		{"id": "photo1", "room": "8", "far": 1.8, "seed": 2.0, "y": 0.5, "p": null},
 		{"id": "photo2", "room": "9", "far": 1.4, "seed": 4.0, "y": 0.5, "p": null},
 	]
 func spot_in(id: String, far: float, seed: float) -> Array:
@@ -1645,6 +1697,10 @@ func _xi_node(id: String) -> Node3D:
 	return photo_nodes[int(id.right(1))]
 func extras_tick(dt: float) -> void:
 	var p = G.rp
+	if not photo_seen and burnt_photo and Vector2(p.x - burnt_photo.position.x, p.z - burnt_photo.position.z).length() < 1.3:
+		photo_seen = true
+		audio.sfx("draw")
+		say("A burnt photo. A little girl and her father. \"Dad and me, 1997.\"", 5)
 	for it in XI:
 		var m = _xi_node(it.id)
 		if it.id == "head" and m.get_parent() != self:
@@ -1654,7 +1710,14 @@ func extras_tick(dt: float) -> void:
 		if not on:
 			continue
 		if it.p == null:
-			it.p = spot_in(it.room, it.far, it.seed)
+			it.p = [COC_REST.x - 1.05, COC_REST.z - 0.35] if it.id == "head" else spot_in(it.room, it.far, it.seed)
+		if it.id == "head":
+			m.scale = Vector3.ONE * 2.1
+			m.position = Vector3(it.p[0], 0.36, it.p[1])
+			m.rotation = Vector3(-0.12, PI + 0.25, 0.32)
+			if Vector2(p.x - it.p[0], p.z - it.p[1]).length() < 1.15:
+				grab(it.id)
+			continue
 		m.position = Vector3(it.p[0], it.y + sin(t_now * 1.6 + it.seed) * 0.03, it.p[1])
 		if it.id == "draw":
 			m.rotation = Vector3(-PI / 2 + 0.15, 0, t_now * 0.5)
@@ -1709,6 +1772,7 @@ func egg_start() -> void:
 	egg_head.visible = true
 	egg_head.position = Vector3(0, -0.9, -0.45)
 	egg_head.rotation = Vector3(0.15, 0.5, 0)
+	egg_head.scale = Vector3.ONE
 	SV.cocGone = true
 	st_set("v2_cocgone", true)
 	G.coc.on = false
@@ -2155,6 +2219,27 @@ func coc_van() -> void:
 	else:
 		COC.visible = false
 
+## Extras: přehrání scény a návrat zpět
+var replaying := false
+func replay(k: String) -> void:
+	audio.stop_menu_song()
+	match k:
+		"home": start_home()
+		"drive": scenes.start_drive(false)
+		"cop": scenes.start_drive(true)
+		"prison": scenes.start_prison()
+		"boot":
+			new_game(1)
+			start_boot()
+	replaying = true
+	replay_s = S
+var replay_s := ""
+func back_to_extras() -> void:
+	replaying = false
+	scenes.hide_all()
+	to_menu()
+	S = "extras"
+
 func to_menu() -> void:
 	S = "menu"
 	scene_t = 0.0
@@ -2170,6 +2255,8 @@ func _process(delta: float) -> void:
 	frame_dt = dt
 	t_now += dt
 	update(dt)
+	if replaying and S != replay_s:
+		back_to_extras()
 	render(t_now, dt)
 
 func vox_pose_anim(name: String, tm := -1.0) -> void:
@@ -2416,14 +2503,22 @@ func render(t: float, dt: float) -> void:
 		var isV = hud.EX.idx == 0
 		VOX.visible = isV
 		COC.visible = hud.EX.idx == 1
-		HB_show.visible = hud.EX.idx == 2
-		if hud.EX.idx == 2:
+		HB_show.visible = false
+		SQN.visible = hud.EX.idx == 2
+		ex_remains.visible = hud.EX.idx == 3
+		if false:
 			var kb = ease_io(clampf(hud.EX.scare / 0.12, 0, 1)) if hud.EX.scare >= 0 else 0.0
 			HB_show.position = Vector3(0, 0.3 - 0.3 * kb, 40 + 2.4 * kb)
 			HB_show.scale = Vector3.ONE * 0.82
 			HB_show.rotation = Vector3(0, 0.0 if hud.EX.scare >= 0 else hud.EX.rot, 0)
 			HB_show.get_node("head").rotation = Vector3(0.12 + sin(t * 0.8) * 0.05, sin(t * 0.5) * 0.3, 0.06 + sin(t * 0.7) * 0.08)
-		var ch: Node3D = VOX if isV else (COC if hud.EX.idx == 1 else HB_show)
+		var show_endo: bool = hud.EX.get("endo", false) and ex_endo.has(hud.EX.idx) and hud.EX.scare < 0
+		if show_endo:
+			COC.visible = false
+			SQN.visible = false
+		for ek in ex_endo:
+			ex_endo[ek].visible = show_endo and ek == hud.EX.idx
+		var ch: Node3D = ex_endo[hud.EX.idx] if show_endo else VOX if isV else (COC if hud.EX.idx == 1 else (SQN if hud.EX.idx == 2 else ex_remains))
 		var k = ease_io(clampf(hud.EX.scare / 0.12, 0, 1)) if hud.EX.scare >= 0 else 0.0
 		ch.position = Vector3(0, 0.3 - 0.3 * k, 40 + 2.4 * k)
 		ch.rotation = Vector3(0, 0.0 if hud.EX.scare >= 0 else hud.EX.rot, 0)
@@ -2437,6 +2532,9 @@ func render(t: float, dt: float) -> void:
 			red_light.position = Vector3(0, 0.8, 43.6)
 	else:
 		HB_show.visible = false
+		ex_remains.visible = false
+		for ek in ex_endo:
+			ex_endo[ek].visible = false
 	if S == "extras" and hud.EX.page == "chars":
 		pass
 	elif S in ["menu", "custom", "extras", "devmenu", "loading"]:
