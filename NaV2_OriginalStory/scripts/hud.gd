@@ -284,7 +284,7 @@ func _draw() -> void:
 		"finale": draw_finale(t)
 		"news": draw_news(t)
 		"boot": draw_boot(t)
-		"arrest", "prison", "drive": game.scenes.draw(self, t)
+		"arrest", "prison", "drive", "stage": game.scenes.draw(self, t)
 		"play":
 			draw_play(t)
 			draw_dev(t)
@@ -1258,7 +1258,7 @@ const EX_CHARS := [
 	{"name": "BROKEN SQUIRM", "sub": "band animatronic · no arms · guitar in the skull", "col": "#8aff6a", "text": "Squirm was on stage when the roof came down. Both arms were torn off, the eyes burst and only red lamps are left in the sockets. The neck of his own guitar went straight through his head. He crawls from the arcade to the RIGHT door. Sound lures him away, the flashlight stops him."},
 	{"name": "COCOA'S REMAINS", "sub": "arcade · the real body", "col": "#ffb080", "text": "The burnt body of the real Cocoa, sitting headless by the arcade wall. The head lies next to it: crushed, one eye socket empty, thick cables hanging from the neck. A burnt photo lies in front of her. A little girl and her father."},
 ]
-const EX_SCENES := [["PHONE CALL FROM D.", "home"], ["DRIVE TO VOXIE'S", "drive"], ["COMPUTER BOOT", "boot"], ["PULLED OVER", "cop"], ["PRISON & SPRINGLOCK", "prison"]]
+const EX_SCENES := [["PHONE CALL FROM D.", "home"], ["DRIVE TO VOXIE'S", "drive"], ["COMPUTER BOOT", "boot"], ["THE LAST NIGHT", "stage"], ["PULLED OVER", "cop"], ["PRISON & SPRINGLOCK", "prison"]]
 func draw_extras(t: float) -> void:
 	var tabs = [["chars", "CHARACTERS"], ["map", "MAP"], ["mini", "MINIGAMES"], ["scenes", "SCENES"]]
 	if EX.page != "chars":
@@ -1291,7 +1291,7 @@ func _ex_chars() -> void:
 	vhs_title(b.name, x + 24, 160, 36, "left", b.col)
 	txt(b.sub, x + 24, 188, 14, "#b0a0a0")
 	wrap_txt(b.text, x + 24, 226, 444, 16, "#f2f2f2")
-	var anims = [[["IDLE", "Idle"], ["WALK", "Walk"], ["LIMP", "Limp"]], [["IDLE", "Idle"], ["FLOAT", "Float"], ["VANISH", "Vanish"]], [], []][EX.idx]
+	var anims = [[["IDLE", "Idle"], ["WALK", "Walk"], ["DANCE" if EX.get("endo", false) else "LIMP", "Limp"]], [["IDLE", "Idle"], ["WALK", "Float"], ["DANCE", "Vanish"]] if EX.get("endo", false) else [["IDLE", "Idle"], ["FLOAT", "Float"], ["VANISH", "Vanish"]], [["IDLE", "Idle"], ["WALK", "Float"]], []][EX.idx]
 	for i in anims.size():
 		var nm: String = anims[i][1]
 		var cur: String = EX.vAnim if EX.idx == 0 else EX.cAnim
@@ -1303,7 +1303,7 @@ func _ex_chars() -> void:
 		if cur == nm:
 			rect(x + 24 + i * 150, 483, 142, 3, R_MAIN)
 	if game.ex_endo.has(EX.idx):
-		big_btn(x + 24, 392, 442, 40, "SHOW SUIT" if EX.get("endo", false) else "SHOW ENDOSKELETON", "exendo", func():
+		big_btn(x + 24, 392, 442, 40, "SHOW CURRENT FORM" if EX.get("endo", false) else "SHOW ENDOSKELETON (BEFORE ASSEMBLY)", "exendo", func():
 			EX["endo"] = not EX.get("endo", false)
 			game.audio.sfx("click"), true, 15, true)
 	if EX.idx < 3:
@@ -1367,8 +1367,8 @@ func _ex_mini() -> void:
 		var on = n <= un or game.st_get("v2_won", false)
 		_panel(x, y, 275, 205)
 		vhs_title(str(n), x + 24, y + 62, 52, "left", R_MAIN if on else "#4a2020")
-		txt(M.title if on else "LOCKED", x + 74, y + 44, 19, "#ffffff" if on else "#6a5050")
-		txt(M.sub if on else "Reach night " + str(n), x + 74, y + 68, 11, "#a08a8a")
+		txt(Mini.DEF[n].title if on else "LOCKED", x + 74, y + 44, 19, "#ffffff" if on else "#6a5050")
+		txt(Mini.DEF[n].sub if on else "Reach night " + str(n), x + 74, y + 68, 11, "#a08a8a")
 		big_btn(x + 24, y + 130, 227, 50, "▶ PLAY", "exm" + str(n), func():
 			start_mini(n)
 			MG.replay = true, on, 18, true)
@@ -1378,8 +1378,8 @@ func _ex_scenes() -> void:
 	for i in EX_SCENES.size():
 		var e = EX_SCENES[i]
 		var on: bool = i < 3 or won
-		var y = 120 + i * 92
-		_panel(60, y, HW - 120, 78)
+		var y = 108 + i * 84
+		_panel(60, y, HW - 120, 74)
 		txt("%02d" % (i + 1), 90, y + 48, 30, R_MAIN if on else "#4a2020")
 		txt(e[0] if on else "LOCKED - finish the story", 160, y + 47, 24, "#ffffff" if on else "#6a5050")
 		big_btn(HW - 270, y + 14, 180, 50, "▶ WATCH", "exs" + str(i), func(): game.replay(e[1]), on, 18, true)
@@ -1391,29 +1391,16 @@ func mpx(x: float) -> float:
 	return (x + 22) * MSX
 func mpy(z: float) -> float:
 	return (z + 30) * MSY
-func mini_pts(n: int) -> Array:
-	var used = {}
-	var out = []
-	for p in game.D.MINIS[str(n)].pts:
-		var id: String = game.D.MROOM.get(p[2], "1B")
-		var r = game.RROOMS[id]
-		used[id] = used.get(id, 0) + 1
-		var k: int = used[id]
-		out.append({"x": r.cx + (k - 2) * 1.6 * (1 if k > 1 else 0), "z": r.cz - game.RZ + (k - 1) * 0.9 - 0.4, "label": p[2], "text": p[3]})
-	return out
+const Mini := preload("res://scripts/mini.gd")
 func start_mini(n: int) -> void:
-	var r7 = game.RROOMS["7"]
-	var M = game.D.MINIS[str(n)]
-	var fl = []
-	if M.has("fire"):
-		for i in int(round(14 * M.fire)) + 2:
-			fl.append({"x": randf_range(-20, 20), "z": randf_range(-28, 4), "vx": randf_range(-1.5, 1.5), "vz": randf_range(-1.5, 1.5)})
-	MG = {"n": n, "i": 0, "x": r7.cx, "z": r7.cz - game.RZ + 1, "msg": M.sub, "msgT": 3.0, "endT": -1.0, "walk": 0.0, "pts": mini_pts(n), "hurt": 0.0, "flames": fl}
+	MG = Mini.new()
+	MG.start(self, n)
 	game.S = "mini"
 	game.scene_t = 0.0
+	joy = null
 	game.audio.sfx("cam")
 func mini_done() -> void:
-	if MG.get("replay", false):
+	if MG.replay:
 		game.back_to_extras()
 		return
 	if MG.n == 1:
@@ -1421,71 +1408,8 @@ func mini_done() -> void:
 	else:
 		game.new_game(MG.n)
 func update_mini(dt: float) -> void:
-	var M = game.D.MINIS[str(MG.n)]
-	var RZ = game.RZ
-	if MG.msgT > 0:
-		MG.msgT -= dt
-	if MG.hurt > 0:
-		MG.hurt -= dt
-	if MG.endT >= 0:
-		MG.endT += dt
-		if MG.endT > 4.5:
-			mini_done()
-		return
-	var mx = joy.dx if joy else 0.0
-	var my = joy.dy if joy else 0.0
-	var k_ = game.keys
-	if k_.get("a") or k_.get("left"):
-		mx -= 1
-	if k_.get("d") or k_.get("right"):
-		mx += 1
-	if k_.get("w") or k_.get("up"):
-		my -= 1
-	if k_.get("s") or k_.get("down"):
-		my += 1
-	var m = Vector2(mx, my).length()
-	if m > 0.05:
-		var k = 5 * dt * minf(1, m) / m
-		var nx = MG.x + mx * k
-		var nz = MG.z + my * k
-		if game.walk_m(nx, MG.z + RZ):
-			MG.x = nx
-		if game.walk_m(MG.x, nz + RZ):
-			MG.z = nz
-		var w0 = MG.walk
-		MG.walk += dt
-		if floor(w0 * 4) != floor(MG.walk * 4):
-			game.audio.sfx("step", 0.08)
-	for f in MG.flames:
-		f.x += f.vx * dt
-		f.z += f.vz * dt
-		if not game.walk_m(f.x, f.z + RZ):
-			f.vx *= -1
-			f.vz *= -1
-			f.x += f.vx * dt * 2
-			f.z += f.vz * dt * 2
-		if MG.hurt <= 0 and Vector2(f.x - MG.x, f.z - MG.z).length() < 0.9:
-			MG.hurt = 1.0
-			game.audio.sfx("hurt")
-			MG.msg = "Pálí to! Obejdi plameny."
-			MG.msgT = 2.0
-			MG.x += (MG.x - f.x) * 1.5
-			MG.z += (MG.z - f.z) * 1.5
-			if not game.walk_m(MG.x, MG.z + RZ):
-				var r7 = game.RROOMS["7"]
-				MG.x = r7.cx
-				MG.z = r7.cz - RZ
-	var p = MG.pts[MG.i] if MG.i < MG.pts.size() else null
-	if p and Vector2(MG.x - p.x, MG.z - p.z).length() < 1.4:
-		MG.msg = p.text
-		MG.msgT = 5.0
-		MG.i += 1
-		game.audio.sfx("pick")
-		if String(p.text).begins_with("Vojtěch"):
-			game.audio.voice(String(p.text).replace("Vojtěch: ", ""), 0.5)
-	if p == null and MG.msgT <= 2:
-		MG.endT = 0.0
-		game.scare_sound("V")
+	if MG.update(dt):
+		mini_done()
 func px_man(x: float, y: float, shirt, hair, st := 0, s := 1.0) -> void:
 	var R = func(a, b, w, h, c): rect(x + a * s, y + b * s, w * s, h * s, c)
 	R.call(-5, -20, 10, 9, "#e0b090"); R.call(-5, -21, 10, 3, hair); R.call(-3, -17, 2, 2, "#111111"); R.call(1, -17, 2, 2, "#111111")
@@ -1499,101 +1423,9 @@ func px_coc(x: float, y: float, t: float) -> void:
 	R.call(-8, -50, 5, 14, "#f0b0c8"); R.call(3, -50, 5, 14, "#f0b0c8"); R.call(-10, -37, 20, 16, "#f0b0c8"); R.call(-6, -32, 4, 4, "#3a1a2a"); R.call(2, -32, 4, 4, "#3a1a2a")
 	R.call(-11, -21, 22, 22, "#e090b0"); R.call(-16 + sin(t * 6) * 3, -26, 5, 12, "#e090b0"); R.call(-9, 1, 7, 12, "#d080a0"); R.call(2, 1, 7, 12, "#d080a0")
 func draw_mini(t: float) -> void:
-	var M = game.D.MINIS[str(MG.n)]
-	var RZ = game.RZ
-	var ox = (HW - 960) / 2
-	var oy = 120.0
-	rect(0, 0, HW, HH, "#000000")
-	txt("MINIHRA " + str(MG.n) + "/7 · " + M.title, HW / 2, 60, 30, "#ff5050", "center")
-	txt(M.sub + " · herna Voxie's", HW / 2, 92, 16, "#aaaaaa", "center")
-	save_()
-	translate(ox, oy)
-	rect(0, 0, 960, 480, "#0a0606")
-	for id in game.RROOMS:
-		var r = game.RROOMS[id]
-		rect(mpx(r.x0) - 4, mpy(r.z0 - RZ) - 4, (r.x1 - r.x0) * MSX + 8, (r.z1 - r.z0) * MSY + 8, "#3a2430")
-	var floor_ = func(x0, x1, z0, z1, alt):
-		var x = floor(mpx(x0))
-		while x < mpx(x1):
-			var y = floor(mpy(z0))
-			while y < mpy(z1):
-				rect(x, y, minf(16, mpx(x1) - x), minf(16, mpy(z1) - y), alt[0] if (int(x / 16) + int(y / 16)) % 2 else alt[1])
-				y += 16
-			x += 16
-	for id in game.RROOMS:
-		var r = game.RROOMS[id]
-		floor_.call(r.x0, r.x1, r.z0 - RZ, r.z1 - RZ, ["#3a1030", "#2a0a22"] if id == "1A" else (["#1e1a28", "#16121e"] if id == "TY" else ["#2a1c1c", "#201414"]))
-	for d in game.DOORS + game.BZ:
-		floor_.call(d.zone.x0, d.zone.x1, d.zone.z0 - RZ, d.zone.z1 - RZ, ["#2a1c1c", "#201414"])
-	for f in MG.flames:
-		for i in 6:
-			rect(floor((mpx(f.x) + randf_range(-12, 12)) / 4) * 4, floor((mpy(f.z) + randf_range(-14, 6)) / 4) * 4, 8, 8, ["#ff3010", "#ff8020", "#ffd040"][randi() % 3])
-	if M.get("fire", 0) >= 1:
-		for i in 40:
-			var fx = fmod(i * 157 + floor(t * 8) * 31, 960.0)
-			var fy = 470 - fmod(i * 73 + t * 120, 200.0)
-			rect(floor(fx / 8) * 8, floor(fy / 8) * 8, 8, 8, ["#ff3010", "#ff8020", "#ffd040"][randi() % 3])
-	for i in MG.pts.size():
-		var p = MG.pts[i]
-		var done = i < MG.i
-		var cur = i == MG.i
-		var x = mpx(p.x)
-		var y = mpy(p.z)
-		if String(p.text).begins_with("Vojtěch"):
-			px_man(x + 18, y, "#2a4a8a", "#5a3a20")
-		if p.label == "COCOA" or (p.label == "PÓDIUM" and MG.n == 3):
-			px_coc(x - 22, y, t)
-		if p.label == "OBLEK" or p.label == "SRDCE":
-			px_vox(x + 24, y)
-		if p.label == "HASIČI":
-			px_man(x - 20, y, "#8a1a10", "#222222")
-			px_man(x + 20, y, "#8a1a10", "#222222")
-		rect(x - 9, y - 9, 18, 18, "#333333" if done else (("#ffe46b" if sin(t * 6) > 0 else "#b08a20") if cur else "#5a3a3a"))
-		txt(p.label, x, y - 14, 12, "#666666" if done else "#ffffff", "center")
-	var px = floor(mpx(MG.x))
-	var py = floor(mpy(MG.z))
-	var a0 = alpha
-	if MG.hurt > 0.5:
-		alpha = 0.5
-	px_man(px, py, "#20305a", "#3a2a1a", int(floor(MG.walk * 8)) % 2)
-	alpha = a0
-	var cp = MG.pts[MG.i] if MG.i < MG.pts.size() else null
-	if cp:
-		var a = atan2(mpy(cp.z) - py, mpx(cp.x) - px)
-		draw_colored_polygon(PackedVector2Array([Vector2(px + cos(a) * 34, py + sin(a) * 34), Vector2(px + cos(a + 0.4) * 24, py + sin(a + 0.4) * 24), Vector2(px + cos(a - 0.4) * 24, py + sin(a - 0.4) * 24)]), C("#ffe46b"))
-	draw_rect(Rect2(2, 2, 956, 476), C("#5a2020"), false, 4)
-	restore_()
-	if MG.hurt > 0.7:
-		rect(0, 0, HW, HH, Color(1, 0.24, 0, 0.25))
-	if MG.msgT > 0:
-		save_()
-		alpha = minf(1, MG.msgT)
-		rr(HW / 2 - 440, 612, 880, 56, 4, Color(0.05, 0, 0, 0.9), R_DARK, 2)
-		txt(MG.msg, HW / 2, 647, 18, "#ffd8d8", "center")
-		restore_()
-	if MG.endT >= 0:
-		if MG.endT < 1.2:
-			rect(0, 0, HW, HH, "#ffffff" if MG.endT < 0.08 else Color(0.31, 0, 0, 0.8))
-			var s2 = 22.0
-			var cx = HW / 2 - 8 * s2
-			var cy = 160.0
-			for q in [[3, 3, 10, 9, "#3a2410"], [4, 5, 3, 3, "#000000"], [5, 6, 1, 1, "#ff1a1a"], [9, 5, 3, 3, "#e8e8e0"], [4, 12, 8, 3, "#100604"], [4, 12, 1, 1, "#dddddd"], [6, 12, 1, 1, "#dddddd"], [8, 12, 1, 1, "#dddddd"], [10, 12, 1, 1, "#dddddd"]]:
-				rect(cx + q[0] * s2 + randf_range(-4, 4), cy + q[1] * s2 + randf_range(-4, 4), q[2] * s2, q[3] * s2, q[4])
-			noise(0.3)
-		else:
-			rect(0, 0, HW, HH, "#000000")
-			save_()
-			alpha = clampf((MG.endT - 1.2) * 2, 0, 1)
-			txt(M.end, HW / 2, 360, 24, "#ff8080", "center")
-			restore_()
-	else:
-		btn(HW - 220, 24, 196, 44, "SKIP ▶", "mskip", mini_done, true, 16)
-		if joy:
-			ring(joy.ox, joy.oy, 70, Color(1, 1, 1, 0.4), 3)
-		else:
-			txt("Táhni prstem / šipky – jdi za žlutou šipkou", HW / 2, 700, 14, "#888888", "center")
+	MG.draw(t)
+	big_btn(HW - 150, 662, 120, 40, "SKIP ▶", "mskip", mini_done, true, 16, true)
 
-# ---------------------------------------------------------------- noviny, domov, finále, cutscény
 func newspaper(x0: float, y0: float, w: float, h: float, t: float) -> void:
 	var cx = HW / 2
 	rect(x0 + 8, y0 + 10, w, h, Color(0, 0, 0, 0.5))

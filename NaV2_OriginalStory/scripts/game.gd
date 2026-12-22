@@ -641,11 +641,9 @@ func _build_chars() -> void:
 	SQN = Node3D.new()
 	add_child(SQN)
 	sq_model = load("res://models/broken_squirm.glb").instantiate()
-	var sa = _aabb(sq_model)
-	var sk = 2.1 / sa.size.y
-	sq_model.scale = Vector3.ONE * sk
-	sq_model.position = Vector3(-(sa.position.x + sa.size.x / 2) * sk, -sa.position.y * sk, -(sa.position.z + sa.size.z / 2) * sk)
+	Rig.fit(sq_model, 2.3)
 	SQN.add_child(sq_model)
+	sq_rig = Rig.new(sq_model, "squirm")
 	SQN.visible = false
 	VOX = Node3D.new()
 	add_child(VOX)
@@ -867,6 +865,11 @@ var burnt_photo: MeshInstance3D
 var photo_seen := false
 var ex_remains: Node3D
 var ex_endo := {}
+var ex_rigs := {}
+var sq_rig = null
+const Rig := preload("res://scripts/rig.gd")
+var base_fov := 70.0
+var scenes_fov := false
 func _arcade_cocoa() -> void:
 	coc_body = Node3D.new()
 	add_child(coc_body)
@@ -888,7 +891,7 @@ func _arcade_cocoa() -> void:
 	h2.rotation = Vector3(-0.1, 0.25, 0.2)
 	ex_remains.add_child(h2)
 	ex_remains.visible = false
-	for e in [[1, "cocoa_endo", 0.4, 2.76], [2, "squirm_endo", 0.31, 0.0]]:
+	for e in [[0, "voxie_endo", 0.43, 0.0], [1, "cocoa_endo", 0.4, 2.76], [2, "squirm_endo", 0.31, 0.0]]:
 		var en = Node3D.new()
 		var em = load("res://models/%s.glb" % e[1]).instantiate()
 		em.scale = Vector3.ONE * e[2]
@@ -897,6 +900,7 @@ func _arcade_cocoa() -> void:
 		add_child(en)
 		en.visible = false
 		ex_endo[e[0]] = en
+		ex_rigs[e[0]] = Rig.new(em, "cocoa_endo" if e[0] < 2 else "squirm")
 	burnt_photo = MeshInstance3D.new()
 	var q = QuadMesh.new()
 	q.size = Vector2(0.24, 0.3)
@@ -1182,7 +1186,7 @@ func update(dt: float) -> void:
 				hud.EX.scare = -1.0
 	if speech:
 		speech.t += dt
-	if S in ["arrest", "prison", "drive"]:
+	if S in ["arrest", "prison", "drive", "stage"]:
 		scenes.update(dt)
 		return
 	if S == "intro" and scene_t > 6:
@@ -2171,6 +2175,9 @@ func start_night(n: int) -> void:
 
 var fin_said := 0
 func start_finale() -> void:
+	scenes.start_stage()
+	return
+func _old_finale() -> void:
 	S = "finale"
 	scene_t = 0.0
 	fin_said = 0
@@ -2226,6 +2233,7 @@ func replay(k: String) -> void:
 	match k:
 		"home": start_home()
 		"drive": scenes.start_drive(false)
+		"stage": scenes.start_stage()
 		"cop": scenes.start_drive(true)
 		"prison": scenes.start_prison()
 		"boot":
@@ -2413,8 +2421,10 @@ func render(t: float, dt: float) -> void:
 		var mv = Vector2(q.tx - q.x, q.tz - q.z)
 		SQN.position = Vector3(q.x, absf(sin(q.ph * 3.0)) * 0.05, q.z)
 		if mv.length() > 0.1:
+			sq_rig.pose("walk", q.ph * 0.6)
 			SQN.rotation = Vector3(0.12 + sin(q.ph * 3.0) * 0.08, atan2(mv.x, mv.y), sin(q.ph * 1.7) * 0.1)
 		elif q.i == SQ_ROUTE.size() - 1:
+			sq_rig.pose("idle", q.ph * 2.0)
 			SQN.rotation = Vector3(0.05, -PI / 2, sin(q.ph * 6.0) * 0.04)   # v rozbitých dveřích, kouká dovnitř
 	elif SQN:
 		SQN.visible = false
@@ -2464,6 +2474,7 @@ func render(t: float, dt: float) -> void:
 			SQN.visible = true
 			var lk = ease_io(clampf(scene_t / 0.3, 0, 1))
 			SQN.position = EYE + Vector3(0.0 + randf_range(-0.05, 0.05) * j, -EYE.y - 0.3, -2.6 + 1.6 * lk)
+			sq_rig.pose("scare", scene_t)
 			SQN.rotation = Vector3(-0.15 * lk, PI * 0, (randf() - 0.5) * 0.2 * j)
 			var strobe2 = int(floor(scene_t * 16)) % 3
 			tube.light_energy = (12.0 if strobe2 == 0 else 0.0) * LK
@@ -2514,10 +2525,15 @@ func render(t: float, dt: float) -> void:
 			HB_show.get_node("head").rotation = Vector3(0.12 + sin(t * 0.8) * 0.05, sin(t * 0.5) * 0.3, 0.06 + sin(t * 0.7) * 0.08)
 		var show_endo: bool = hud.EX.get("endo", false) and ex_endo.has(hud.EX.idx) and hud.EX.scare < 0
 		if show_endo:
+			VOX.visible = false
 			COC.visible = false
 			SQN.visible = false
 		for ek in ex_endo:
 			ex_endo[ek].visible = show_endo and ek == hud.EX.idx
+			if ex_endo[ek].visible:
+				ex_rigs[ek].pose({"Walk": "walk", "Limp": "dance", "Float": "walk", "Vanish": "dance"}.get(hud.EX.vAnim if ek == 0 else hud.EX.cAnim, "idle"), t)
+		if hud.EX.idx == 2 and not show_endo:
+			sq_rig.pose("scare" if hud.EX.scare >= 0 else ("walk" if hud.EX.cAnim == "Float" else "idle"), hud.EX.scare if hud.EX.scare >= 0 else t)
 		var ch: Node3D = ex_endo[hud.EX.idx] if show_endo else VOX if isV else (COC if hud.EX.idx == 1 else (SQN if hud.EX.idx == 2 else ex_remains))
 		var k = ease_io(clampf(hud.EX.scare / 0.12, 0, 1)) if hud.EX.scare >= 0 else 0.0
 		ch.position = Vector3(0, 0.3 - 0.3 * k, 40 + 2.4 * k)
@@ -2556,6 +2572,12 @@ func render(t: float, dt: float) -> void:
 		VOX.visible = false
 	if S == "finale":
 		finale_scene(scene_t)
+	if S != "prison" and cam.fov != 0 and scenes_fov:
+		cam.fov = base_fov
+		scenes_fov = false
+	if S == "prison":
+		if not scenes_fov: base_fov = cam.fov
+		scenes_fov = true
 	if scenes.active():
 		VOX.visible = false
 		COC.visible = false
@@ -2580,7 +2602,7 @@ func render(t: float, dt: float) -> void:
 		pm.set_shader_parameter("uGrain", 0.04 * va)
 		pm.set_shader_parameter("uCA", 0.002 * va)
 	pm.set_shader_parameter("uVig", 0.75 * minf(1.0, va + 0.3))
-	post.visible = S in ["drive", "settings", "arrest", "prison", "play", "scare", "menu", "custom", "extras", "devmenu", "home", "finale", "boot"]
+	post.visible = S in ["drive", "stage", "settings", "arrest", "prison", "play", "scare", "menu", "custom", "extras", "devmenu", "home", "finale", "boot"]
 	view.current = true
 	# záběr kamery do počítače
 	if S == "play" and G and G.mon and G.monA >= 1 and online(G.cam):

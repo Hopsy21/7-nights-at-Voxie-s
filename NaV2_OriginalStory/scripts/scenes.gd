@@ -3,7 +3,13 @@ extends Node
 ## (vězení → pravda o D. → útěk → jumpscare D.).
 const People := preload("res://scripts/people.gd")
 const Hollow := preload("res://scripts/hollow.gd")
+const Show := preload("res://scripts/show.gd")
+const SX := 1000.0     # pódium (poslední noc)
 var suit: Node3D
+var cellR := {}
+var sl := {}
+var show_n: Node3D
+var fired := 0
 var game
 var road: Node3D
 var cell: Node3D
@@ -35,9 +41,9 @@ const DRIVE_SUB_PRO := [
 	[13.5, "", "At the end of the street, the burnt sign of Voxie's."],
 ]
 const DRIVE_SUB := [
-	[1.0, "", "Elm Street. 2:58 AM. Rain just stopped."],
-	[4.5, "You", "Hold on, D. I'm almost there…"],
-	[9.0, "You", "Why would he go back to the ruins alone?"],
+	[1.0, "", "Elm Street. 6:20 AM. The night is over."],
+	[4.5, "You", "Seven nights. It's finally over. I'm going home."],
+	[9.0, "You", "I never found D. in there. Nobody was in there."],
 	[12.0, "", "Blue and red lights in the mirror."],
 	[14.0, "Chief Král", "(megaphone) Driver of the red sedan! Pull over. NOW."],
 	[22.5, "Chief Král", "License and registration. …Wait. I know your face."],
@@ -58,22 +64,31 @@ const ARREST_SUB := [
 	[23.0, "", "Cvak. Pouta."],
 ]
 const PRISON_SUB := [
-	[1.0, "", "Vazební věznice. Cela číslo tři. Tři dny po zatčení."],
-	[4.5, "Náčelník Král", "Hlídači. Máme výsledky z laboratoře."],
-	[8.0, "Náčelník Král", "Na kanystru nejsou vaše otisky. Jsou tam otisky bývalého nočního hlídače. Toho, kterému říkají D."],
-	[13.0, "Náčelník Král", "Záznam z kamery sedm nebyl smazaný celý. Je na něm on. S kanystrem."],
-	[17.4, "Náčelník Král", "Jste volný. Omlouvám se. Jdeme pro něj."],
-	[21.6, "", "Stopy vedly do skladu za městem. Sem převezli všechno, co zbylo z herny Voxie's."],
-	[25.0, "Náčelník Král", "Stůj! Policie! Ze skladu nevedou žádné jiné dveře!"],
-	[28.4, "", "Automaty, stoly z pizzerie, kulisy z pódia… a mezi nimi Hollow Bunny."],
+	[1.0, "", "County jail. Cell number three. Three days after the arrest."],
+	[5.0, "Chief Král", "Guard. Wake up. The lab results are in."],
+	[8.6, "Chief Král", "The prints on that gas can aren't yours. They belong to the old night guard. The one they call D."],
+	[13.0, "Chief Král", "And camera seven wasn't fully erased. He's on it. Carrying the can."],
+	[17.2, "Chief Král", "You're free to go. I'm sorry. Now we're going after him."],
+	[21.8, "", "The trail led to a warehouse outside town. Everything left of Voxie's was moved there."],
+	[25.4, "Chief Král", "Police! Stop! There's no other way out of this warehouse!"],
+	[28.6, "", "Arcade cabinets, pizzeria tables, stage props… and among them, Hollow Bunny."],
 	[31.4, "D.", "They won't find me here... nobody will find me in this."],
-	[34.4, "", "Oblékl si ho. Věděl, že zámky povolují samy od sebe."],
+	[34.6, "", "He climbed in. He knew the locks sometimes let go on their own."],
 	[37.2, "D.", "It's fine... it's fi..."],
-	[39.4, "", "Cvak."],
+	[39.4, "", "Click."],
 	[40.2, "D.", "No! No, no! The locks! Aaah!"],
-	[43.2, "D.", "Let... me... go... please... it hurts..."],
-	[46.4, "D.", "I... didn't... mean to..."],
-	[49.2, "", "Springlocky selhaly. Ticho. Jen kapání."],
+	[45.2, "D.", "Let... me... go... please... it hurts..."],
+	[51.0, "D.", "I... didn't... mean to..."],
+	[55.4, "", "Silence. Only dripping."],
+]
+## poslední noc: pódium, tři postavy vedle sebe, vzpomínka před požárem, odchod do bílé
+const STAGE_SUB := [
+	[1.2, "", "6:00 AM. The power came back on. Only the stage lights up."],
+	[6.0, "", "They stand side by side. Just like they used to."],
+	[15.8, "", "1997. Before the fire."],
+	[21.4, "", "Nobody moves. Nobody chases you."],
+	[24.6, "Cocoa", "Goodbye. And thank you."],
+	[28.4, "", "You turn around and walk away."],
 ]
 
 static func _b(p: Node3D, sz: Vector3, pos: Vector3, c: String, emit := false) -> MeshInstance3D:
@@ -147,29 +162,7 @@ func build() -> void:
 	cell = Node3D.new()
 	cell.position = Vector3(PX, 0, 0)
 	game.add_child(cell)
-	_b(cell, Vector3(4, 0.1, 5), Vector3(0, 0, 0), "#3a3a3a")
-	_b(cell, Vector3(4, 3, 0.2), Vector3(0, 1.5, -2.5), "#4a4a46")
-	_b(cell, Vector3(0.2, 3, 5), Vector3(-2, 1.5, 0), "#464642")
-	_b(cell, Vector3(0.2, 3, 5), Vector3(2, 1.5, 0), "#464642")
-	_b(cell, Vector3(4, 0.1, 5), Vector3(0, 3, 0), "#2a2a2a")
-	_b(cell, Vector3(1.8, 0.45, 0.7), Vector3(-0.9, 0.23, -2.0), "#5a4a3a")
-	for i in 11:
-		_b(cell, Vector3(0.05, 3, 0.05), Vector3(-1.9 + i * 0.38, 1.5, 2.5), "#555560")
-	_b(cell, Vector3(4, 0.08, 0.08), Vector3(0, 1.2, 2.5), "#555560")
-	_b(cell, Vector3(4, 4, 0.2), Vector3(0, 2, 6), "#2a2a2c")
-	_b(cell, Vector3(0.25, 0.15, 0.25), Vector3(0, 2.92, 0), "#fff3c0", true)
-	var bulb = OmniLight3D.new()
-	bulb.light_color = Color("#ffe8b0")
-	bulb.light_energy = 1.2
-	bulb.omni_range = 8
-	bulb.position = Vector3(0, 2.7, 0)
-	cell.add_child(bulb)
-	var hall = OmniLight3D.new()
-	hall.light_color = Color("#c0d0ff")
-	hall.light_energy = 0.9
-	hall.omni_range = 7
-	hall.position = Vector3(0, 2.6, 4)
-	cell.add_child(hall)
+	cellR = Show.build_cell(cell)
 	cell.visible = false
 	_build_store()
 	# postavy: náčelník Král a moderní D. (z 1. dílu)
@@ -190,15 +183,16 @@ func build() -> void:
 	suit = Hollow.make(true)
 	suit.position = Vector3(WX + 0.6, 0, -6.0)
 	game.add_child(suit)
+	sl = Show.rig_suit(suit)
 	suit.visible = false
 	for i in 14:
 		_b(road, Vector3(randf_range(0.4, 1.4), randf_range(0.2, 1.0), randf_range(0.4, 1.4)), Vector3(randf_range(-0.5, 3.5), 0.2, randf_range(-24, -19.5)), "#141210")
-	var sl = OmniLight3D.new()
-	sl.light_color = Color("#ffd090")
-	sl.light_energy = 1.0
-	sl.omni_range = 6
-	sl.position = Vector3(1.4, 3.0, -20)
-	road.add_child(sl)
+	var rl = OmniLight3D.new()
+	rl.light_color = Color("#ffd090")
+	rl.light_energy = 1.0
+	rl.omni_range = 6
+	rl.position = Vector3(1.4, 3.0, -20)
+	road.add_child(rl)
 
 var police_store := []
 func _build_store() -> void:
@@ -243,7 +237,7 @@ func _build_store() -> void:
 	sv.position = Vector3(-2.0, 4.2, -11.7)
 	store.add_child(sv)
 	var fh = Label3D.new()
-	fh.text = "FRIGHTS & HIDES\nPŘIPRAVUJEME"
+	fh.text = "FRIGHTS & HIDES\nCOMING SOON"
 	fh.font_size = 64
 	fh.modulate = Color("#ffb030")
 	fh.position = Vector3(3.0, 3.6, -11.5)
@@ -307,7 +301,83 @@ func _build_store() -> void:
 	bl_l.resize(400)
 
 func active() -> bool:
-	return game.S in ["arrest", "prison", "drive"]
+	return game.S in ["arrest", "prison", "drive", "stage"]
+
+func start_stage() -> void:
+	if show_n == null:
+		show_n = Show.new()
+		show_n.position = Vector3(SX, 0, 0)
+		game.add_child(show_n)
+		show_n.build_stage()
+	S = {"k": "stage", "t": 0.0, "said": 0, "after": 5 if (game.G and game.G.heartOff) else 1, "sirenT": 0.0}
+	game.fin_pick = null
+	game.S = "stage"
+	game.scene_t = 0.0
+	show_n.visible = true
+	game.home.visible = false
+	game.speech = null
+	game.audio.stop_ambient()
+	game.env.fog_depth_end = 26.0
+
+func _finish_stage() -> void:
+	show_n.visible = false
+	game.SQN.visible = false
+	game.VOX.visible = false
+	game.COC.visible = false
+	game.speech = null
+	var af: int = S.after
+	start_drive(true)
+	S.after = af
+
+func _render_stage(st: float, t: float, dt: float) -> void:
+	var cam: Camera3D = game.cam
+	var W = Vector3(SX, 0, 0)
+	var ez = func(a, b): return game.ease_io(clampf((st - a) / (b - a), 0, 1))
+	var past: bool = (st > 15.4 and st < 20.8) or (st > 14.6 and st < 15.4 and int(st * 16) % 3 == 0) or (st >= 20.8 and st < 21.3 and int(st * 18) % 3 == 0)
+	show_n.burnt.visible = not past
+	show_n.clean.visible = past
+	# kamera: příchod sálem, projetí tří tváří, vzpomínka, otočení a odchod
+	var walk = st < 6.0 or st > 29.4
+	var pos = W + Vector3(0, 1.62, lerpf(11.5, 3.4, ez.call(0.0, 6.2)))
+	var look = W + Vector3(0, 1.6, -2.2)
+	if st > 6.2:
+		pos = pos.lerp(W + Vector3(-2.6, 1.7, 1.5), ez.call(6.4, 8.0)).lerp(W + Vector3(2.7, 1.7, 1.5), ez.call(8.4, 12.6)).lerp(W + Vector3(0, 1.62, 4.2), ez.call(12.8, 14.6))
+		look = look.lerp(W + Vector3(-2.0, 1.55, -2.2), ez.call(6.4, 8.0)).lerp(W + Vector3(2.15, 1.7, -2.2), ez.call(8.4, 12.6)).lerp(W + Vector3(0, 1.65, -2.2), ez.call(12.8, 14.6))
+	var out = ez.call(29.4, 37.0)
+	if st > 28.0:
+		var a = PI * ez.call(28.0, 29.6)
+		pos.z += out * 7.0
+		look = pos + Vector3(sin(a) * 3, -0.05, -cos(a) * 3)
+	cam.position = pos + Vector3(0, sin(st * 9.5) * 0.03 if walk else sin(st * 1.3) * 0.008, 0)
+	cam.look_at(look)
+	# spálené postavy vedle sebe
+	var V: Node3D = game.VOX
+	var C: Node3D = game.COC
+	var Q: Node3D = game.SQN
+	var on = [st > 6.6, st > 8.8, st > 10.6]
+	for i in 3:
+		show_n.spot_b[i].light_energy = (26.0 * (0.25 if randf() < 0.06 else 1.0) if on[i] else 0.0) if st < 29.6 else 26.0
+	for e in [[V, "V"], [C, "C"], [Q, "S"]]:
+		var n: Node3D = e[0]
+		n.visible = not past
+		n.position = W + Vector3(Show.XS[e[1]], Show.TOP, -2.2)
+		var d = cam.global_position - n.global_position
+		n.rotation = Vector3(0, clampf(atan2(d.x, d.z), -0.7, 0.7) * (0.85 if st > 6 else 0.0), sin(st * 0.9 + n.position.x) * 0.012)
+	game.vox_pose_anim("Idle")
+	if game.sq_rig: game.sq_rig.pose("idle", st)
+	game.coc_vis.force = ["Idle", t]
+	game.coc_mat.set_shader_parameter("uOp", 0.9)
+	game.coc_light.light_energy = 0.8 if not past else 0.0
+	game.env.ambient_light_energy = 1.5 if past else 0.9
+	if past:
+		var bt = st * 2.0 * PI
+		var pv = show_n.pre
+		pv.C[0].rotation.y = 0.15
+		pv.S[0].rotation.y = -0.15
+		for k in pv:
+			pv[k][0].position.y = Show.TOP + pv[k][1].pose("dance", st).y
+		for i in show_n.bulbs.size():
+			show_n.bulbs[i].material_override.emission_energy_multiplier = 2.4 if (i + int(st * 6)) % 3 == 0 else 0.5
 
 func start_arrest(after_end: int) -> void:
 	S = {"k": "arrest", "t": 0.0, "said": 0, "after": after_end, "sirenT": 0.0}
@@ -362,11 +432,12 @@ func _drive_z(st: float) -> float:
 	return 10.0 - 165.0 - 11.0 * 4.0 * (b - b * b / 2.0)
 
 func _finish_drive() -> void:
+	if game.S != "drive": return
 	suburb.visible = false
 	kral.root.visible = false
 	game.env.fog_depth_end = 18.0
 	if S.cop:
-		start_prison()
+		_finish_arrest()
 	else:
 		game.new_game(1)
 		game.start_boot()
@@ -432,9 +503,12 @@ func start_prison() -> void:
 	game.COC.visible = false
 	game.audio.stop_ambient()
 	game.st_set("v2_egg3", true)
+	for r in sl.rods: r.visible = false
+	for r in sl.stains: r.visible = false
+	for r in sl.eyes: r.visible = false
 
 func subs() -> Array:
-	return (DRIVE_SUB if S.cop else DRIVE_SUB_PRO) if S.k == "drive" else (ARREST_SUB if S.k == "arrest" else PRISON_SUB)
+	return STAGE_SUB if S.k == "stage" else (DRIVE_SUB if S.cop else DRIVE_SUB_PRO) if S.k == "drive" else (ARREST_SUB if S.k == "arrest" else PRISON_SUB)
 
 func update(dt: float) -> void:
 	S.t += dt
@@ -450,6 +524,28 @@ func update(dt: float) -> void:
 			else:
 				game.audio.sfx("click", 0.4)
 		S.said += 1
+	if S.k == "stage":
+		if (t < 6.0 or t > 29.6) and floor(t * 1.7) != floor((t - dt) * 1.7):
+			game.audio.sfx("step", 0.16)
+		for c in [6.6, 8.8, 10.6, 14.6, 20.8]:
+			if t > c and t - dt <= c:
+				game.audio.sfx("clunk", 0.7)
+		if t > 15.4 and t - dt <= 15.4:
+			game.audio.sfx("chime", 0.9)
+			game.audio.start_menu_song()
+		if t > 20.8 and t - dt <= 20.8:
+			game.audio.stop_menu_song()
+			game.audio.sfx("powerdown", 0.7)
+		if t > 24.6 and t - dt <= 24.6:
+			game.audio.voice("Sbohem. A děkuju.", 0.5, -0.2)
+		if t > 36.8 and t - dt <= 36.8:
+			game.audio.sfx("egg", 0.7)
+		var ask: bool = S.after == 1 and not game.replaying
+		if ask and game.fin_pick == null and S.t > 41.5:
+			S.t = 41.5
+		if t > 45.5:
+			_finish_stage()
+		return
 	if S.k == "drive":
 		if t < 15 and floor(t * 1.0) != floor((t - dt) * 1.0):
 			game.audio.sfx("servo", 0.08)
@@ -492,17 +588,37 @@ func update(dt: float) -> void:
 			if S.sirenT <= 0:
 				S.sirenT = 3.9
 				game.audio.sfx("siren", 0.3)
-		for ct in [39.4, 39.9, 40.3, 40.6, 40.9, 41.3, 42.0]:
-			if t > ct and t - dt <= ct:
-				game.audio.sfx("clunk", 1.2)
+		if t > 18.6 and t - dt <= 18.6:
+			game.audio.sfx("cuffs", 0.8)
+			game.audio.sfx("doorcreak", 0.8)
+		if t < 21 and randf() < dt * 0.25:
+			game.audio.sfx("drip", 0.35)
+		if t > 5.0 and t < 7.2 and floor(t * 1.9) != floor((t - dt) * 1.9):
+			game.audio.sfx("step", 0.25)
+		for i in ROD_T.size():
+			if t > ROD_T[i] and t - dt <= ROD_T[i]:
+				game.audio.sfx("clunk", 1.3)
 				game.audio.sfx("cuffs", 1.0)
+				game.audio.sfx("hurt", 0.35)
+				Input.vibrate_handheld(120)
 		if t > 40.2 and t - dt <= 40.2:
-			game.audio.sfx("scare_v", 0.45)
+			game.audio.sfx("scare_v", 0.4)
 			Input.vibrate_handheld(900)
-		if t > 47.5 and t - dt <= 47.5:
-			game.audio.sfx("hurt", 0.8)
-		if t > 48.0 and randf() < dt * 1.2:
+		for c in [48.6, 49.4]:
+			if t > c and t - dt <= c:
+				game.audio.sfx("clunk", 0.8)
+				game.audio.sfx("step", 0.8)
+		if t > 40.0 and t < 55.0:
+			var hz = 2.2 if t < 48 else (1.2 if t < 53 else 0.6)
+			if floor(t * hz) != floor((t - dt) * hz):
+				game.audio.sfx("heart", 0.8 if t < 53 else 0.4)
+		if t > 49.0 and randf() < dt * 1.6:
 			game.audio.sfx("drip", 0.9)
+		if t > 57.6 and t - dt <= 57.6:
+			game.audio.sfx("servo", 0.7)
+			game.audio.sfx("powerdown", 0.5)
+
+const ROD_T := [39.4, 39.75, 40.05, 40.3, 40.6, 40.85, 41.2, 41.5, 42.4, 44.4, 44.6, 45.9, 46.3]
 
 func _finish_arrest() -> void:
 	road.visible = false
@@ -514,6 +630,8 @@ func _finish_arrest() -> void:
 
 func hide_all() -> void:
 	if suburb: suburb.visible = false
+	if show_n: show_n.visible = false
+	game.SQN.visible = false
 	cell.visible = false
 	road.visible = false
 	dman.root.visible = false
@@ -549,6 +667,9 @@ func render(t: float, dt: float) -> void:
 	var talking_d: bool = game.speech != null and game.speech.who == "D." and game.speech.t < game.speech.dur
 	game.flash.light_energy = 0.0
 	game.env.ambient_light_energy = 0.5
+	if S.k == "stage":
+		_render_stage(st, t, dt)
+		return
 	if S.k == "drive":
 		_render_drive(st, t, dt, talking_k)
 		return
@@ -571,14 +692,23 @@ func render(t: float, dt: float) -> void:
 	else:
 		var P = Vector3(PX, 0, 0)
 		if st < 21.5:
-			cam.position = P + Vector3(-0.9, 1.25, -1.6)
-			var look = P + Vector3(0, 1.3, 2.5)
+			# probuzení na palandě → posadí se → dveře se otevřou → ven na chodbu
+			var up = game.ease_io(clampf((st - 2.6) / 2.4, 0, 1))
+			var go = game.ease_io(clampf((st - 19.4) / 2.0, 0, 1))
+			cam.position = (P + Vector3(-1.45, 0.85, -1.7)).lerp(P + Vector3(-0.75, 1.3, -1.2), up).lerp(P + Vector3(0.05, 1.62, 1.6), go)
+			var look = (P + Vector3(0.9, 1.9, -2.6)).lerp(P + Vector3(0.25, 1.5, 3.0), up).lerp(P + Vector3(1.4, 1.5, 4.0), go)
 			cam.look_at(look)
-			cam.rotate_object_local(Vector3.FORWARD, sin(st * 0.4) * 0.01)
-			kral.root.visible = st > 4
-			kral.root.position = P + Vector3(lerpf(3.0, 0.3, clampf((st - 4) / 2.0, 0, 1)), 0, 3.2)
-			kral.root.rotation.y = PI
-			People.animate(kral, t, dt, st > 4 and st < 6, talking_k)
+			cam.rotate_object_local(Vector3.FORWARD, sin(st * 0.4) * 0.01 - 0.5 * (1 - up))
+			var kw = clampf((st - 4.6) / 2.6, 0, 1)
+			kral.root.visible = st > 4.4
+			kral.root.position = P + Vector3(lerpf(4.6, 0.35, kw) + go * 1.6, 0, 3.35 + go * 0.5)
+			kral.root.rotation.y = lerp_angle(-PI / 2, PI, clampf((st - 6.8) / 0.6, 0, 1))
+			People.animate(kral, t, dt, (kw > 0 and kw < 1) or (go > 0 and go < 1), talking_k, "cuffs" if st > 17.8 and st < 19 else "")
+			cellR.door.position.x = 0.05 - 1.35 * game.ease_io(clampf((st - 18.6) / 1.1, 0, 1))
+			var fl = 0.15 if fmod(st, 5.3) < 0.5 and int(st * 21) % 3 == 0 else 1.0
+			cellR.tubes[0][1].light_energy = 1.1 * fl
+			cellR.tubes[0][0].material_override.emission_energy_multiplier = 1.6 * fl
+			game.env.ambient_light_energy = 0.35
 			dman.root.visible = false
 			cell.visible = true
 			road.visible = false
@@ -602,57 +732,137 @@ func _render_store(st: float, t: float, dt: float, talking_d: bool) -> void:
 	var run = clampf((st - 22.0) / 5.0, 0, 1)
 	var into = clampf((st - 35.6) / 1.4, 0, 1)
 	var dpos = (W + Vector3(-0.6, 0, 7.5)).lerp(spos + Vector3(0, 0, 1.0), run).lerp(spos, into)
-	dman.root.visible = st > 22.0 and st < 37.0
+	dman.root.visible = st > 22.0 and st < 36.9
 	dman.root.position = dpos
 	dman.root.rotation.y = PI if run < 1 else lerp_angle(PI, 0.0, clampf((st - 30.5) / 0.8, 0, 1))
 	People.animate(dman, t, dt, (run > 0 and run < 1) or (into > 0 and into < 1), talking_d)
-	# kamera: od dveří, pak blíž ke kostýmu
-	var cp = (W + Vector3(1.6, 1.62, 6.0)).lerp(spos + Vector3(1.3, 1.45, 3.2), game.ease_io(clampf((st - 27.0) / 3.0, 0, 1)))
-	var fail = clampf((st - 39.4) / 3.0, 0, 1)
-	var shake = 0.0 if st < 39.4 else (0.25 if st < 44.0 else (0.1 if st < 47.0 else 0.0))
-	cam.position = cp + Vector3(randf() - 0.5, randf() - 0.5, 0) * shake * 0.08
-	var lk = spos + Vector3(0, 1.1, 0) if st > 26 else dpos + Vector3(0, 1.3, -2)
-	if st > 46.5:
-		lk = lk.lerp(spos + Vector3(0, 0.25, 0.9), game.ease_io(clampf((st - 46.5) / 2.0, 0, 1)))
-	cam.look_at(lk)
-	# umírání: křeče → na kolena → pád dopředu
-	var knee = game.ease_io(clampf((st - 46.0) / 1.5, 0, 1))
-	var fall = game.ease_io(clampf((st - 47.6) / 0.8, 0, 1))
-	suit.position = spos + Vector3(randf_range(-1, 1) * shake * 0.12, 0.05 - 0.3 * knee * (1 - fall) + 0.12 * fall, 0)
-	suit.rotation = Vector3(randf_range(-1, 1) * shake * 0.25 + 1.45 * fall, randf_range(-1, 1) * shake * 0.6, randf_range(-1, 1) * shake * 0.3)
+	var ez = func(a, b): return game.ease_io(clampf((st - a) / (b - a), 0, 1))
 	var hd: Node3D = suit.get_node("head")
-	hd.rotation = Vector3(0.1 + fail * 0.5 + randf_range(-1, 1) * shake, randf_range(-1, 1) * shake * 1.6, 0.05 + fail * 0.35)
 	var ch: Node3D = suit.get_node("chest")
-	ch.rotation.x = 0.1 + 0.5 * knee
+	# křeče: každý zámek trhne celým tělem
+	var hit = 0.0
+	var n_in = 0
+	for i in ROD_T.size():
+		var rt: float = st - ROD_T[i]
+		var rod: Node3D = sl.rods[i]
+		if rt > 0:
+			n_in += 1
+			hit = maxf(hit, exp(-rt * 5.0))
+			rod.visible = true
+			rod.position.y = -0.34 * clampf(rt / 0.05, 0, 1) + 0.03 * exp(-rt * 9.0) * sin(rt * 70)   # trn zajede do těla a pruží
+		else:
+			rod.visible = false
+	for i in sl.stains.size():
+		var m: MeshInstance3D = sl.stains[i]
+		var st0: float = ROD_T[mini(int(i / 6.0), ROD_T.size() - 1)] if i < 78 else 42.0
+		var gr = clampf((st - st0) / 5.0, 0, 1)
+		m.visible = gr > 0
+		var sz: Vector3 = m.get_meta("sz")
+		m.scale = Vector3(sz.x, maxf(0.01, sz.y * gr), sz.z)
+		m.position.y = m.get_meta("y") - sz.y * gr * 0.5
+	for i in 2:
+		var ey: Node3D = sl.eyes[i]
+		ey.visible = st > 36.8 and st < 57.0
+		var wide = 1.25 if st > 39.4 and st < 53 else 1.0
+		ey.scale = Vector3.ONE * wide * (1.0 if fmod(st, 2.7) > 0.12 or st > 52 else 0.1)
+		ey.rotation = Vector3(-0.5 * ez.call(53.0, 54.5), sin(st * 9.0) * 0.45 if st < 50 else 0.0, 0)
+	var pain = 0.0 if st < 39.4 else (1.0 if st < 47.0 else (0.55 if st < 53.0 else 0.0))
+	var w1 = sin(st * 23.0) * 0.6 + sin(st * 37.0) * 0.4
+	var w2 = sin(st * 19.0 + 1.0) * 0.6 + sin(st * 41.0) * 0.4
+	var w3 = sin(st * 5.3)
+	var breath = sin(st * 2.2) * 0.02
+	var step = ez.call(43.6, 45.2) * 0.5 + ez.call(46.4, 48.0) * 0.5
+	var knee = ez.call(48.0, 48.7)
+	var fall = game.ease_io(clampf((st - 49.1) / 0.45, 0, 1))
+	var dead = ez.call(53.2, 55.0)
+	var crawl = ez.call(50.4, 51.6) * 0.18 + ez.call(52.0, 53.0) * 0.14
+	var born = clampf((st - 57.6) / 0.25, 0, 1)
+	var base = spos + Vector3(-0.25 * step, 0, 1.3 * step + crawl)
+	suit.position = base + Vector3(w1 * hit * 0.06, 0.05 - 0.36 * knee * (1 - fall) + 0.16 * fall, w2 * hit * 0.05)
+	suit.rotation = Vector3(-0.25 * hit + 0.12 * pain * (1 - fall) + 1.42 * fall, w2 * pain * 0.1 + w3 * pain * 0.16 * (1 - fall), w1 * pain * 0.07 + 0.1 * step * (1 - knee))
+	hd.rotation = Vector3(0.1 - 0.7 * ez.call(40.2, 40.7) * (1 - ez.call(42.4, 43.4)) + 0.35 * ez.call(44.0, 45.0) * (1 - fall) - 0.75 * fall * (1 - dead) + 0.3 * dead * fall + w1 * hit * 0.4, w2 * pain * 0.32 + 0.4 * dead, 0.05 + w3 * pain * 0.25 + 0.35 * dead)
+	if born > 0:
+		hd.rotation = hd.rotation.lerp(Vector3(-1.3, 0.0, 0.12), born)
+	ch.rotation = Vector3(0.05 + breath + 0.45 * ez.call(41.0, 43.0) * (1 - fall) + w1 * hit * 0.2, w2 * pain * 0.1, 0)
 	for an in ["arm_L", "arm_R"]:
+		var sg = -1.0 if an == "arm_L" else 1.0
 		var ar: Node3D = ch.get_node(an)
-		ar.rotation.x = -1.4 * fail * (1 - knee) + randf_range(-1, 1) * shake * 2.2 - 0.3 * knee
+		var up = ez.call(39.5, 40.0)
+		var grab = ez.call(41.4, 42.2) * (1 - fall)               # svírá si hruď
+		var reach = fall * (1.0 if sg > 0 else 0.55) * (1 - dead * 0.25)
+		ar.rotation = Vector3(-1.9 * up * (1 - grab) * (1 - fall) - 1.1 * grab - 2.75 * reach + w1 * pain * 0.35 * (1 - fall), sg * -0.35 * grab, sg * (0.1 + 0.7 * up * (1 - grab) * (1 - fall) - 0.45 * grab) + w2 * pain * 0.2)
+		var fo: Node3D = ar.get_node("forearm")
+		fo.rotation.x = -0.4 * up * (1 - grab) * (1 - fall) - 1.35 * grab + (sin(st * 7.0) * 0.12 * (1 - dead) - 0.15) * fall
 	for ln in ["leg_L", "leg_R"]:
+		var sg = -1.0 if ln == "leg_L" else 1.0
 		var lg: Node3D = suit.get_node(ln)
-		lg.rotation.x = -1.2 * knee
-		lg.get_node("shin").rotation.x = 1.9 * knee
-	# krev: stříká ze švů a kloubů, pod kostýmem roste kaluž
-	if st > 39.6 and st < 47.5:
-		var rate = 90.0 if st < 44 else 30.0
-		for k in int(rate * dt) + (1 if randf() < fmod(rate * dt, 1.0) else 0):
-			var src = suit.global_position + Vector3(randf_range(-0.3, 0.3), randf_range(0.7, 1.9), randf_range(0.0, 0.3))
-			_spurt(src)
+		lg.rotation.x = -1.2 * knee * (1 - fall) + sin(st * 6.0) * 0.35 * sg * (1.0 if step > 0.02 and step < 0.98 and absf(step - 0.5) > 0.02 else 0.0) * (1 - knee) + sin(st * 11.0 * (1 - dead * 0.7)) * 0.08 * fall * (1.0 - dead)
+		lg.get_node("shin").rotation.x = 1.9 * knee * (1 - fall) + 0.15 * fall
+	# kamera: střihy
+	var jolt = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * (hit * 0.035 + pain * 0.006)
+	var fov = 62.0
+	if st < 26.0:
+		cam.position = W + Vector3(1.6, 1.62, 6.0)
+		cam.look_at(dpos + Vector3(0, 1.3, -2))
+	elif st < 36.9:
+		cam.position = (W + Vector3(1.6, 1.62, 6.0)).lerp(spos + Vector3(1.3, 1.45, 3.2), ez.call(27.0, 30.0))
+		cam.look_at((dpos + Vector3(0, 1.3, -2)).lerp(spos + Vector3(0, 1.1, 0), ez.call(26.0, 28.0)))
+	elif st < 40.2:          # detail zámků na hrudi
+		cam.position = spos + Vector3(-0.55 + (st - 36.9) * 0.1, 1.45, 1.25) + jolt
+		cam.look_at(spos + Vector3(0, 1.38, 0.2))
+		fov = 50.0
+	elif st < 43.4:          # tvář: oči D. uvnitř
+		cam.position = hd.global_position + Vector3(0.28, 0.12, 1.25 - (st - 40.2) * 0.08) + jolt
+		cam.look_at(hd.global_position + Vector3(0, 0.22, 0.1))
+		fov = 48.0
+	elif st < 49.0:          # potácí se ke kameře
+		cam.position = spos + Vector3(1.5 - (st - 43.4) * 0.12, 0.75, 4.1) + jolt
+		cam.look_at(base + Vector3(0, 1.05 - 0.35 * knee, 0))
+	elif st < 53.4:          # na zemi: natahuje ruku k nám
+		cam.position = spos + Vector3(0.55, 0.28, 5.1) + jolt * 0.5
+		cam.look_at(base + Vector3(0.1, 0.35, 1.6))
+		fov = 50.0
+	elif st < 57.3:          # shora, kaluž roste
+		var u = ez.call(53.4, 57.6)
+		cam.position = base + Vector3(0.9, 2.3 + u * 1.5, 1.9)
+		cam.look_at(base + Vector3(0.0, 0.0, 0.8))
+	else:                     # Hollow Hare zvedne hlavu
+		cam.position = spos + Vector3(0.15, 0.42, 5.0 - ez.call(57.6, 58.0) * 0.45) + jolt
+		cam.look_at(hd.global_position + Vector3(0, 0.15, 0.1))
+		fov = 46.0
+	cam.fov = fov
+	# krev: stříkne z každého trnu, pak vytéká
+	if st > 39.4 and st < 52.0:
+		for i in n_in:
+			var rt: float = st - ROD_T[i]
+			var rate = 160.0 * exp(-rt * 3.0) + (10.0 if st < 49 else 3.0)
+			if randf() < rate * dt:
+				var nd: Node3D = sl.rods[i].get_parent()
+				for q in (4 if rt < 0.15 else 1):
+					_spurt(nd.global_position, nd.global_transform.basis.y.normalized() * (2.2 * exp(-rt * 2.0) + 0.4))
 	_blood_tick(dt)
-	var pr = clampf((st - 40.5) / 8.0, 0, 1)
+	var pr = clampf((st - 44.0) / 12.0, 0, 1)
 	pool.visible = pr > 0
-	pool.global_position = Vector3(spos.x, 0.062, spos.z + 0.4 + 0.6 * fall)
-	pool.scale = Vector3.ONE * maxf(0.01, pr * 1.6)
-	if st > 40.2:
-		game.red_light.light_energy = (1.4 if int(st * 10) % 2 == 0 else 0.2) if st < 46 else 0.4
-		game.red_light.global_position = spos + Vector3(0.5, 1.9, 1.4)
+	pool.global_position = Vector3(base.x, 0.062, base.z + 0.3 + 0.8 * fall)
+	pool.scale = Vector3(1.0, 1.0, 1.25) * maxf(0.01, pr * 1.9)
+	if st > 36.9:
+		var key = 1.5 if st < 57.3 else 0.35
+		game.red_light.light_energy = key if (st < 39.4 or st > 47.0 or int(st * 9) % 4 != 0) else 0.25
+		game.red_light.light_color = Color("#ffb090") if st < 39.4 else Color("#ff5a48")
+		game.red_light.omni_range = 7.0
+		game.red_light.global_position = base + Vector3(1.1, 2.1, 2.2)
+	if born > 0:
+		game.coc_light.global_position = hd.global_position + Vector3(0, 0.3, 0.9)
 
-func _spurt(p: Vector3) -> void:
+func _spurt(p: Vector3, dir := Vector3.ZERO) -> void:
 	var i = bl_i % 400
 	bl_i += 1
 	bl_p[i] = p
 	var a = randf() * TAU
 	bl_v[i] = Vector3(cos(a) * randf_range(0.4, 1.6), randf_range(0.5, 2.6), abs(sin(a)) * randf_range(0.4, 1.6))
-	bl_l[i] = randf_range(0.5, 1.2)
+	if dir != Vector3.ZERO:
+		bl_v[i] = dir * randf_range(0.5, 1.2) + Vector3(randf_range(-0.5, 0.5), randf_range(0.0, 1.2), randf_range(-0.5, 0.5))
+	bl_l[i] = randf_range(1.2, 6.0)
 
 func _blood_tick(dt: float) -> void:
 	var mm = bl_mm.multimesh
@@ -667,7 +877,7 @@ func _blood_tick(dt: float) -> void:
 		if p.y < 0.07:
 			p.y = 0.07
 			v = Vector3.ZERO
-			bl_l[i] = minf(bl_l[i], 3.0)
+			pass
 		bl_v[i] = v
 		bl_p[i] = p
 		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(1.6, 0.2, 1.6) if p.y <= 0.075 else Vector3.ONE), p))
@@ -682,14 +892,16 @@ func draw(h, t: float) -> void:
 		if st >= s[0] and st < s[0] + 3.6:
 			cur = s
 	if cur:
-		h.rr(h.HW / 2 - 400, 600, 800, 64, 10, Color(0, 0, 0, 0.75))
+		var bw: float = clampf(h.tw(cur[2], 18) + 50, 500, 1180)
+		h.rr(h.HW / 2 - bw / 2, 592, bw, 60, 4, Color(0.02, 0, 0, 0.8))
+		h.rect(h.HW / 2 - bw / 2, 592, 4, 60, h.R_MAIN)
 		if cur[1] != "":
-			h.txt(cur[1], h.HW / 2 - 384, 620, 14, "#9fd0ff" if cur[1] != "D." else "#ff8080")
-		h.txt(cur[2], h.HW / 2, 648, 18, "#ffffff", "center")
+			h.txt(cur[1], h.HW / 2 - bw / 2 + 18, 612, 14, "#9fd0ff" if cur[1] != "D." else "#ff8080")
+		h.txt(cur[2], h.HW / 2, 638, 18, "#ffffff", "center")
 	if S.k == "drive":
 		if st < 3.0:
 			h.vhs_title("ELM STREET", h.HW / 2, 330, 44, "center")
-			h.txt("2:58 AM", h.HW / 2, 372, 20, "#ffb0b0", "center")
+			h.txt("6:20 AM" if S.cop else "2:58 AM", h.HW / 2, 372, 20, "#ffb0b0", "center")
 		if not S.cop and st > 15.5:
 			h.rect(0, 0, h.HW, h.HH, Color(0, 0, 0, clampf((st - 15.5) / 1.4, 0, 1)))
 		if st > 11.5 and st < 44 and S.cop:
@@ -698,29 +910,76 @@ func draw(h, t: float) -> void:
 			h.rect(0, 0, h.HW, h.HH, Color(0, 0, 0, clampf((st - 46.0) / 1.5, 0, 1)))
 		h.big_btn(h.HW - 200, 660, 176, 40, "SKIP ▶", "dskip", _finish_drive, true, 16, true)
 		return
+	if S.k == "stage":
+		if st > 15.4 and st < 20.8:
+			h.txt("▶ PLAY   JUL 08 1997", 40, 60, 24, "#ffffff")
+			h.noise(0.03)
+		elif (st > 14.6 and st < 15.4) or (st > 20.8 and st < 21.4):
+			h.noise(0.22)
+		var wh = clampf((st - 32.0) / 5.0, 0, 1)
+		if wh > 0:
+			h.rect(0, 0, h.HW, h.HH, Color(1, 1, 1, wh))
+		if st > 37.4:
+			h.txt("6:00 AM", h.HW / 2, 300, 96, "#141414", "center")
+			h.txt("NIGHT 7 COMPLETE", h.HW / 2, 350, 26, "#7a0000", "center")
+			if S.after == 1 and not game.replaying:
+				h.txt("Vojtech: The arcade lives… You'll come back.", h.HW / 2, 410, 20, "#2a2a2a", "center")
+				if game.fin_pick == null:
+					for i in game.D.FIN_C.size():
+						var k: String = game.D.FIN_C[i][0]
+						h.rect(h.HW / 2 - 190, 440 + i * 62, 380, 52, "#1a0404")
+						h.big_btn(h.HW / 2 - 190, 440 + i * 62, 380, 52, game.D.FIN_C[i][1], "fc" + k, func(): game.fin_choose(k), true, 18, true)
+				elif game.D.FIN_R.has(game.fin_pick):
+					h.txt(game.D.FIN_R[game.fin_pick], h.HW / 2, 470, 20, "#7a0000", "center")
+		else:
+			h.big_btn(h.HW - 200, 660, 176, 40, "SKIP ▶", "stskip", func(): S.t = maxf(S.t, 37.0), true, 16, true)
+		return
 	if S.k == "arrest":
 		if st > 8 and st < 24:
 			h.rect(0, 0, h.HW, h.HH, Color(1, 0, 0, 0.06) if int(st * 6) % 2 == 0 else Color(0, 0.1, 1, 0.06))
 		if st > 24.5:
 			h.rect(0, 0, h.HW, h.HH, Color(0, 0, 0, clampf((st - 24.5) / 1.5, 0, 1)))
-		h.btn(h.HW - 220, 24, 196, 44, "PŘESKOČIT ▶", "askip", _finish_arrest, true, 16)
+		h.btn(h.HW - 220, 24, 196, 44, "SKIP ▶", "askip", _finish_arrest, true, 16)
 	else:
 		if st > 20.6 and st < 21.6:
 			h.rect(0, 0, h.HW, h.HH, Color(0, 0, 0, 1.0 - absf(st - 21.1) * 2))
-		if st > 39.4 and st < 46.0:
-			h.noise(0.04 + randf() * 0.05)
-			if int(st * 14) % 5 == 1:
-				h.rect(0, 0, h.HW, h.HH, Color(0.7, 0, 0, 0.18))
-		if st > 40.2 and st < 40.28:
-			h.rect(0, 0, h.HW, h.HH, Color(0.7, 0, 0, 0.5))
-		if st > 51.0:
-			h.rect(0, 0, h.HW, h.HH, Color(0, 0, 0, clampf((st - 51.0) / 1.2, 0, 1)))
-			if st > 52.4:
-				h.neon("EASTER EGG: PRAVDA", h.HW / 2, 300, 46, "#ff3030", 20)
-				h.txt("Byl to D. Ty jsi byl jen ten, kdo se měl vrátit na místo činu.", h.HW / 2, 360, 18, "#dddddd", "center")
-				h.txt("D. zůstal uvězněný v Hollow Bunnym. Tak vznikl Hollow Hare.", h.HW / 2, 392, 18, "#9fff9f", "center")
-				h.txt("Sklad i s ním koupil nový majitel. Za rok tu chce otevřít strašidelnou atrakci: FRIGHTS & HIDES.", h.HW / 2, 424, 16, "#ffb030", "center")
-			if st > 54.0:
-				h.btn(h.HW / 2 - 150, 470, 300, 54, "MENU", "pmenu", end_prison, true, 20)
+		if st > 39.4 and st < 53.0:
+			h.noise(0.02 + randf() * 0.03)
+			for i in ROD_T.size():
+				var rt: float = st - ROD_T[i]
+				if rt > 0 and rt < 0.09:
+					h.rect(0, 0, h.HW, h.HH, Color(0.75, 0, 0, 0.4))
+			_lens(h, st)
+		if st > 53.4 and st < 53.7:
+			h.rect(0, 0, h.HW, h.HH, Color(0, 0, 0, 1 - (st - 53.4) / 0.3))
+		if st > 57.0 and st < 57.5:
+			h.rect(0, 0, h.HW, h.HH, "#000000")
+		if st > 59.0:
+			h.rect(0, 0, h.HW, h.HH, "#000000")
+			if st > 60.0:
+				h.vhs_title("THE TRUTH", h.HW / 2, 270, 52, "center")
+				h.txt("It was D. You were just the one meant to return to the scene of the crime.", h.HW / 2, 340, 19, "#dddddd", "center")
+				h.txt("D. stayed trapped inside Hollow Bunny. That is how Hollow Hare was born.", h.HW / 2, 374, 19, "#ff8080", "center")
+				h.txt("A new owner bought the warehouse, with him still inside.", h.HW / 2, 408, 18, "#ffb030", "center")
+				h.txt("Next year it opens as a horror attraction: FRIGHTS & HIDES.", h.HW / 2, 436, 18, "#ffb030", "center")
+			if st > 61.5:
+				h.big_btn(h.HW / 2 - 150, 490, 300, 56, "MENU", "pmenu", end_prison, true, 20, true)
 		else:
-			h.btn(h.HW - 220, 24, 196, 44, "PŘESKOČIT ▶", "pskip", func(): S.t = 51.5, true, 16)
+			h.big_btn(h.HW - 200, 660, 176, 40, "SKIP ▶", "pskip", func(): S.t = 59.5, true, 16, true)
+
+## krev na objektivu při potácení
+func _lens(h, st: float) -> void:
+	if st < 41.2: return
+	seed(9)
+	for i in 16:
+		var born: float = 41.2 + i * 0.35
+		var x = randf() * h.HW
+		var y = randf() * h.HH * 0.8
+		var r = randf_range(5, 26)
+		if st > born and st < 49.0:
+			var a = 0.75 * (1.0 - clampf((st - 47.5) / 1.5, 0, 1))
+			var run = minf(60, (st - born) * randf_range(4, 16))
+			h.draw_circle(Vector2(x, y), r, Color(0.35, 0, 0.01, a))
+			h.draw_circle(Vector2(x + r * 0.3, y + r * 0.4), r * 0.75, Color(0.5, 0.01, 0.02, a))
+			h.rect(x - r * 0.18, y, r * 0.36, r + run, Color(0.4, 0, 0.01, a))
+	randomize()
