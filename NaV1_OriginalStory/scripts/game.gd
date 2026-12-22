@@ -11,7 +11,8 @@ const DESK_SPOT := Vector3(0, 0, 2.2)
 const SHOW_Z := 44.0
 # poměr intenzit světel three.js -> Godot
 const LK := 0.16
-const MENU_SCENES := ["menu", "custom", "devmenu", "settings", "warning"]
+const MENU_SCENES := ["menu", "custom", "devmenu", "settings", "warning", "trailer"]
+var tcard = null
 # přepočet souřadnic ze staré mapy (Remaster) do nové mapy 1997
 static var REMAP: Array = []
 static func RM(v: Vector3) -> Vector3:
@@ -788,7 +789,7 @@ func usage() -> int:
 
 ## každý den: nejdřív denní směna, pak noc
 func start_night(n: int) -> void:
-	if n >= 2 and n <= 6 and T.MINIS.has(str(n)):
+	if n >= 2 and n <= 7 and T.MINIS.has(str(n)):
 		hud.start_mini(n)  # přes den minihra, pak noc
 	elif n >= 1 and n <= 7:
 		new_game(n)
@@ -1244,6 +1245,10 @@ func _process(delta: float) -> void:
 	var dt = minf(0.1, delta)
 	frame_dt = dt
 	t_now += dt
+	if tcard != null:
+		tcard.t += dt
+		if tcard.t > tcard.dur:
+			tcard = null
 	if SQ.root:
 		var n4: bool = scene_ in ["play", "scare"] and G != null and G.night == 4
 		if scene_ != "extras":
@@ -2871,7 +2876,7 @@ func render(t: float) -> void:
 		var dk: bool = EX.scare >= 0 and scare_kind == "dark"
 		room_light.light_energy = (0.0 if dk else 22.0) * LK
 		env.ambient_light_energy = 0.04 if dk else 0.9
-	elif scene_ in ["menu", "custom", "devmenu", "extras", "settings", "warning"]:
+	elif scene_ in ["menu", "custom", "devmenu", "extras", "settings", "warning", "trailer"]:
 		cam = menu_cam
 		menu_cam.position = MENU_CAM_POS + Vector3(sin(t * 0.21) * 0.25, sin(t * 0.33) * 0.06, 0)
 		menu_cam.look_at(MENU_CAM_LOOK)
