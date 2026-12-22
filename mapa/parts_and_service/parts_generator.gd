@@ -171,6 +171,22 @@ func build():
 		hold.position = spots[i][0]; hold.rotation = Vector3(spots[i][2], spots[i][1], 0)
 		if spots[i][2] != 0.0: hold.position.y = 0.25
 	world.free()
+	# starý míčkový bazének (z původní herny) – položený nahoře na automatech, opřený o zeď
+	var bp = Node3D.new(); bp.name = "OldBallPit"; r.add_child(bp); bp.position = Vector3(-1.7, 2.32, 3.25); bp.rotation = Vector3(-0.22, 0.05, 0.04)
+	var pads = [mat(Color(0.75, 0.12, 0.12), 0.8), mat(Color(0.12, 0.3, 0.75), 0.8), mat(Color(0.9, 0.75, 0.1), 0.8), mat(Color(0.15, 0.6, 0.2), 0.8)]
+	box(bp, Vector3(2.6, 0.05, 1.1), mat(Color(0.3, 0.32, 0.4), 0.9), Vector3(0, 0.0, 0), Vector3.ZERO, "PitFloor")
+	box(bp, Vector3(2.6, 0.35, 0.14), pads[0], Vector3(0, 0.17, -0.55), Vector3.ZERO, "PitPad")
+	box(bp, Vector3(2.6, 0.35, 0.14), pads[1], Vector3(0, 0.17, 0.55), Vector3.ZERO, "PitPad")
+	box(bp, Vector3(0.14, 0.35, 1.1), pads[2], Vector3(-1.3, 0.17, 0), Vector3.ZERO, "PitPad")
+	box(bp, Vector3(0.14, 0.35, 1.1), pads[3], Vector3(1.3, 0.17, 0), Vector3.ZERO, "PitPad")
+	for k in 4: cyl(bp, 0.03, 0.5, mat(Color(0.8, 0.8, 0.8), 0.3, 0.8), Vector3([-1.3, 1.3, -1.3, 1.3][k], 0.45, [-0.55, -0.55, 0.55, 0.55][k]), Vector3.ZERO, "NetPole")
+	box(bp, Vector3(2.6, 0.3, 0.01), mat(Color(0.1, 0.1, 0.1, 0.5), 0.9), Vector3(0, 0.55, -0.55), Vector3(0.15, 0, 0), "TornNet")
+	var bcol = [Color(0.9, 0.1, 0.1), Color(0.1, 0.4, 0.9), Color(1, 0.85, 0.1), Color(0.1, 0.75, 0.3), Color(0.9, 0.4, 0.8), Color(1, 0.5, 0.1)]
+	for k in 46:
+		var bm = mat(bcol[k % 6] * Color(0.75, 0.75, 0.75), 0.5)
+		sph(bp, 0.07, bm, Vector3(randf_range(-1.15, 1.15), 0.08 + randf() * 0.08, randf_range(-0.42, 0.42)), "Ball")
+	for k in 6: sph(r, 0.07, mat(bcol[k] * Color(0.75, 0.75, 0.75), 0.5), Vector3(-2.6 + k * 0.45, 0.07, 2.7 + randf() * 0.4), "FallenBall")
+	quad(r, Vector2(1.4, 0.28), mat(Color.WHITE, 0.5, 0, 0, label_tex("BALL PIT - CLOSED", Color(0.9, 0.1, 0.1), Color(1, 1, 1))), Vector3(-1.7, 3.05, 3.88), Vector3(0, PI, 0), "PitSign")
 	place_glb(r, "nove/trezor.glb", 0.95, Vector3(1.9, 0, 3.4), PI, "PartsSafe")
 	# zářivky
 	for x in [-3.5, 0.0, 3.5]:
@@ -188,7 +204,7 @@ func _init():
 	for x in [-3.5, 0.0, 3.5]:
 		var l = OmniLight3D.new(); l.position = Vector3(x, 3.0, 0.2); l.omni_range = 6; l.light_energy = 1.1; l.light_color = Color(0.9, 1, 0.95); root.add_child(l)
 	var cam = Camera3D.new(); root.add_child(cam); cam.fov = 72
-	var shots = [[Vector3(-0.5, 1.8, -3.6), Vector3(2.0, 0.8, 1.5), "a"], [Vector3(3.5, 1.8, -2.5), Vector3(-3.5, 1.0, 1.5), "b"], [Vector3(3.0, 1.7, 0.0), Vector3(-2.0, 0.9, 3.5), "c"], [Vector3(1.6, 1.7, 0.6), Vector3(5.0, 0.8, 2.6), "d"], [Vector3(2.6, 2.0, -0.8), Vector3(5.2, 0.9, 3.0), "e"]]
+	var shots = [[Vector3(-0.5, 1.8, -3.6), Vector3(2.0, 0.8, 1.5), "a"], [Vector3(3.5, 1.8, -2.5), Vector3(-3.5, 1.0, 1.5), "b"], [Vector3(0.5, 1.9, -0.5), Vector3(-1.7, 2.0, 3.4), "c"], [Vector3(1.6, 1.7, 0.6), Vector3(5.0, 0.8, 2.6), "d"], [Vector3(2.6, 2.0, -0.8), Vector3(5.2, 0.9, 3.0), "e"]]
 	for s in shots:
 		cam.look_at_from_position(s[0], s[1])
 		for f in 8: await process_frame
