@@ -101,7 +101,7 @@ func start() -> void:
 	puddle.visible = true
 	puddle.position = Vector3(1.4, 0.02, -1.4)
 	puddle.scale = Vector3.ONE * 0.4
-	game.hint("Jsi pan Vojtěch – uvnitř Voxieho. Z kanceláře je cítit benzín… Jdi tam levou chodbou.")
+	game.hint("You are Mr. Vojtěch – inside Voxie. The office smells of gasoline… Go there through the west hall.")
 	G.dinter = [{"id": "e_stop", "x": 2.0, "z": -1.2, "r": 2.6, "label": "✋ ZASTAVIT D."}]
 	game.WORK["e_stop"] = {"need": 0, "x": 2.0, "z": -1.2, "label": "Zastavit D."}
 
@@ -111,7 +111,7 @@ func start_cocoa() -> void:
 	game.roam.pos = GS.RM(Vector3(0, 1.6, -14.6))
 	game.roam.yaw = 0.0
 	game.VOX.root.visible = true
-	game.hint("Teď jsi Ema – uvnitř Cocoy. Voxie leží na zemi a nehýbe se…")
+	game.hint("Now you are Ema – inside Cocoa. Voxie lies on the floor, not moving…")
 	day._place("D.", GS.RM(Vector3(0.2, 0, -12.9)), PI)
 	day.npcs["D."].rig.root.visible = false
 	E.ph = "look"
@@ -126,7 +126,7 @@ func on_inter(i: Dictionary) -> void:
 		E.phT = 0.0
 		day.npcs["D."].pose = "grab"
 		can.visible = false
-		_say("D.", "Ale ale, pane Vojtěchu. Tentokrát mi nikam neutečete.")
+		_say("D.", "Well, well, Mr. Vojtěch. You're not running away this time.")
 		game.audio.sfx("sting")
 
 func _say(who: String, text: String) -> void:
@@ -135,7 +135,7 @@ func _say(who: String, text: String) -> void:
 	game.audio.sfx("click")
 
 func _say_ghost(text: String, dur := 3.2) -> void:
-	game.speech = {"who": "Duch pana Vojtěcha", "text": text, "t": 0.0, "dur": dur, "col": Color("#9fd0ff"), "heard": true}
+	game.speech = {"who": "Mr. Vojtěch's ghost", "text": text, "t": 0.0, "dur": dur, "col": Color("#9fd0ff"), "heard": true}
 	game.audio.sfx("click")
 
 func _bsod(kind: String) -> void:
@@ -191,8 +191,8 @@ func _upd_voxie(dt: float) -> void:
 		var near = Vector2(game.roam.pos.x - 2.0, game.roam.pos.z + 1.2).length()
 		if near < 9 and not E.get("said1", false):
 			E.said1 = true
-			_say("D.", "Pane Vojtěchu… pořád v tom obleku, co? Herna zítra skončí. Pojišťovna zaplatí.")
-			game.say_later(6.0, func(): if E.ph == "walk": _say("D.", "A vinu ponese ten nový hlídač. Ten hodnej kluk, co sem chodí přes den."))
+			_say("D.", "Mr. Vojtěch… still in that suit, huh? This place is done tomorrow. The insurance will pay.")
+			game.say_later(6.0, func(): if E.ph == "walk": _say("D.", "And the new guard takes the blame. That nice kid who comes in during the day."))
 	elif E.ph == "slam":
 		# D. přiskočí, chytí tě a praští s tebou o zem
 		var to = Vector3(game.roam.pos.x, 0, game.roam.pos.z) - dr.position
@@ -222,7 +222,7 @@ func _upd_cocoa(dt: float) -> void:
 			_say_ghost("Pozor, Emo! Za tebou je D.!")
 		if E.phT > 2.2 and not E.get("gsaid2", false):
 			E.gsaid2 = true
-			game.say_later(1.6, func(): if E.ph == "look": _say_ghost("Otoč se… a uteč.", 2.6))
+			game.say_later(1.6, func(): if E.ph == "look": _say_ghost("Turn around… and run.", 2.6))
 		if ghost.visible:
 			E.ghost = minf(1.0, E.ghost + dt * 1.5)
 			var gp = Vector3(0.3, sin(E.t * 2.0) * 0.05 + 0.05, -17.9)
@@ -246,7 +246,7 @@ func _upd_cocoa(dt: float) -> void:
 		if dr.visible and (fwd.dot(to.normalized()) > 0.75 or E.phT > 18):
 			E.ph = "talk"
 			E.phT = 0.0
-			E.lines = ["Ema. Tak tady ses schovala. Celou dobu v tom králíkovi.", "Měla jsi zůstat zticha. Tenkrát i dneska.", "Pan Vojtěch už nikomu nepomůže. A ty taky ne."]
+			E.lines = ["Ema. So this is where you were hiding. In that rabbit the whole time.", "You should have stayed quiet. Back then and today.", "Mr. Vojtěch can't help anyone anymore. And neither can you."]
 			E.lt = 0.01
 			game.audio.sfx("sting")
 	elif E.ph == "talk":
@@ -276,14 +276,14 @@ func _upd_cocoa(dt: float) -> void:
 				m.albedo_texture = game.COCO_TEX.hurt
 				m.emission_enabled = false
 			Input.vibrate_handheld(600)
-			game.say_later(0.01, func(): if E.ph == "rip": _say_pain("Ema", "AÁÁ! To bolí! Pusť mě!", Color("#ffb0d8"), 0.45))
+			game.say_later(0.01, func(): if E.ph == "rip": _say_pain("Ema", "AAAH! It hurts! Let me go!", Color("#ffb0d8"), 0.45))
 			game.say_later(0.46, func(): if E.ph == "rip": _say_pain("Ema", "Au! Au! Moje hlava!", Color("#ffb0d8"), 0.45))
-			game.say_later(0.91, func(): if E.ph == "rip": _say_pain("Cocoa", "Emo… cítím to taky… to bolí…", Color("#ff9a7a"), 0.45))
-			game.say_later(1.31, func(): if E.ph == "rip": _say_pain("Ema", "Ne, ne, NE! Prosím, přestaň!", Color("#ffb0d8"), 0.45))
+			game.say_later(0.91, func(): if E.ph == "rip": _say_pain("Cocoa", "Ema… I feel it too… it hurts…", Color("#ff9a7a"), 0.45))
+			game.say_later(1.31, func(): if E.ph == "rip": _say_pain("Ema", "No, no, NO! Please, stop!", Color("#ffb0d8"), 0.45))
 			game.say_later(1.71, func(): if E.ph == "rip": _say_pain("Ema", "Mami! Tati! Pomoc!", Color("#ffb0d8"), 0.45))
-			game.say_later(2.0599999999999996, func(): if E.ph == "rip": _say_pain("Cocoa", "Vydrž… prosím, vydrž…", Color("#ff9a7a"), 0.45))
-			game.say_later(2.4099999999999997, func(): if E.ph == "rip": _say_pain("Ema", "Já nechci umřít! Pusť mě!", Color("#ffb0d8"), 0.45))
-			game.say_later(2.76, func(): if E.ph == "rip": _say_pain("Ema", "AAAAAÁÁÁ!", Color("#ffb0d8"), 0.45))
+			game.say_later(2.0599999999999996, func(): if E.ph == "rip": _say_pain("Cocoa", "Hold on… please, hold on…", Color("#ff9a7a"), 0.45))
+			game.say_later(2.4099999999999997, func(): if E.ph == "rip": _say_pain("Ema", "I don't want to die! Let me go!", Color("#ffb0d8"), 0.45))
+			game.say_later(2.76, func(): if E.ph == "rip": _say_pain("Ema", "AAAAAAAH!", Color("#ffb0d8"), 0.45))
 		if E.get("tp", false):
 			E.gl = E.get("gl", 0.0) - dt
 			if E.gl <= 0:

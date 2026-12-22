@@ -243,14 +243,17 @@ func vhs_bg(a := 0.6) -> void:
 	rect(0, 0, HW, HH, Color(0, 0, 0, a))
 
 func round_btn(x: float, y: float, r: float, on: bool, on_col: String, off_col: String, label: String, id: String, cb: Callable) -> void:
-	circle(x, y, r + 6, Color(0.04, 0.024, 0.063, 0.75))
+	var hov = hover_btn == id
+	var sz = r * 2 + 16
+	rect(x - sz / 2, y - sz / 2, sz, sz, Color(0.12, 0.03, 0.18, 0.7))
+	draw_rect(Rect2(x - sz / 2, y - sz / 2, sz, sz), C("#ff4fd8" if hov else "#d8d8d8"), false, 2.0)
+	var c = Color(on_col if on else off_col)
 	if on:
-		var c = Color(on_col)
-		for i in 4:
-			circle(x, y, r + 10 - i * 2, Color(c.r, c.g, c.b, 0.1))
-	circle(x, y, r, on_col if on else off_col)
-	txt(label, x, y + r + 22, 15, "#e8e0f0", "center")
-	add_btn(x - r - 12, y - r - 12, r * 2 + 24, r * 2 + 40, id, cb)
+		for i in 3:
+			rect(x - r + 4 - i * 3, y - r + 4 - i * 3, r * 2 - 8 + i * 6, r * 2 - 8 + i * 6, Color(c.r, c.g, c.b, 0.12))
+	rect(x - r + 8, y - r + 8, r * 2 - 16, r * 2 - 16, c)
+	vhs_text(label, x, y + r + 30, 15, "center")
+	add_btn(x - sz / 2, y - sz / 2, sz, sz + 30, id, cb)
 
 func draw_logo(x: float, y: float, s: float, ring_ := true) -> void:
 	var u = s / 16
@@ -286,7 +289,7 @@ func _draw() -> void:
 		rect(0, 0, HW, HH, "#000000")
 	if sc == "loading":
 		draw_logo(HW / 2 - 90, 180, 180)
-		txt("Načítám herna Voxie's…", HW / 2, 430, 22, "#ff8bea", "center")
+		txt("Loading Voxie's…", HW / 2, 430, 22, "#ff8bea", "center")
 	elif sc == "menu":
 		draw_menu(t)
 	elif sc == "warning":
@@ -354,10 +357,10 @@ func clock_str(h: int) -> String:
 
 func night_name() -> String:
 	if game.G.get("egg", "") != "":
-		return "Po zavíračce · " + ("Voxie" if game.G.egg == "voxie" else "Cocoa")
+		return "After hours · " + ("Voxie" if game.G.egg == "voxie" else "Cocoa")
 	if game.G.get("day"):
-		return "Den " + str(game.G.day)
-	return "Vlastní noc" if game.G.night == 8 else "Noc " + str(game.G.night)
+		return "Day " + str(game.G.day)
+	return "Custom Night" if game.G.night == 8 else "Night " + str(game.G.night)
 
 func draw_map() -> void:
 	var G = game.G
@@ -375,7 +378,7 @@ func draw_map() -> void:
 	for id in game.T.MAP:
 		var r: Array = game.T.MAP[id]
 		var sel: bool = G.cam == id
-		rect(r[0], r[1], r[2], r[3], "#3a2650" if id == "TY" else ("#222222" if id == "X" else ("#1f8a3a" if sel else "#2a2a34")))
+		rect(r[0], r[1], r[2], r[3], "#123a3a" if id == "TY" else ("#222222" if id == "X" else ("#c02ea8" if sel else "#1e1030")))
 		draw_rect(Rect2(r[0], r[1], r[2], r[3]), C("#7cff6b" if sel else "#888888"), false, 2)
 		txt("TY" if id == "TY" else ("🔒" if id == "X" else "CAM " + id), r[0] + r[2] / 2, r[1] + r[3] / 2 + 6, 14, "#ffffff" if sel else "#cccccc", "center")
 		if game.CAMS.has(id):
@@ -391,7 +394,7 @@ func draw_speech() -> void:
 	if sp.who != "phone" and not sp.heard:
 		return
 	var phone: bool = sp.who == "phone"
-	var name: String = "☎ Bývalý hlídač" if phone else sp.who
+	var name: String = "☎ Former guard" if phone else sp.who
 	var bw = minf(720, HW - 560)
 	var bx = (24.0 if (G and G.cams) else HW / 2 - bw / 2) if phone else HW / 2 - bw / 2
 	var ls = wrapt(sp.text, bw - 30, 20)
@@ -404,8 +407,10 @@ func draw_speech() -> void:
 	save_()
 	alpha = minf(1, (sp.dur - sp.t) * 3)
 	var col: Color = sp.col
-	rr(bx, by, bw, bh, 10, Color(0, 0, 0, 0.75), Color(col.r, col.g, col.b, 0.53), 2)
-	txt(name, bx + 16, by + 26, 17, col)
+	rect(bx, by, bw, bh, Color(0.06, 0.01, 0.1, 0.8))
+	draw_rect(Rect2(bx, by, bw, bh), C(Color(col.r, col.g, col.b, 0.8)), false, 2.0)
+	rect(bx - 5, by, 5, bh, "#ff4fd8")
+	vhs_text(name.to_upper(), bx + 16, by + 26, 17)
 	for i in ls.size():
 		txt(ls[i], bx + bw / 2, by + 52 + i * 26, 20, "#ffffff", "center")
 	restore_()
@@ -441,42 +446,47 @@ func draw_hud(t: float) -> void:
 		vignette(0.55)
 		if G.flick > 0:
 			rect(0, 0, HW, HH, Color(0, 0, 0, minf(1, G.flick * 2.5)))
-		round_btn(70, 300, 30, G.doorL, "#ff3b3b", "#4a1414", "DVEŘE", "doorL", func(): game.toggle_door("L"))
-		round_btn(70, 410, 30, G.light == "L", "#fff3c4", "#3a3a3a", "SVĚTLO", "lightL", func(): game.set_light("L"))
-		round_btn(HW - 70, 300, 30, G.doorR, "#ff3b3b", "#4a1414", "DVEŘE", "doorR", func(): game.toggle_door("R"))
-		round_btn(HW - 70, 410, 30, G.light == "R", "#fff3c4", "#3a3a3a", "SVĚTLO", "lightR", func(): game.set_light("R"))
+		round_btn(70, 300, 30, G.doorL, "#ff3b3b", "#4a1414", "DOOR", "doorL", func(): game.toggle_door("L"))
+		round_btn(70, 410, 30, G.light == "L", "#fff3c4", "#3a3a3a", "LIGHT", "lightL", func(): game.set_light("L"))
+		round_btn(HW - 70, 300, 30, G.doorR, "#ff3b3b", "#4a1414", "DOOR", "doorR", func(): game.toggle_door("R"))
+		round_btn(HW - 70, 410, 30, G.light == "R", "#fff3c4", "#3a3a3a", "LIGHT", "lightR", func(): game.set_light("R"))
 		for ar in [[130.0, 1.0, "lookL"], [HW - 176, -1.0, "lookR"]]:
 			var dir: float = ar[1]
-			rr(ar[0], 300, 46, 120, 10, Color(0.5, 0.96, 1, 0.3 if hover_btn == ar[2] else 0.1))
-			txt("◀" if dir < 0 else "▶", ar[0] + 23, 370, 26, "#bbffff", "center")
+			rect(ar[0], 300, 46, 120, Color(0.12, 0.03, 0.18, 0.6 if hover_btn == ar[2] else 0.3))
+			draw_rect(Rect2(ar[0], 300, 46, 120), C("#ff4fd8" if hover_btn == ar[2] else Color(0.85, 0.85, 0.85, 0.5)), false, 2.0)
+			vhs_text("<" if dir < 0 else ">", ar[0] + 23, 372, 30, "center")
 			add_btn(ar[0], 300, 46, 120, ar[2], func(): game.look_target = clampf((game.look_target if game.look_target != null else game.G.look) + dir * 0.95, -1.15, 1.15))
 	else:
 		rect(0, 0, HW, HH, Color(0, 0, 0, 0.15))
-	txt(night_name(), 24, 42, 26, "#ffffff")
-	txt(clock_str(h), HW - 24, 54, 46, "#ffffff", "right")
+	vhs_text(night_name().to_upper(), 24, 44, 26)
+	vhs_title(clock_str(h), HW - 24, 58, 48, "right", "#ffffff")
 	if not G.out:
-		txt("Proud: " + str(maxi(0, ceili(G.power))) + " %", 24, 662, 24, "#ff6b6b" if G.power < 20 else "#ffffff")
-		txt("Spotřeba:", 24, 694, 20, "#cccccc")
+		rect(16, 630, 250, 78, Color(0.12, 0.03, 0.18, 0.55))
+		draw_rect(Rect2(16, 630, 250, 78), C(Color(0.85, 0.85, 0.85, 0.6)), false, 2.0)
+		vhs_text("POWER  " + str(maxi(0, ceili(G.power))) + "%", 30, 662, 24)
+		txt("USAGE", 30, 694, 16, "#cccccc")
 		var u: int = game.usage()
-		var cols = ["#4cff6b", "#4cff6b", "#ffe46b", "#ff9b3b", "#ff3b3b"]
+		var cols = ["#5ff2ee", "#5ff2ee", "#ffe46b", "#ff9b3b", "#ff3b3b"]
 		for i in 5:
-			rect(140 + i * 26, 676, 20, 22, cols[i] if i < u else "#2a2a2a")
+			rect(100 + i * 30, 678, 24, 20, cols[i] if i < u else "#2a2a2a")
 		var bx = HW / 2 - 240
-		rr(bx, 664, 480, 46, 10, Color(0.5, 0.96, 1, 0.35 if hover_btn == "cams" else 0.15), "#7ff4ff", 2)
-		txt("▼  ZAVŘÍT KAMERY  ▼" if G.cams else "▲  KAMERY  ▲", HW / 2, 695, 22, "#e8fdff", "center")
+		var hv: bool = hover_btn == "cams"
+		rect(bx, 664, 480, 46, Color(0.12, 0.03, 0.18, 0.75 if hv else 0.5))
+		draw_rect(Rect2(bx, 664, 480, 46), C("#ff4fd8" if hv else "#5ff2ee"), false, 2.0)
+		vhs_text("▼  CLOSE CAMERAS  ▼" if G.cams else "▲  CAMERAS  ▲", HW / 2, 695, 22, "center")
 		add_btn(bx, 656, 480, 64, "cams", game.toggle_cams)
 	if not G.cams and not G.out:
-		big_btn(24, 590, 250, 44, "🚶 ODEJÍT OD STOLU", "roam", game.toggle_roam, true, 18)
+		big_btn(24, 590, 250, 44, "🚶 LEAVE THE DESK", "roam", game.toggle_roam, true, 18)
 		big_btn(HW - 274, 590, 250, 44, "🖥 PC  (P)", "pc", game.toggle_pc, true, 18)
 	draw_task()
 	draw_dialog()
 	if G.sysMsg > 0:
 		rr(HW / 2 - 230, 600, 460, 46, 10, Color(0.47, 0, 0, 0.8))
-		txt("⚠ SIGNÁL KAMER ZTRACEN", HW / 2, 631, 22, "#ffffff", "center")
+		txt("⚠ CAMERA SIGNAL LOST", HW / 2, 631, 22, "#ffffff", "center")
 	if G.call.on:
-		big_btn(24, 60, 170, 40, "ZAVĚSIT ✆", "hang", game.hang_up, true, 20)
+		big_btn(24, 60, 170, 40, "HANG UP ✆", "hang", game.hang_up, true, 20)
 		if G.call.ring > 0:
-			txt("☎ Volá: Bývalý hlídač...", 210, 88, 20, "#ffe46b")
+			txt("☎ Incoming call: Former guard...", 210, 88, 20, "#ffe46b")
 	draw_speech()
 
 func draw_roam_hud(t: float) -> void:
@@ -492,20 +502,20 @@ func draw_roam_hud(t: float) -> void:
 	circle(kx, ky, 38, Color(0.5, 0.96, 1, 0.35))
 	rr(24, 96, 220, 14, 6, Color(0, 0, 0, 0.6))
 	rect(26, 98, 216 * roam.stamina, 10, "#ff5050" if roam.tired else ("#ffb030" if roam.stamina < 0.3 else "#5dff8a"))
-	txt("Zadýchaný…" if roam.tired else "Stamina", 250, 108, 14, "#cccccc")
+	txt("Out of breath…" if roam.tired else "Stamina", 250, 108, 14, "#cccccc")
 	var sprint_on: bool = roam.sprint and not roam.tired
 	rr(HW - 230, 380, 95, 70, 12, "#ff2bd6" if sprint_on else Color(1, 0.17, 0.84, 0.2), "#ff2bd6", 2)
 	txt("🏃", HW - 182, 425, 30, "#ffffff", "center")
 	add_btn(HW - 230, 380, 95, 70, "sprint", func(): pass)
 	big_btn(HW - 125, 380, 95, 70, "▲", "jump", game.roam_jump, true, 34)
-	big_btn(HW - 230, 520, 200, 50, "🔦 BATERKA: ZAP" if roam.flash else "🔦 BATERKA: VYP", "flash", func():
+	big_btn(HW - 230, 520, 200, 50, "🔦 FLASHLIGHT: ON" if roam.flash else "🔦 FLASHLIGHT: OFF", "flash", func():
 		if not game.G.out:
 			game.roam.flash = not game.roam.flash
 			game.audio.sfx("click"), not G.out, 18)
 	if game.near_desk() and not G.get("day"):
 		big_btn(HW - 230, 590, 200, 50, "🪑 KE STOLU", "desk", game.toggle_roam, true, 18)
 	if game.can_hit():
-		big_btn(HW / 2 - 210, 500, 420, 64, "🪓 ÚDER (" + str(G.hits) + "/3)", "hit", game.hit_voxie, true, 24)
+		big_btn(HW / 2 - 210, 500, 420, 64, "🪓 STRIKE (" + str(G.hits) + "/3)", "hit", game.hit_voxie, true, 24)
 	var it = game.near_inter()
 	if it:
 		big_btn(HW / 2 - 210, 580, 420, 56, it.label, "inter", game.interact, true, 19)
@@ -514,9 +524,9 @@ func draw_roam_hud(t: float) -> void:
 	txt(night_name(), 24, 42, 26, "#ffffff")
 	txt(clock_str(game.hour_of()), HW - 24, 54, 46, "#ffffff", "right")
 	if not G.out and not G.get("day") and G.get("egg", "") == "":
-		txt("Proud: " + str(maxi(0, ceili(G.power))) + " %", 24, 80, 22, "#ff6b6b" if G.power < 20 else "#ffffff")
+		txt("Power: " + str(maxi(0, ceili(G.power))) + " %", 24, 80, 22, "#ff6b6b" if G.power < 20 else "#ffffff")
 	var rid = game.room_at(roam.pos.x, roam.pos.z)
-	txt("Kancelář" if rid == "OFF" else (game.CAMS[rid].name if rid != null and game.CAMS.has(rid) else ""), HW / 2, 40, 22, "#ccffee", "center")
+	txt("Office" if rid == "OFF" else (game.CAMS[rid].name if rid != null and game.CAMS.has(rid) else ""), HW / 2, 40, 22, "#ccffee", "center")
 	draw_task()
 	draw_speech()
 	draw_dialog()
@@ -544,7 +554,7 @@ func draw_task() -> void:
 	var G = game.G
 	if G.get("egg", "") != "":
 		bar_y = 52.0
-		bar("🛑 Zastav D. v kanceláři" if G.egg == "voxie" else "👂 Za tebou někdo je…", null, "#ff6b6b")
+		bar("🛑 Stop D. in the office" if G.egg == "voxie" else "👂 Someone is behind you…", null, "#ff6b6b")
 		return
 	if G.get("day"):
 		bar_y = 52.0
@@ -564,18 +574,18 @@ func draw_task() -> void:
 	var W: Dictionary = game.WORK if not game.WORK.is_empty() else game.T.WORK
 	if G.coc.broken and not G.rep:
 		var on: bool = G.work != null and G.work.id == "repair"
-		bar("🔧 Oprava Cocoy: " + str(int(G.work.prog / W.repair.need * 100)) + " % (zůstaň u ní)" if on else "🔧 Úkol: oprav Cocou ve skladu (CAM 4) – Voxie je dnes vypnutý", G.work.prog / W.repair.need if on else null, "#9fe8ff")
+		bar("🔧 Oprava Cocoy: " + str(int(G.work.prog / W.repair.need * 100)) + " % (stay with her)" if on else "🔧 Task: repair Cocoa in Parts & Service (CAM 4) – Voxie is offline tonight", G.work.prog / W.repair.need if on else null, "#9fe8ff")
 	if G.sys and G.sys.broken:
 		var on: bool = G.work != null and G.work.id == "server"
 		bar("🖥 Restart serveru: " + str(int(G.work.prog / W.server.need * 100)) + " %" if on else "⚠ KAMERY OFFLINE – restartuj server ve vchodu (CAM 7)", G.work.prog / W.server.need if on else null, "#ff6b6b")
 	if false:
-		bar("🪓 Ve skladu (CAM 4) je sekera… nebo jen vydrž do 6:00", null, "#ffb0b0")
+		bar("🪓 There's an axe in Parts & Service (CAM 4)… or just survive until 6:00", null, "#ffb0b0")
 	if G.axe:
-		bar("🪓 Sekera: " + str(G.hits) + "/3 zásahů", G.hits / 3.0, "#ff6b6b")
+		bar("🪓 Axe: " + str(G.hits) + "/3 hits", G.hits / 3.0, "#ff6b6b")
 	var Tk = G.task
 	if not Tk or Tk.step >= 5:
 		return
-	var msg: String = ["Úkol: jdi do Pizzerie (CAM 2) a přijmi objednávku", "Úkol: vlož pizzu do pece v Pizzerii", "Peče se: " + str(ceili(20 - Tk.bake)) + " s", "Úkol: vezmi hotovou pizzu z pece", "Úkol: odnes pizzu ke stolu v kanceláři"][Tk.step]
+	var msg: String = ["Task: go to the Kitchen (CAM 2) and take the order", "Task: put the pizza in the oven", "Baking: " + str(ceili(20 - Tk.bake)) + " s", "Task: take the finished pizza out of the oven", "Task: bring the pizza to the office desk"][Tk.step]
 	bar("🍕 " + msg, null, "#ffd28a")
 
 func rep_bars() -> void:
@@ -586,19 +596,19 @@ func rep_bars() -> void:
 	var h: int = game.hour_of()
 	if G.work and String(G.work.id).begins_with("rep_"):
 		var Wd: Dictionary = game.WORK[G.work.id]
-		bar("🔧 " + Wd.label + ": " + str(int(G.work.prog / Wd.need * 100)) + " % (zůstaň u místa)", G.work.prog / Wd.need, "#7ff4ff")
+		bar("🔧 " + Wd.label + ": " + str(int(G.work.prog / Wd.need * 100)) + " % (stay here)", G.work.prog / Wd.need, "#7ff4ff")
 		return
-	var obj: String = ["🔎 Zkontroluj Cocu ve skladu (CAM 4)", "🔌 Odpoj napájení a otevři hrudní panel", "📦 Najdi polovodič VX84 (TO-247) v bednách", "🔩 Zamontuj polovodič do Cocoy", "📟 Kalibruj napětí", "⚡ Restartuj Cocu"][R.st]
+	var obj: String = ["🔎 Zkontroluj Cocu ve skladu (CAM 4)", "🔌 Cut the power and open the chest panel", "📦 Find the VX84 (TO-247) semiconductor in the crates", "🔩 Install the semiconductor in Cocoa", "📟 Calibrate the voltage", "⚡ Restartuj Cocu"][R.st]
 	var mh: int = game.T.REP_MINH[R.st]
 	if h < mh:
-		bar("⏳ Počkej do " + rep_clock(mh) + " – " + ("díl musí vychladnout" if R.st == 3 else "systém se ustaluje"), fmod(G.t, game.HOUR) / game.HOUR, "#ffd28a")
+		bar("⏳ Wait until " + rep_clock(mh) + " – " + ("the part must cool down" if R.st == 3 else "the system is stabilizing"), fmod(G.t, game.HOUR) / game.HOUR, "#ffd28a")
 	else:
 		bar(obj + (" · " + str(R.searched.size()) + "/3" if R.st == 2 else ""), null, "#7ff4ff")
 
 func rep_hud() -> void:
 	var R = game.G.rep
 	rr(24, 116, 150, 74, 10, Color(0, 0, 0, 0.6), "#7ff4ff" if R.chip else "#444444", 2)
-	txt("INVENTÁŘ", 99, 136, 14, "#aaaaaa", "center")
+	txt("INVENTORY", 99, 136, 14, "#aaaaaa", "center")
 	if R.chip:
 		rect(70, 146, 36, 30, "#222222")
 		rect(70, 146, 36, 8, "#99aaaa")
@@ -606,12 +616,12 @@ func rep_hud() -> void:
 			rect(75 + i * 11, 176, 4, 10, "#d8c27a")
 		txt("VX84", 126, 166, 14, "#7ff4ff")
 	else:
-		txt("prázdné", 99, 168, 15, "#666666", "center")
+		txt("empty", 99, 168, 15, "#666666", "center")
 	if R.pick:
 		game.roam.msgT = 0.0
 		rect(0, 0, HW, HH, Color(0, 0, 0, 0.72))
-		txt("VYBER SPRÁVNÝ POLOVODIČ", HW / 2, 214, 32, "#7ff4ff", "center")
-		txt("Na desce svítilo: VX84 · TO-247. Špatný díl způsobí zkrat.", HW / 2, 250, 18, "#ffc9a0", "center")
+		txt("PICK THE RIGHT SEMICONDUCTOR", HW / 2, 214, 32, "#7ff4ff", "center")
+		txt("The board read: VX84 · TO-247. The wrong part causes a short circuit.", HW / 2, 250, 18, "#ffc9a0", "center")
 		for i in R.parts.size():
 			var p: Dictionary = R.parts[i]
 			big_btn(HW / 2 - 230, 280 + i * 84, 460, 72, p.name + " · " + p.sub, "part" + p.id, func(): game.rep_pick(p), not R.bad.has(p.id), 20)
@@ -632,7 +642,7 @@ func pizza_hud(t: float) -> void:
 		if s.x > 0 and s.x < HW and s.y > 0 and s.y < HH:
 			txt("▼", s.x, s.y - 60 + sin(t * 6) * 8, 30, "#ffe46b", "center")
 			add_btn(s.x - 80, s.y - 90, 160, 160, "pizza", game.take_pizza)
-	big_btn(HW / 2 - 130, 600, 260, 52, "🍕 VZÍT PIZZU", "pizzaB", game.take_pizza, true, 20)
+	big_btn(HW / 2 - 130, 600, 260, 52, "🍕 TAKE THE PIZZA", "pizzaB", game.take_pizza, true, 20)
 
 func draw_dialog() -> void:
 	var G = game.G
@@ -769,9 +779,9 @@ func draw_dead() -> void:
 	noise(maxf(0.15, 0.9 - game.scene_t))
 	if game.scene_t < 1:
 		return
-	txt("KONEC HRY", HW / 2, 250, 72, "#ff3b3b", "center")
+	txt("GAME OVER", HW / 2, 250, 72, "#ff3b3b", "center")
 	var kd: Dictionary = game._ai_def(game.killer.id if game.killer else "V")
-	txt("Došel proud… a Voxie si tě našel." if G.out else kd.ch.name + " tě " + ("našla" if kd.f else "našel") + ".", HW / 2, 310, 26, "#ffffff", "center")
+	txt("The power ran out… and Voxie found you." if G.out else kd.ch.name + " got you.", HW / 2, 310, 26, "#ffffff", "center")
 	if G.tip == null:
 		G.tip = game.pick(game.T.TIPS)
 	var ls = wrapt("Tip: " + G.tip, 800, 18)
@@ -804,15 +814,15 @@ func draw_win() -> void:
 	rect(0, 0, HW, 200, "#000000")
 	rect(0, 340, HW, HH - 340, "#000000")
 	if game.scene_t > 2:
-		txt("Vlastní noc přežita! (" + str(game.CUSTOM.v) + "/" + str(game.CUSTOM.c) + ")" if G.night == 8 else "Noc " + str(G.night) + " přežita!", HW / 2, 400, 34, "#ffe46b", "center")
+		txt("Custom Night survived! (" + str(game.CUSTOM.v) + "/" + str(game.CUSTOM.c) + ")" if G.night == 8 else "Night " + str(G.night) + " survived!", HW / 2, 400, 34, "#ffe46b", "center")
 		if G.night == 8:
 			big_btn(HW / 2 - 200, 460, 400, 56, "ZNOVU", "again", func(): game.new_game(8))
 		elif G.night == 5 or G.night == 7:
-			big_btn(HW / 2 - 200, 460, 400, 56, "POKRAČOVAT", "end", func():
+			big_btn(HW / 2 - 200, 460, 400, 56, "CONTINUE", "end", func():
 				game.scene_ = "ending"
 				game.scene_t = 0.0)
 		else:
-			big_btn(HW / 2 - 200, 460, 400, 56, "DALŠÍ NOC", "next", func(): game.start_night(game.G.night + 1))
+			big_btn(HW / 2 - 200, 460, 400, 56, "NEXT NIGHT", "next", func(): game.start_night(game.G.night + 1))
 		big_btn(HW / 2 - 200, 532, 400, 56, "MENU", "menu", game.to_menu)
 
 func draw_secret() -> void:
@@ -831,7 +841,7 @@ func draw_secret() -> void:
 	if randf() < 0.03:
 		rect(0, 0, HW, HH, Color(1, 0.78, 0.47, 0.06))
 	if game.scene_t > 1 + S.size() * 3:
-		big_btn(HW / 2 - 200, 600, 400, 56, "POKRAČOVAT", "news", func(): game.go_news(true))
+		big_btn(HW / 2 - 200, 600, 400, 56, "CONTINUE", "news", func(): game.go_news(true))
 
 func draw_news(t: float) -> void:
 	rect(0, 0, HW, HH, "#0a0608")
@@ -867,12 +877,12 @@ func draw_news(t: float) -> void:
 	var h = 660.0
 	rect(x0 + 8, y0 + 10, w, h, Color(0, 0, 0, 0.5))
 	rect(x0, y0, w, h, "#e6dfcb")
-	txt("VEČERNÍ ZPRAVODAJ", cx, y0 + 58, 46, "#111111", "center")
+	txt("THE EVENING NEWS", cx, y0 + 58, 46, "#111111", "center")
 	rect(x0 + 20, y0 + 72, w - 40, 3, "#111111")
-	txt("Sobota 15. července 2023 · Cena 25 Kč", cx, y0 + 94, 15, "#333333", "center")
+	txt("Saturday, July 15, 2023 · $1.50", cx, y0 + 94, 15, "#333333", "center")
 	rect(x0 + 20, y0 + 102, w - 40, 1, "#111111")
 	txt("HERNA VOXIE'S LEHLA POPELEM", cx, y0 + 152, 40, "#111111", "center")
-	txt("Požár vypukl jen pár minut poté, co noční hlídač v 6:00 odešel z práce", cx, y0 + 182, 17, "#333333", "center")
+	txt("The fire broke out minutes after the night guard left work at 6:00", cx, y0 + 182, 17, "#333333", "center")
 	var ix = x0 + 30
 	var iy = y0 + 200
 	var iw = 400.0
@@ -897,17 +907,17 @@ func draw_news(t: float) -> void:
 		var sy = iy + fposmod(fposmod(i * 37 - t * 40, 120) + 120, 120)
 		rect(sx, sy, 6, 6, Color(0.35, 0.31, 0.35, 0.6))
 	draw_rect(Rect2(ix, iy, iw, ih), C("#111111"), false, 2)
-	txt("Foto: hasiči na místě v 6:12", ix, iy + ih + 20, 13, "#444444")
-	var col: String = "Hasiči v troskách našli obleky dvou maskotů. Jeden z nich byl podle svědků ještě teplý. Pracovníci tvrdí, že slyšeli z trosek hrací skříňku. Policie hledá nočního hlídače, který podle záznamů opustil budovu v 6:00. Majitel herny je nezvěstný od roku 1997."
+	txt("Photo: firefighters on scene at 6:12", ix, iy + ih + 20, 13, "#444444")
+	var col: String = "Firefighters found two mascot suits in the debris. Witnesses say one of them was still warm. Workers claim they heard a music box from the ruins. Police are looking for the night guard, who left the building at 6:00. The owner has been missing since 1997."
 	if news_secret is String:
-		col = "Hasiči v troskách našli dva rozbité obleky maskotů. U kanceláře ležel prázdný kanystr od benzínu s otisky prstů nového nočního hlídače. Bývalý hlídač, který herně přes den pomáhal, policii řekl, že ho nový hlídač ráno prosil o další směnu. Policie po hlídači pátrá."
+		col = "Firefighters found two broken mascot suits in the debris. An empty gas can with the new night guard's fingerprints lay by the office. The former guard, who helped out during the day, told police the new guard begged him for another shift that morning. Police are searching for the guard."
 	elif news_secret:
-		col = "Hasiči v troskách našli rozbitý oblek maskota Voxieho. Podle nich byl prázdný. Vedle něj seděla nepoškozená figurína králíka. U obleku ležela zrezivělá jmenovka s nápisem „Vojtěch – majitel“. Případ z roku 1997 bude znovu otevřen. Noční hlídač je nezvěstný."
+		col = "Firefighters found the broken Voxie mascot suit. They say it was empty. Next to it sat an undamaged rabbit figure. A rusty name tag reading \"Vojtěch – owner\" lay by the suit. The 1997 case will be reopened. The night guard is missing."
 	var ls = wrapt(col, w - iw - 90, 16)
 	for i in ls.size():
 		txt(ls[i], ix + iw + 30, iy + 14 + i * 22, 16, "#222222")
 	rect(x0 + 20, y0 + h - 70, w - 40, 1, "#111111")
-	txt("ZE ŽIVOTA · 6   ·   SPORT · 12   ·   POČASÍ: jasno, 28 °C", cx, y0 + h - 44, 14, "#444444", "center")
+	txt("LIFE · 6   ·   SPORTS · 12   ·   WEATHER: clear, 82 °F", cx, y0 + h - 44, 14, "#444444", "center")
 	restore_()
 	noise(0.05)
 	vignette(0.75)
@@ -916,7 +926,7 @@ func draw_news(t: float) -> void:
 	if game.scene_t > 4:
 		save_()
 		alpha = clampf((game.scene_t - 4) / 1.5, 0, 1)
-		neon("KONEC…?", cx, HH - 40, 34, "#ff2bd6", 18)
+		neon("THE END…?", cx, HH - 40, 34, "#ff2bd6", 18)
 		restore_()
 	if game.scene_t > 6:
 		big_btn(HW - 230, HH - 76, 200, 50, "MENU", "menu", game.to_menu, true, 18)
@@ -959,16 +969,16 @@ func draw_ending() -> void:
 	var cx = HW / 2
 	rect(cx - 250, 90, 500, 380, "#e8e2cc")
 	txt("VOXIE'S FUN FACTORY", cx, 140, 26, "#3b1d6e", "center")
-	txt("Výplatní páska – noční hlídač", cx, 172, 18, "#333333", "center")
+	txt("Pay stub – night guard", cx, 172, 18, "#333333", "center")
 	rect(cx - 220, 190, 440, 2, "#999999")
-	var rows = [["Odpracováno", ("7" if G.night == 7 else "5") + " nocí"], ["Hodinová mzda", "4,00 $"], ["Příplatek za noc", "0,10 $"], ["Celkem", "120,50 $"]]
+	var rows = [["Worked", ("7" if G.night == 7 else "5") + " nights"], ["Hourly wage", "$4.00"], ["Night bonus", "$0.10"], ["Total", "$120.50"]]
 	for i in rows.size():
 		txt(rows[i][0], cx - 210, 230 + i * 36, 20, "#222222")
 		txt(rows[i][1], cx + 210, 230 + i * 36, 20, "#222222", "right")
 	if game.scene_t > 2:
-		txt("D. tě v pět odvedl ven. Ale herna Voxie's se ještě nezavřela…" if G.night == 7 else "Normální konec. Ale kdo je vlastně uvnitř kostýmu? (Odemčena noc 6)", cx, 520, 22, "#ff8bea", "center")
+		txt("D. kicked you out at five. But Voxie's isn't closed yet…" if G.night == 7 else "Normal ending. But who is actually inside the suit? (Night 6 unlocked)", cx, 520, 22, "#ff8bea", "center")
 	if game.scene_t > 3:
-		big_btn(cx - 200, 570, 400, 56, "POKRAČOVAT" if G.night == 7 else "MENU", "menu", func():
+		big_btn(cx - 200, 570, 400, 56, "CONTINUE" if G.night == 7 else "MENU", "menu", func():
 			if game.G.night == 7:
 				game.egg.start()
 			else:
@@ -1003,29 +1013,29 @@ func draw_dev(t: float) -> void:
 	rr(x, y, w, 520, 10, Color(0, 0.04, 0.016, 0.86), "#5dff8a", 1)
 	var L = func(s: String, i: int, c := "#9fffb8"): txt(s, x + 12, y + 22 + i * 17, 13, c)
 	var roam: Dictionary = game.roam
-	L.call("DEV · noc " + str(G.night) + " · čas " + "%.1f" % G.t + " s (" + str(game.hour_of()) + ":00) · proud " + "%.1f" % G.power + " %", 0, "#ffffff")
-	L.call("scéna " + game.scene_ + " · kamery " + (G.cam if G.cams else "-") + " · spotřeba " + str(game.usage()) + " · roam " + ("%.1f,%.1f" % [roam.pos.x, roam.pos.z] if roam.on else "ne"), 1)
+	L.call("DEV · noc " + str(G.night) + " · time " + "%.1f" % G.t + " s (" + str(game.hour_of()) + ":00) · proud " + "%.1f" % G.power + " %", 0, "#ffffff")
+	L.call("scene " + game.scene_ + " · cams " + (G.cam if G.cams else "-") + " · usage " + str(game.usage()) + " · roam " + ("%.1f,%.1f" % [roam.pos.x, roam.pos.z] if roam.on else "no"), 1)
 	var ais: Array = game.ai_list()
 	for i in ais.size():
 		var a: Dictionary = ais[i]
-		L.call(game._ai_def(a.id).ch.name + ": " + a.pos + " lvl " + str(game.lvl(a)) + " t " + "%.1f" % a.timer + " lit " + "%.1f" % a.lit + (" ÚTOK" if a.attack else "") + (" HONÍ" if a.chase else "") + (" ROZBITÁ" if a.broken else "") + (" OFF" if a.off else ""), 2 + i, "#ff6b6b" if a.attack else "#9fffb8")
+		L.call(game._ai_def(a.id).ch.name + ": " + a.pos + " lvl " + str(game.lvl(a)) + " t " + "%.1f" % a.timer + " lit " + "%.1f" % a.lit + (" ATTACK" if a.attack else "") + (" CHASE" if a.chase else "") + (" BROKEN" if a.broken else "") + (" OFF" if a.off else ""), 2 + i, "#ff6b6b" if a.attack else "#9fffb8")
 	L.call("god " + str(DEV.god) + " · freeze " + str(DEV.freeze) + " · noclip " + str(DEV.noclip), 4, "#ffe46b")
 	var B = [
 		["+1 HODINA", func(): game.G.t = minf(6 * game.HOUR - 1, game.G.t + game.HOUR)], ["SKOK NA 6:00", func(): game.G.t = 6 * game.HOUR - 0.1], ["PROUD 100 %", func(): game.G.power = 100.0],
-		["GOD " + ("ZAP" if DEV.god else "VYP"), func(): DEV.god = not DEV.god], ["ZMRAZIT AI " + ("ZAP" if DEV.freeze else "VYP"), func(): DEV.freeze = not DEV.freeze], ["NOCLIP " + ("ZAP" if DEV.noclip else "VYP"), func(): DEV.noclip = not DEV.noclip],
-		["DEBUG MAPA " + ("ZAP" if DEV.map else "VYP"), func(): DEV.map = not DEV.map], ["KAMERY OFFLINE", func():
+		["GOD " + ("ON" if DEV.god else "OFF"), func(): DEV.god = not DEV.god], ["FREEZE AI " + ("ON" if DEV.freeze else "OFF"), func(): DEV.freeze = not DEV.freeze], ["NOCLIP " + ("ON" if DEV.noclip else "OFF"), func(): DEV.noclip = not DEV.noclip],
+		["DEBUG MAP " + ("ON" if DEV.map else "OFF"), func(): DEV.map = not DEV.map], ["CAMERAS OFFLINE", func():
 			if game.G.sys == null:
 				game.G.sys = {"broken": false, "next": 99.0}
-			game.G.sys.broken = true], ["VOXIE → DVEŘE", func(): game.move_to(game.G.vox, "DOOR")],
-		["COCOA → DVEŘE", func():
+			game.G.sys.broken = true], ["VOXIE → DOOR", func(): game.move_to(game.G.vox, "DOOR")],
+		["COCOA → DOOR", func():
 			if not game.G.coc.off:
 				game.G.coc.broken = false
-				game.move_to(game.G.coc, "cDOOR")], ["VOXIE → PÓDIUM", func(): game.move_to(game.G.vox, "1A")], ["JUMPSCARE", func():
+				game.move_to(game.G.coc, "cDOOR")], ["VOXIE → STAGE", func(): game.move_to(game.G.vox, "1A")], ["JUMPSCARE", func():
 			var gd: bool = DEV.god
 			DEV.god = false
 			game.jumpscare(game.G.vox)
 			DEV.god = gd],
-		["VÝPADEK PROUDU", game.power_out], ["MENU", game.to_menu],
+		["POWER OUTAGE", game.power_out], ["MENU", game.to_menu],
 	]
 	for i in B.size():
 		big_btn(x + 10 + (i % 3) * 122, y + 100 + floor(i / 3.0) * 52, 116, 44, B[i][0], "dv" + str(i), dev_act(B[i][1], B[i][0]), true, 12)
@@ -1073,30 +1083,30 @@ func draw_debug_map(mx: float, my: float, mw: float) -> void:
 	var p: Vector2 = P.call(me.x, me.z)
 	circle(p.x, p.y, 5, "#ffffff")
 	line(p.x, p.y, p.x - sin(yaw) * 14, p.y - cos(yaw) * 14, "#ffffff", 1)
-	txt("■ Voxie  ■ Cocoa  ● ty  ▪ kamera", mx, my + mh + 22, 12, "#9fffb8")
+	txt("■ Voxie  ■ Cocoa  ● you  ▪ camera", mx, my + mh + 22, 12, "#9fffb8")
 
 func draw_dev_menu(t: float) -> void:
 	var DEV: Dictionary = game.DEV
 	rect(0, 0, HW, HH, Color(0, 0.03, 0.016, 0.9))
 	scanlines()
 	var cx = HW / 2
-	txt("🛠 DEV NÁSTROJE", cx, 80, 44, "#5dff8a", "center")
-	txt("7 Night's at Voxie's 1 v3.0.0 · pro tvůrce a testování", cx, 110, 16, "#9fffb8", "center")
-	big_btn(cx - 420, 140, 400, 50, "DEV PANEL VE HŘE: " + ("ZAP" if DEV.on else "VYP"), "dvon", func():
+	txt("🛠 DEV TOOLS", cx, 80, 44, "#5dff8a", "center")
+	txt("7 Night's at Voxie's 1 v3.1.0 · for creators and testing", cx, 110, 16, "#9fffb8", "center")
+	big_btn(cx - 420, 140, 400, 50, "IN-GAME DEV PANEL: " + ("ON" if DEV.on else "OFF"), "dvon", func():
 		DEV.on = not DEV.on
 		game.st_set("voxies_dev", DEV.on), true, 18)
-	big_btn(cx + 20, 140, 400, 50, "ODEMKNOUT VŠE", "dvun", dev_act(func():
+	big_btn(cx + 20, 140, 400, 50, "UNLOCK ALL", "dvun", dev_act(func():
 		game.progress = 7
 		game.st_set("voxies_night", 7)
 		game.st_set("voxies_n7", true)
 		game.st_set("voxies_secret", true)
 		game.st_set("voxies_fire", true)
 		game.beaten = true
-		game.st_set("voxies_beaten", true), "odemčeno"), true, 18)
+		game.st_set("voxies_beaten", true), "unlocked"), true, 18)
 	txt("Spustit noc:", cx - 420, 230, 18, "#9fffb8")
 	for n in range(1, 9):
 		var nn = n
-		big_btn(cx - 420 + (n - 1) * 104, 242, 96, 46, "VLASTNÍ" if n == 8 else "NOC " + str(n), "dvn" + str(n), func():
+		big_btn(cx - 420 + (n - 1) * 104, 242, 96, 46, "CUSTOM" if n == 8 else "NIGHT " + str(n), "dvn" + str(n), func():
 			DEV.on = true
 			game.new_game(nn), true, 16)
 	txt("Minihry:", cx - 420, 330, 18, "#9fffb8")
@@ -1106,23 +1116,23 @@ func draw_dev_menu(t: float) -> void:
 		big_btn(cx - 420 + i * 210, 342, 200, 46, String(game.T.MINIS[str(n)].title).replace("ARCHIV 1997 · ", ""), "dvm" + str(n), func():
 			start_mini(n)
 			M.extras = true, true, 15)
-	txt("Konce a scény:", cx - 420, 430, 18, "#9fffb8")
-	big_btn(cx - 420, 442, 270, 46, "TAJNÝ KONEC", "dvs", func():
+	txt("Endings and scenes:", cx - 420, 430, 18, "#9fffb8")
+	big_btn(cx - 420, 442, 270, 46, "SECRET ENDING", "dvs", func():
 		game.scene_ = "secret"
 		game.scene_t = 0.0, true, 16)
-	big_btn(cx - 140, 442, 270, 46, "NOVINY (POŽÁR)", "dvnw", func(): game.go_news(false), true, 16)
-	big_btn(cx + 140, 442, 280, 46, "RESET POSTUPU", "dvr", dev_act(func():
+	big_btn(cx - 140, 442, 270, 46, "NEWSPAPER (FIRE)", "dvnw", func(): game.go_news(false), true, 16)
+	big_btn(cx + 140, 442, 280, 46, "RESET PROGRESS", "dvr", dev_act(func():
 		for k in ["voxies_night", "voxies_n7", "voxies_secret", "voxies_fire", "voxies_beaten", "voxies_promise", "voxies_custom", "voxies_ema"]:
 			game.store.erase(k)
 		game.st_set("voxies_dev", DEV.on)
 		game.progress = 1
-		game.beaten = false, "resetováno"), true, 16)
+		game.beaten = false, "reset"), true, 16)
 	for n in range(1, 8):
 		var dn = n
-		big_btn(cx - 420 + (n - 1) * 120, 494, 112, 40, "DEN " + str(n), "dvd" + str(n), func():
+		big_btn(cx - 420 + (n - 1) * 120, 494, 112, 40, "DAY " + str(n), "dvd" + str(n), func():
 			DEV.on = true
 			game.day.start_day(dn), true, 15)
-	txt("Ve hře: tlačítko DEV vpravo nahoře nebo klávesa ` / F1", cx, 556, 16, "#9fffb8", "center")
+	txt("In game: DEV button top right or key ` / F1", cx, 556, 16, "#9fffb8", "center")
 	if DEV.msgT > 0:
 		DEV.msgT -= game.frame_dt
 		txt("✓ " + DEV.msg, cx, 580, 18, "#5dff8a", "center")
@@ -1132,7 +1142,7 @@ func draw_dev_menu(t: float) -> void:
 
 # ---------- EXTRAS ----------
 func draw_extras(t: float) -> void:
-	var tabs = [["chars", "POSTAVY"], ["map", "MAPA"], ["mini", "MINIHRY"], ["ends", "KONCE"], ["song", "PÍSNIČKA"]]
+	var tabs = [["chars", "CHARACTERS"], ["map", "MAP"], ["ends", "ENDINGS"], ["song", "SONG"]]
 	if EX.page != "chars":
 		rect(0, 0, HW, HH, Color(0.03, 0.016, 0.055, 0.9))
 		scanlines()
@@ -1158,7 +1168,7 @@ func draw_extras(t: float) -> void:
 		for i in ls.size():
 			txt(ls[i], x + 20, 230 + i * 24, 17, "#ffffff")
 		if EX.idx == 0:
-			big_btn(x + 20, 436, 450, 52, "🔌 JUMPSCARE PŘI 0 % PROUDU", "exj0", func():
+			big_btn(x + 20, 436, 450, 52, "🔌 JUMPSCARE AT 0 % POWER", "exj0", func():
 				EX.scare = 0.0
 				game.scare_kind = "dark"
 				game.audio.start_music_box(14.0)
@@ -1167,11 +1177,12 @@ func draw_extras(t: float) -> void:
 		big_btn(x + 20, 500, 220, 56, "😱 JUMPSCARE", "exj", func():
 			game.scare_kind = "classic"
 			EX.scare = 0.0
-			var who = "V" if EX.idx == 0 else "C"
+			var who = ["V", "C", "V"][EX.idx]
 			game.audio.scare(who)
-			game.audio.voice(("Vex|" if who == "V" else "Cex|") + game.pick(game._ai_def(who).lines.scare), 0.8, 0.0, false), EX.scare < 0, 18)
-		big_btn(x + 250, 500, 220, 56, "COCOA ▶" if EX.idx == 0 else "◀ VOXIE", "exn", func():
-			EX.idx = 1 - EX.idx
+			if EX.idx < 2:
+				game.audio.voice(("Vex|" if who == "V" else "Cex|") + game.pick(game._ai_def(who).lines.scare), 0.8, 0.0, false), EX.scare < 0, 18)
+		big_btn(x + 250, 500, 220, 56, ["COCOA ▶", "SQUIRM ▶", "VOXIE ▶"][EX.idx], "exn", func():
+			EX.idx = (EX.idx + 1) % 3
 			EX.scare = -1.0, true, 18)
 		if game.scare_kind == "dark" and EX.scare >= 0:
 			if EX.scare > 1.0:
@@ -1201,24 +1212,24 @@ func draw_extras(t: float) -> void:
 		restore_()
 		var x = 760.0
 		rr(x, 120, HW - x - 40, 420, 12, Color(0, 0, 0, 0.6))
-		txt("Mapa Voxie's Fun Factory", x + 20, 160, 24, "#ffe46b")
+		txt("Voxie's Fun Factory map", x + 20, 160, 24, "#ffe46b")
 		if EX.room != null:
 			var rm: String = EX.room
-			txt("CAM " + rm + " – " + game.CAMS[rm].name if game.CAMS.has(rm) else ("Zamčená místnost" if rm == "X" else "Kancelář"), x + 20, 210, 20, "#ff8bea")
+			txt("CAM " + rm + " – " + game.CAMS[rm].name if game.CAMS.has(rm) else ("Locked room" if rm == "X" else "Office"), x + 20, 210, 20, "#ff8bea")
 			var info: String = game.T.ROOM_INFO.get(rm, "")
 			if rm == "X":
-				info = "Kancelář pana Vojtěcha: psací stůl, židle, knihovna, trezor a kartotéky. Zamčeno od roku 1997."
+				info = "Mr. Vojtěch's office: desk, chair, bookcase, safe and filing cabinets. Locked since 1997."
 			if rm == "2":
-				info += " Nová pec s lopatou, objednávkový lístek a stoly s pizzou."
+				info += " The pizza oven, order ticket and tables with pizza."
 			if rm == "7":
-				info += " Nová fialová pokladna."
+				info += " The purple ticket booth."
 			var ls = wrapt(info, HW - x - 80, 18)
 			for i in ls.size():
 				txt(ls[i], x + 20, 245 + i * 26, 18, "#ffffff")
 		else:
-			txt("Klepni na místnost.", x + 20, 210, 18, "#aaaaaa")
-		txt("Voxie: Pódium → Herna → Pizzerie/Toalety → Levá chodba", x + 20, 440, 15, "#ffb3f0")
-		txt("Cocoa: Bludiště → Sklad/Herna → Pravá chodba", x + 20, 466, 15, "#ffd2b0")
+			txt("Tap a room.", x + 20, 210, 18, "#aaaaaa")
+		txt("Voxie: Stage → Main Hall → Corridor/Restrooms → West Hall", x + 20, 440, 15, "#ffb3f0")
+		txt("Cocoa: Arcade → Kitchen/Corridor → East Hall", x + 20, 466, 15, "#ffd2b0")
 	elif EX.page == "mini":
 		var ms = [2, 3, 4, 5]
 		for i in 4:
@@ -1230,7 +1241,7 @@ func draw_extras(t: float) -> void:
 			var ls = wrapt(D.intro, HW - 600, 15)
 			for k in mini(2, ls.size()):
 				txt(ls[k], 150, y + 64 + k * 20, 15, "#cccccc")
-			big_btn(HW - 330, y + 22, 180, 52, "▶ HRÁT", "exm" + str(n), func():
+			big_btn(HW - 330, y + 22, 180, 52, "▶ PLAY", "exm" + str(n), func():
 				start_mini(n)
 				M.extras = true, true, 18)
 	elif EX.page == "song":
@@ -1239,19 +1250,19 @@ func draw_extras(t: float) -> void:
 		var sec: bool = game.st_get("voxies_secret", false)
 		var fire: bool = game.st_get("voxies_fire", false)
 		var cards = [
-			[140.0, "Normální konec – výplata", "Přežij 5 nocí. Výplatní páska nočního hlídače.", game.beaten, func():
+			[140.0, "Normal ending – paycheck", "Survive 5 nights. The night guard's pay stub.", game.beaten, func():
 				if game.G == null:
 					game.G = {"night": 5}
 				game.scene_ = "ending"
 				game.scene_t = 0.0],
-			[280.0, "Easter egg – Po zavíračce", "Po 7. noci: Vojtěch ve Voxiem, Ema v Cocoe a pravda o D.", game.st_get("voxies_egg", false), func(): game.egg.start()],
-			[420.0, "Požár – Večerní zpravodaj", "Po 7. noci herna Voxie's lehla popelem…", fire, func(): game.go_news(false)],
+			[280.0, "Easter egg – After hours", "After night 7: Vojtěch inside Voxie, Ema inside Cocoa and the truth about D.", game.st_get("voxies_egg", false), func(): game.egg.start()],
+			[420.0, "Fire – Maple Grove Record", "Po 7. noci herna Voxie's lehla popelem…", fire, func(): game.go_news(false)],
 		]
 		for cd in cards:
 			var y: float = cd[0]
 			rr(160, y, HW - 320, 120, 12, Color(0, 0, 0, 0.55))
 			txt(cd[1] if cd[3] else "🔒 ???", 190, y + 44, 26, "#ffe46b" if cd[3] else "#666666")
-			txt(cd[2] if cd[3] else "Zatím nezjištěno.", 190, y + 80, 16, "#cccccc")
+			txt(cd[2] if cd[3] else "Not discovered yet.", 190, y + 80, 16, "#cccccc")
 			if cd[3]:
 				big_btn(HW - 380, y + 34, 180, 52, "▶ ZOBRAZIT", "exe" + str(int(y)), cd[4], true, 17)
 
@@ -1456,8 +1467,8 @@ var song_parts = []
 func draw_song(t: float) -> void:
 	if not game.st_get("voxies_secret", false) and not game.st_get("voxies_n7", false):
 		rr(160, 200, HW - 320, 220, 12, Color(0, 0, 0, 0.6))
-		txt("🔒 PÍSNIČKA ZAMČENA", HW / 2, 280, 32, "#666666", "center")
-		txt("Odemkne se po přežití 7. noci.", HW / 2, 330, 18, "#aaaaaa", "center")
+		txt("🔒 SONG LOCKED", HW / 2, 280, 32, "#666666", "center")
+		txt("Unlocks after surviving night 7.", HW / 2, 330, 18, "#aaaaaa", "center")
 		return
 	if song_parts.is_empty():
 		for blk in FileAccess.get_file_as_string("res://data/song.txt").strip_edges().split("\n\n"):
@@ -1465,8 +1476,8 @@ func draw_song(t: float) -> void:
 	var n = song_parts.size()
 	EX.song = clampi(EX.song, 0, n - 1)
 	var cx = HW / 2
-	neon("PĚT NOCÍ U VOXIEHO", cx, 140, 40, "#ff2bd6", 18)
-	txt("písnička od fanouška · odměna za 7. noc", cx, 170, 15, "#ffd9f6", "center")
+	neon("FIVE NIGHTS AT VOXIE'S", cx, 140, 40, "#ff2bd6", 18)
+	txt("fan song · reward for night 7", cx, 170, 15, "#ffd9f6", "center")
 	var part: Array = song_parts[EX.song]
 	rr(cx - 400, 190, 800, 420, 14, Color(0.04, 0.02, 0.07, 0.8), "#ff2bd6", 2)
 	txt(part[0], cx, 228, 20, "#ffe46b", "center")
@@ -1476,16 +1487,16 @@ func draw_song(t: float) -> void:
 	for i in 5:
 		var c = hsl(fmod(t * 60 + i * 72, 360), 0.9, 0.6)
 		circle(cx - 360 + i * 180, 600 + sin(t * 4 + i) * 6, 5, c)
-	big_btn(cx - 400, 630, 180, 50, "◀ ZPĚT", "sgp", func(): EX.song -= 1, EX.song > 0, 18)
+	big_btn(cx - 400, 630, 180, 50, "◀ BACK", "sgp", func(): EX.song -= 1, EX.song > 0, 18)
 	txt(str(EX.song + 1) + " / " + str(n), cx, 662, 20, "#cccccc", "center")
-	big_btn(cx + 220, 630, 180, 50, "DÁL ▶", "sgn", func(): EX.song += 1, EX.song < n - 1, 18)
+	big_btn(cx + 220, 630, 180, 50, "NEXT ▶", "sgn", func(): EX.song += 1, EX.song < n - 1, 18)
 
 func draw_dayend() -> void:
 	var n: int = game.G.day if game.G else 1
-	neon("KONEC DENNÍ SMĚNY", HW / 2, 240, 52, "#ffe46b", 18)
-	txt("Den " + str(n) + " hotový. Herna se zavírá… a začíná noc.", HW / 2, 300, 22, "#ffffff", "center")
+	neon("END OF DAY SHIFT", HW / 2, 240, 52, "#ffe46b", 18)
+	txt("Day " + str(n) + " done. Voxie's is closing… and the night begins.", HW / 2, 300, 22, "#ffffff", "center")
 	if game.scene_t > 1.2:
-		big_btn(HW / 2 - 220, 380, 440, 60, "🌙 NASTOUPIT NA NOC " + str(n), "dayn", func(): game.day.after_day(n), true, 22)
+		big_btn(HW / 2 - 220, 380, 440, 60, "🌙 START NIGHT " + str(n), "dayn", func(): game.day.after_day(n), true, 22)
 		big_btn(HW / 2 - 220, 460, 440, 52, "MENU", "menu", game.to_menu, true, 20)
 	noise(0.05)
 
@@ -1499,7 +1510,7 @@ func draw_bsod() -> void:
 			rect(0, randf() * HH, HW, 3 + randf() * 26, Color(1, 0, 0, 0.45) if randf() < 0.5 else Color(0, 0, 0, 0.8))
 		if int(t * 12) % 2 == 0:
 			txt("ERROR", HW / 2 + randf_range(-8, 8), HH / 2 - 20, 90, "#ff2020", "center")
-			txt(("VOJTECH.SYS NEODPOVÍDÁ" if who == "voxie" else "EMA.SYS – SPOJENÍ S HLAVOU PŘERUŠENO"), HW / 2, HH / 2 + 40, 24, "#ffffff", "center")
+			txt(("VOJTECH.SYS IS NOT RESPONDING" if who == "voxie" else "EMA.SYS – HEAD CONNECTION LOST"), HW / 2, HH / 2 + 40, 24, "#ffffff", "center")
 		return
 	# retro modrá obrazovka ve stylu starých Windows 9x
 	rect(0, 0, HW, HH, "#0000aa")
@@ -1509,18 +1520,18 @@ func draw_bsod() -> void:
 	rect(cx - tw0 / 2 - 6, 150, tw0 + 12, 34, "#aaaaaa")
 	txt(title, cx, 176, 26, "#0000aa", "center")
 	var lines = [
-		"Došlo k závažné výjimce 0E na adrese 0028:C0019970",
-		("ve VXD VOJTECH(01) + 00001997. Operátor obleku neodpovídá." if who == "voxie" else "ve VXD EMA(02) + 00001997. Spojení hlavy s tělem přerušeno."),
-		"Aktuální aplikace bude ukončena.",
+		"A fatal exception 0E has occurred at 0028:C0019970",
+		("in VXD VOJTECH(01) + 00001997. The suit operator is not responding." if who == "voxie" else "in VXD EMA(02) + 00001997. Head-to-body connection lost."),
+		"The current application will be terminated.",
 		"",
-		"*  Stiskněte libovolnou klávesu pro ukončení aplikace.",
-		"*  Stiskněte CTRL+ALT+DEL pro restart animatronika.",
-		"   Ztratíte veškeré neuložené vzpomínky.",
+		"*  Press any key to terminate the application.",
+		"*  Press CTRL+ALT+DEL to restart the animatronic.",
+		"   You will lose any unsaved memories.",
 	]
 	for i in lines.size():
 		txt(lines[i], 150, 250 + i * 34, 22, "#ffffff")
 	var blink = "_" if int(t * 2) % 2 == 0 else " "
-	txt("Pokračujte stisknutím libovolné klávesy " + blink, cx, 560, 22, "#ffffff", "center")
+	txt("Press any key to continue " + blink, cx, 560, 22, "#ffffff", "center")
 	txt(("STOP: VOXIE_SPRINGLOCK_OPERATOR_LOST" if who == "voxie" else "STOP: COCOA_HEAD_DETACHED_EMA_NOT_FOUND"), cx, 620, 18, "#aaaaff", "center")
 	scanlines()
 	noise(0.04)
@@ -1533,11 +1544,11 @@ func draw_eggend(t: float) -> void:
 	rect(0, 0, HW, HH, "#050206")
 	noise(0.06)
 	var L = [
-		"6:30 ráno. Zazvonil ti telefon.",
-		"D.: „Hej, díky za dnešek. Zítra přijď zase na denní směnu, jo? Počítám s tebou.“",
-		"Žádná zítřejší směna už nebyla. Ani herna. Jen kanystr s tvými otisky a tvoje jméno v docházce.",
-		"D. chtěl, abys tam další den přišel. Aby to vypadalo, že se pachatel vrátil na místo činu.",
-		"EASTER EGG: PO ZAVÍRAČCE",
+		"6:30 AM. Your phone rang.",
+		"D.: \"Hey, thanks for tonight. Come in for the day shift tomorrow, okay? I'm counting on you.\"",
+		"There was no shift tomorrow. No Voxie's either. Just a gas can with your fingerprints and your name on the time sheet.",
+		"D. wanted you to show up the next day. So it would look like the culprit returned to the scene.",
+		"EASTER EGG: AFTER HOURS",
 	]
 	for i in L.size():
 		if st > 9.5 + i * 3.0:

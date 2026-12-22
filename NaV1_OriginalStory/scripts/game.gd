@@ -1206,7 +1206,7 @@ func secret_end() -> void:
 	audio.stop_ambient()
 	audio.stop_music_box()
 	audio.sfx("powerdown")
-	say_later(3.5, func(): audio.voice("secret|Dě-ku-ju.", 0.6, 0.0, false))
+	say_later(3.5, func(): audio.voice("secret|Thank... you.", 0.6, 0.0, false))
 
 func go_news(secret: bool) -> void:
 	hud.news_secret = secret
@@ -1242,8 +1242,11 @@ func _process(delta: float) -> void:
 	t_now += dt
 	if SQ.root:
 		var n4: bool = scene_ in ["play", "scare"] and G != null and G.night == 4
-		SQ.root.visible = scene_ in MENU_SCENES or n4
-		if n4:
+		if scene_ != "extras":
+			SQ.root.visible = scene_ in MENU_SCENES or n4
+		if scene_ == "extras":
+			pass
+		elif n4:
 			_squirm_n4(t_now)
 		elif SQ.root.visible:
 			_menu_stage_update(t_now, dt)
@@ -1493,7 +1496,7 @@ func toggle_roam() -> void:
 		roam.pitch = 0.0
 		roam.flash = not G.out
 		audio.steps(0, 2, 0.15)
-		hint("Joystick vlevo = chůze, táhni vpravo = rozhlížení")
+		hint("Left joystick = walk, drag right side = look around")
 	elif near_desk():
 		roam.on = false
 		roam.flash = false
@@ -1541,7 +1544,7 @@ func take_pizza() -> void:
 		G.pzMsg = "Pizza! Cocoa ti dobila baterii: +25 % proudu."
 	else:
 		G.pzCalm = 45.0
-		G.pzMsg = "Pizza! Voxie bude 45 s klidnější."
+		G.pzMsg = "Pizza! Voxie will be calmer for 45 s."
 	G.pzMsgT = 4.0
 	cocoa_hold = 1
 	cocoa_set_eyes(true)
@@ -1690,29 +1693,29 @@ func interact() -> void:
 		return
 	if i.id == "repair" or i.id == "server":
 		G.work = {"id": i.id, "prog": 0.0}
-		hint("Zůstaň u ní, dokud se oprava nedokončí. Hlídej čas!" if i.id == "repair" else "Restartuji… zůstaň u serveru.")
+		hint("Stay with her until the repair is done. Watch the clock!" if i.id == "repair" else "Restarting… stay by the server.")
 		return
 	if i.id == "axe":
 		G.axe = true
 		axe_mesh.visible = false
 		audio.sfx("clank")
-		hint("Máš sekeru. Až bude Voxie blízko, klepni na ÚDER. Tři rány…")
+		hint("You have the axe. When Voxie gets close, tap STRIKE. Three hits…")
 		return
 	if i.id == "order":
 		Tk.step = 1
-		hint("Objednávka č. 1997: „Voxie speciál“ – sýr, salám, srdíčko z kečupu.")
+		hint("Order #1997: \"Voxie Special\" – cheese, salami, a ketchup heart.")
 		audio.sfx("ding2")
 	elif i.id == "oven":
 		Tk.step = 2
 		Tk.bake = 0.0
-		hint("Peče se… (20 s). Zatím si hlídej dveře!")
+		hint("Baking… (20 s). Watch the doors meanwhile!")
 	elif i.id == "take":
 		Tk.step = 4
-		hint("Pizza je hotová. Odnes ji ke stolu.")
+		hint("The pizza is done. Bring it to the desk.")
 	elif i.id == "deliver":
 		Tk.step = 5
 		G.power = minf(100, G.power + 20)
-		hint("Hotovo! Majitel posílá bonus: +20 % proudu.")
+		hint("Done! The owner sends a bonus: +20 % power.")
 		pizza_desk.visible = true
 		if not G.coc.off:
 			say_later(1.5, func(): if G: say_a(G.coc, "meet", {"speaker": true, "force": true}))
@@ -1729,12 +1732,12 @@ func work_done(id: String) -> void:
 		G.coc.broken = false
 		G.friend = true
 		G.coc.timer = -10.0
-		hint("Cocoa je opravená! Teď tě bude hlídat.")
+		hint("Cocoa is repaired! Now she'll watch over you.")
 		say_a(G.coc, "fixed", {"force": true, "vol": 0.7})
 	if id == "server":
 		G.sys.broken = false
 		G.sys.next = randf_range(45, 70) if G.night == 6 else randf_range(70, 100)
-		hint("Server běží. Kamery jsou zpět.")
+		hint("Server is running. Cameras are back.")
 
 func hit_voxie() -> void:
 	var a: Dictionary = G.vox
@@ -1760,7 +1763,7 @@ func hit_voxie() -> void:
 	set_spot(VOX, "1B")
 	start_walk(a, from)
 	a.speed = 2.6
-	hint("Zásah " + str(G.hits) + "/3! Voxie ustoupil.")
+	hint("Hit " + str(G.hits) + "/3! Voxie ustoupil.")
 
 func can_hit() -> bool:
 	return G.axe and roam.on and not G.vox.off and VOX.root.position.distance_to(roam_cam.position) < 3.2
@@ -1818,7 +1821,7 @@ func roam_update(dt: float) -> void:
 			G.task.step = 3
 			audio.sfx("oven_ding", -0.4)
 			if roam.on:
-				hint("Ding! Pizza je upečená.")
+				hint("Ding! The pizza is baked.")
 	# pec a objednávkový lístek během úkolu pizzy
 	var baking: bool = G.task != null and G.task.step == 2
 	oven_mouth.light_energy = ((8.0 if sin(G.t * 6) > 0 else 5.0) if baking else 0.6) * LK
@@ -2402,20 +2405,20 @@ func rep_work_done(id: String) -> void:
 		R.st = 1
 		spark_burst(rep_chest(), 14, 0.8)
 		rep_say("n4_scan")
-		hint("Ve schránce se pere cizí signál. Odpoj napájení (po 1 AM).")
+		hint("A foreign signal is fighting inside her. Cut the power (after 1 AM).")
 	elif id == "rep_open":
 		R.st = 2
 		spark_burst(rep_chest(), 30, 1.1)
 		rep_say("n4_open")
 		G.camStatic = 0.6
-		hint("Na desce svítí: VX84 · TO-247. Hledej přesně tenhle polovodič v bednách za dveřmi skladu.")
+		hint("The board reads: VX84 · TO-247. Find exactly this semiconductor in the crates.")
 	elif id.begins_with("rep_box"):
 		var k = id.right(1)
 		R.searched[k] = true
 		if k == R.hide:
 			R.pick = true
 			audio.sfx("found")
-			hint("Našel jsi tři podobné díly. Vyber ten správný – špatný = zkrat!")
+			hint("You found three similar parts. Pick the right one – wrong = short circuit!")
 		else:
 			hint(T.REP_BOX_MSG[k])
 			rep_say("n4_search", {"vol": 0.4})
@@ -2426,12 +2429,12 @@ func rep_work_done(id: String) -> void:
 		spark_burst(rep_chest(), 40, 1.3)
 		rep_say("n4_mount")
 		G.camStatic = 0.8
-		hint("Polovodič zasazen. Počkej na 4 AM a vyladíme napětí.")
+		hint("Semiconductor installed. Wait for 4 AM to tune the voltage.")
 	elif id == "rep_calib":
 		R.st = 5
 		spark_burst(rep_chest(), 22, 0.9)
 		rep_say("n4_calib")
-		hint("Napětí stabilní. Poslední krok: restart po 5 AM.")
+		hint("Voltage stable. Last step: restart after 5 AM.")
 	elif id == "rep_boot":
 		R.st = 6
 		R.done = true
@@ -2449,7 +2452,7 @@ func rep_work_done(id: String) -> void:
 		R.fin = {"ph": "wake", "t": 0.0, "tot": 0.0, "k": 0, "open": 0.0}
 		G.pz = null
 		G.coc.path = null
-		hint("Cocoa je opravená. Ema už neječí… spí uvnitř. Teď tě bude hlídat.")
+		hint("Cocoa is repaired. Ema isn't screaming anymore… she's sleeping inside. Now she'll watch over you.")
 
 func fin_go(spot: String, sp: float) -> void:
 	var a: Dictionary = G.coc
@@ -2483,7 +2486,7 @@ func fin_sit() -> void:
 	if not REPO.fin_obst:
 		REPO.fin_obst = true
 		OBST.append({"x0": 2.3, "z0": 0.45, "x1": 3.2, "z1": 1.45, "ai": false, "hop": false})
-	hint("Cocoa ti přinesla pizzu a sedla si vedle tebe. Vydrž do 6 AM.")
+	hint("Cocoa brought you pizza and sat down next to you. Hold on until 6 AM.")
 	rep_say("n4_sit", {"speaker": false})
 
 func fin_update(dt: float) -> void:
@@ -2535,7 +2538,7 @@ func fin_update(dt: float) -> void:
 			if G.doorR:
 				G.doorR = false
 				audio.sfx("door", 0.8)
-				hint("Cocoa ti otevřela pravé dveře.")
+				hint("Cocoa opened the right door for you.")
 			F.ph = "in"
 			F.t = 0.0
 			fin_go("cOFF", 2.2)
@@ -2555,7 +2558,7 @@ func rep_pick(p: Dictionary) -> void:
 		R.st = 3
 		rep_apply_visuals()
 		audio.sfx("work_done")
-		hint("Polovodič VX84 máš v inventáři. Montáž půjde po 3 AM (díl musí vychladnout).")
+		hint("The VX84 semiconductor is in your inventory. You can install it after 3 AM (the part must cool down).")
 		rep_say("n4_search", {"vol": 0.5})
 	else:
 		R.bad[p.id] = true
@@ -2564,7 +2567,7 @@ func rep_pick(p: Dictionary) -> void:
 		G.power = maxf(1, G.power - 8)
 		G.camStatic = 1.0
 		rep_say("n4_wrong")
-		hint("ZKRAT! Špatný díl. -8 % proudu. Vyber jiný.")
+		hint("SHORT CIRCUIT! Wrong part. -8 % power. Pick another.")
 
 # --- jiskry ---
 const SP_N := 240
@@ -2735,13 +2738,32 @@ func render(t: float) -> void:
 	var cam: Camera3D = office_cam
 	red_light.light_energy = 0
 	var EX: Dictionary = hud.EX
+	if SQ.root and scene_ == "extras":
+		var sqs: bool = EX.page == "chars" and EX.idx == 2
+		SQ.root.visible = sqs
+		if sqs:
+			if EX.scare >= 0:
+				var k = ease_io(clampf(EX.scare / 0.12, 0, 1))
+				SQ.root.position = Vector3(0, -0.2 * k, SHOW_Z + 2.4 * k)
+				SQ.root.rotation = Vector3(0, 0, randf_range(-0.06, 0.06) * k)
+				stare.S = 1.0
+				twitch.S = randf_range(-0.5, 0.5) * k
+				red_light.light_energy = 6 * k * LK
+				red_light.light_color = Color(0.6, 0.2, 1)
+				red_light.position = Vector3(0, 0.8, SHOW_Z + 3.6)
+			else:
+				SQ.root.position = Vector3(0, 0.3, SHOW_Z)
+				SQ.root.rotation = Vector3(0, EX.rot, 0)
+				stare.S = 0.0
+				twitch.S = 0.0
+			_squirm_pose(t)
 	for ch in [VOX, COC]:
 		var a = null
 		if G and scene_ != "extras":
 			a = G.vox if ch == VOX else G.coc
 		var mode = "idle"
 		if scene_ == "extras":
-			var sel: bool = EX.page == "chars" and (VOX if EX.idx == 0 else COC) == ch
+			var sel: bool = EX.page == "chars" and EX.idx < 2 and (VOX if EX.idx == 0 else COC) == ch
 			ch.root.visible = sel
 			if not sel:
 				continue
@@ -2952,6 +2974,13 @@ func _shots_ui() -> void:
 	await _shot("ui_cam")
 	toggle_cams()
 	await _wait(1.0)
+	await _shot("ui_office")
+	scene_ = "extras"
+	hud.EX.page = "chars"
+	hud.EX.idx = 2
+	await _wait(1.0)
+	await _shot("ui_extras")
+	scene_ = "play"
 	toggle_pc()
 	await _wait(1.5)
 	await _shot("ui_pc")
