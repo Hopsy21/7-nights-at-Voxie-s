@@ -364,7 +364,9 @@ func draw_speech(mon: bool) -> void:
 
 ## počítač ve stylu Windows 98 (rok 2002, CRT monitor): okno VOXIE-CAM na modrozelené ploše
 func bevel(x: float, y: float, w: float, h: float, sunk := false, face := "#c0c0c0") -> void:
-	rect(x, y, w, h, face)
+	rect(x, y, w, h, "#070202" if sunk else "#1a0606")
+	draw_rect(Rect2(x, y, w, h), C("#5a1010" if sunk else R_DARK), false, 1.0)
+	return
 	var lt = "#808080" if sunk else "#ffffff"
 	var dk = "#ffffff" if sunk else "#404040"
 	rect(x, y, w, 2, lt)
@@ -375,29 +377,30 @@ func bevel(x: float, y: float, w: float, h: float, sunk := false, face := "#c0c0
 	rect(x + w - 4, y + 2, 2, h - 4, "#808080" if not sunk else face)
 func w98_btn(x: float, y: float, w: float, h: float, label: String, id: String, cb: Callable, on := true, size := 15.0) -> void:
 	var pressed = hover_btn == id
-	bevel(x, y, w, h, pressed)
+	rect(x, y, w, h, Color(0.3, 0.03, 0.03, 0.95) if pressed else Color(0.1, 0.02, 0.02, 0.95))
+	draw_rect(Rect2(x, y, w, h), C(R_MAIN if pressed else R_DARK), false, 1.5)
 	while size > 9 and tw(label, size) > w - 12:
 		size -= 1
-	txt(label, x + w / 2 + (1 if pressed else 0), y + h / 2 + size * 0.36 + (1 if pressed else 0), size, "#000000" if on else "#808080", "center")
+	txt(label, x + w / 2 + (1 if pressed else 0), y + h / 2 + size * 0.36 + (1 if pressed else 0), size, "#e8d8d8" if on else "#808080", "center")
 	if on:
 		add_btn(x, y, w, h, id, cb)
 func draw_computer(t: float) -> void:
 	var G = game.G
 	# rámeček CRT monitoru (béžový plast) a zaoblené zakřivené sklo
-	rr(4, 4, HW - 8, HH - 8, 40, "#c8c0a8", "#8a8470", 6)
+	rr(4, 4, HW - 8, HH - 8, 40, "#d8cfb4", "#8a8470", 6)
 	var x0 = 44.0
 	var y0 = 30.0
 	var w = HW - 88
 	var h = HH - 120
 	rr(x0 - 6, y0 - 6, w + 12, h + 12, 26, "#151515")
-	rect(x0, y0, w, h, "#008080")
+	rect(x0, y0, w, h, "#0a0202")
 	# ikony na ploše (klikací aplikace)
-	var icons = [["cam", "📹", "VOXIE-CAM"], ["web", "🌐", "Internet"], ["tapes", "📼", "Nahrávky D."], ["fire", "🎞", "POZAR_CAM7.AVI"], ["bin", "🗑", "Koš"]]
+	var icons = [["cam", "📹", "CAMERAS"], ["web", "🌐", "INTERNET"], ["tapes", "📼", "D. TAPES"], ["fire", "🎞", "FIRE_CAM7.AVI"], ["bin", "🗑", "TRASH"]]
 	for i in icons.size():
 		var ic = icons[i]
 		var iy = y0 + 14 + i * 82
 		if pc.app == ic[0]:
-			rect(x0 + 6, iy, 72, 70, Color(0, 0, 0.5, 0.6))
+			rect(x0 + 6, iy, 72, 70, Color(0.5, 0.05, 0.05, 0.6))
 		txt(ic[1], x0 + 42, iy + 38, 30, "#ffffff", "center")
 		txt(ic[2], x0 + 42, iy + 62, 10, "#ffffff", "center")
 		var app: String = ic[0]
@@ -416,11 +419,11 @@ func draw_computer(t: float) -> void:
 	# hlavní panel Windows
 	bevel(x0, y0 + h - 34, w, 34)
 	bevel(x0 + 4, y0 + h - 30, 86, 26)
-	txt("⊞ Start", x0 + 47, y0 + h - 11, 15, "#000000", "center")
+	txt("VOXIE", x0 + 47, y0 + h - 11, 15, "#e8d8d8", "center")
 	bevel(x0 + 98, y0 + h - 30, 230, 26, true)
-	txt({"cam": "📹 VOXIE-CAM v2.0", "web": "🌐 Internet Explorer", "tapes": "📼 Nahrávky D.", "fire": "🎞 Přehrávač médií", "bin": "🗑 Koš"}[pc.app], x0 + 110, y0 + h - 11, 13, "#000000")
+	txt({"cam": "VOXIE-CAM 2.0", "web": "Web Browser", "tapes": "D. Tapes", "fire": "Media Player", "bin": "Trash"}[pc.app], x0 + 110, y0 + h - 11, 13, "#e8d8d8")
 	bevel(x0 + w - 120, y0 + h - 30, 116, 26, true)
-	txt("🔋 " + clock_s(), x0 + w - 62, y0 + h - 11, 13, "#000000", "center")
+	txt("🔋 " + clock_s(), x0 + w - 62, y0 + h - 11, 13, "#e8d8d8", "center")
 	# zakřivení a prokládání CRT
 	var yy = y0
 	while yy < y0 + h:
@@ -433,12 +436,12 @@ func cam_window(G, wx: float, wy: float, ww: float, wh: float, t: float) -> void
 	bevel(wx, wy, ww, wh)
 	for i in 40:
 		var k = i / 40.0
-		rect(wx + 4 + (ww - 8) * k, wy + 4, (ww - 8) / 40.0 + 1, 24, Color(0, 0, 0.5).lerp(Color(0.06, 0.52, 0.82), k))
+		rect(wx + 4 + (ww - 8) * k, wy + 4, (ww - 8) / 40.0 + 1, 24, Color(0.35, 0.02, 0.02).lerp(Color(0.1, 0.0, 0.0), k))
 	txt("📹 VOXIE-CAM v2.0 - [CAM " + G.cam + "]", wx + 12, wy + 22, 15, "#ffffff")
 	for i in 3:
 		bevel(wx + ww - 70 + i * 22, wy + 7, 20, 18)
-		txt(["_", "□", "×"][i], wx + ww - 60 + i * 22, wy + 21, 13, "#000000", "center")
-	txt("Soubor   Kamera   Zobrazit   Nápověda", wx + 10, wy + 46, 13, "#000000")
+		txt(["_", "□", "×"][i], wx + ww - 60 + i * 22, wy + 21, 13, "#e8d8d8", "center")
+	txt("File   Camera   View   Help", wx + 10, wy + 46, 13, "#e8d8d8")
 	var fx = wx + 12
 	var fy = wy + 58
 	var fw = ww - 470
@@ -457,11 +460,11 @@ func cam_window(G, wx: float, wy: float, ww: float, wh: float, t: float) -> void
 	txt("REC", fx + fw - 64, fy + 24, 15, "#ffffff")
 	if sin(t * 4) > 0:
 		circle(fx + fw - 76, fy + 18, 6, "#ff2020")
-	txt("2002-07-%02d  %s" % [14 + G.night, clock_s()], fx + 10, fy + fh - 12, 14, "#ffffff")
+	txt("2023-07-%02d  %s" % [21 + G.night, clock_s()], fx + 10, fy + fh - 12, 14, "#ffffff")
 	# panel s mapou
 	var mx = fx + fw + 20
 	var my = fy
-	bevel(mx - 4, my - 4, 440, 290, true, "#ffffff")
+	bevel(mx - 4, my - 4, 440, 290, true, "#070202")
 	var sc = 1.0
 	save_()
 	translate(mx + 8, my + 8)
@@ -474,9 +477,9 @@ func cam_window(G, wx: float, wy: float, ww: float, wh: float, t: float) -> void
 		var r = game.D.MAP[id]
 		var sel = G.cam == id
 		var on = game.online(id)
-		rect(r[0], r[1], r[2], r[3], "#800000" if id == "TY" else ("#000080" if sel else ("#c0c0c0" if on else "#808080")))
-		draw_rect(Rect2(r[0], r[1], r[2], r[3]), C("#000000"), false, 1)
-		txt("TY" if id == "TY" else id, r[0] + r[2] / 2, r[1] + r[3] / 2 + 5, 13, "#ffffff" if (sel or id == "TY") else ("#000000" if on else "#404040"), "center")
+		rect(r[0], r[1], r[2], r[3], "#7a0a0a" if id == "TY" else ("#c02020" if sel else ("#3a1010" if on else "#1a0a0a")))
+		draw_rect(Rect2(r[0], r[1], r[2], r[3]), C("#e8d8d8"), false, 1)
+		txt("TY" if id == "TY" else id, r[0] + r[2] / 2, r[1] + r[3] / 2 + 5, 13, "#ffffff" if (sel or id == "TY") else ("#e0c0c0" if on else "#604040"), "center")
 		if game.CAMS.has(id):
 			var cid: String = id
 			add_btn(r[0], r[1], r[2], r[3], "c" + id, func():
@@ -488,49 +491,49 @@ func cam_window(G, wx: float, wy: float, ww: float, wh: float, t: float) -> void
 	restore_()
 	var by = my + 300
 	if game.online(G.cam):
-		w98_btn(mx, by, 300, 34, "🔊 Přilákat zvukem (-4 %)", "lure", game.lure)
+		w98_btn(mx, by, 300, 34, "🔊 PLAY SOUND LURE  (-4%)", "lure", game.lure)
 	else:
-		txt("⚠ Signál vypadl… zkus jinou kameru", mx, by + 22, 15, "#800000")
+		txt("⚠ Signal lost… try another camera", mx, by + 22, 15, "#ff5050")
 	var on_l = G.online.duplicate()
 	on_l.sort()
-	txt("Signál: STABILNÍ" if G.stable else "Online: " + ", ".join(on_l), mx, by + 60, 13, "#000000")
+	txt("Signal: STABLE" if G.stable else "Online: " + ", ".join(on_l), mx, by + 60, 13, "#e8d8d8")
 	# stavový řádek
 	bevel(wx + 6, wy + wh - 30, ww - 12, 24, true)
-	txt("Baterie: " + str(ceili(G.bat)) + " %   |   " + ("Opravuji kameru…" if G.fix else "Připraveno"), wx + 14, wy + wh - 12, 13, "#000000")
+	txt("Battery: " + str(ceili(G.bat)) + "%   |   " + ("Repairing camera…" if G.fix else "Ready"), wx + 14, wy + wh - 12, 13, "#e8d8d8")
 
 
 # ---------------------------------------------------------------- další aplikace v počítači
 var pc = {"app": "cam", "q": "", "art": null, "tape": -1, "tapeT": 0.0, "fireT": 0.0, "fireOn": false}
 var tape_player = null
 const TAPES_D := [
-	["12. 5. 1997", "Páska jedna. Dvanáctého května devadesát sedm. Tady D., noční směna. Ve skladu je pod plachtou starý oblek. Říkají mu Glitch. Má pružinové zámky. Pan Vojtěch tvrdí, že je bezpečný."],
-	["20. 5. 1997", "Páska dvě. Našel jsem v kanceláři složku. První Voxie. Deaktivován v roce osmdesát. Prý se v noci hýbal sám, i když byl vypnutý. Proto ho rozebrali. Hlava chybí dodnes."],
-	["2. 6. 1997", "Páska tři. Ve skladu stojí žlutý králík. Hollow Bunny. Springlock jako Voxie. Odstavili ho v roce osmdesát, zámky povolovaly samy od sebe. Pan Vojtěch ho chce na oslavu čtrnáctého června vyndat. Pro Emu."],
-	["9. 6. 1997", "Páska čtyři. Springlocky cvakají, když je vlhko. Říkal jsem to panu Vojtěchovi. Nechce poslouchat. Chce na oslavě vystupovat sám, v obleku Voxieho."],
-	["13. 6. 1997", "Páska pět. Třináctého června, večer před oslavou. Klíč od kanceláře mám já. Kdyby se něco stalo… nevím, jestli budu mít odvahu odemknout."],
+	["05-12-1997", "Tape one. May twelfth, ninety-seven. D. here, night shift. There's an old suit under a tarp in storage. They call it Glitch. Spring locks. Mr. Vojtech says it's safe."],
+	["05-20-1997", "Tape two. Found a folder in the office. The first Voxie. Deactivated in nineteen eighty. They say he moved on his own at night, even switched off. So they took him apart. The head is still missing."],
+	["06-02-1997", "Tape three. There's a yellow rabbit in storage. Hollow Bunny. Springlock, like Voxie. Shut down in eighty, the locks kept snapping open by themselves. Mr. Vojtech wants him out for the party on June fourteenth. For Ema."],
+	["06-09-1997", "Tape four. The springlocks click when it's damp. I told Mr. Vojtech. He won't listen. He wants to perform at the party himself, in the Voxie suit."],
+	["06-13-1997", "Tape five. June thirteenth, the night before the party. I have the key to the office. If something happens... I don't know if I'll have the guts to unlock it."],
 ]
-const SEARCH := ["požár Voxie's", "náčelník Král žhář", "Vojtěch nezvěstný", "Ema 1997", "Voxie historie 1980", "Hollow Bunny"]
+const SEARCH := ["Voxie's fire", "Chief Kral arsonist", "Vojtech missing", "Ema 1997", "Voxie history 1980", "Hollow Bunny"]
 const ARTICLES := [
-	{"q": [0, 1], "t": "Herna Voxie's lehla popelem", "d": "15. 7. 2023 · Večerní zpravodaj", "b": "Požár vypukl jen pár minut poté, co noční hlídač v 6:00 odešel z práce. Plameny se podle hasičů rozšířily ze skladu do herny a na pódium. Střecha nad hernou se propadla v 6:11. Uvnitř byly nalezeny obleky dvou maskotů. Majitel je nezvěstný od roku 1997."},
-	{"q": [1, 0], "t": "Náčelník Král: Byl to úmysl. Hledáme žháře", "d": "17. 7. 2023 · Policie ČR", "b": "Policejní náčelník Král potvrdil, že požár herny Voxie's byl založen úmyslně. „Ve skladu jsme našli kanystr od benzínu a stopy hořlaviny po celé podlaze. Záznam z kamery 7 někdo smazal ještě před požárem,“ uvedl Král. Policie hledá nočního hlídače, který budovu opustil v 6:00."},
-	{"q": [1], "t": "Král: Žhář se vrací na místo činu", "d": "21. 7. 2023 · Regionální zprávy", "b": "„Hlídač je pořád někde v okolí. Svědci ho viděli u vyhořelé herny v noci, s baterkou,“ řekl náčelník Král. Policie vypsala odměnu za informace. Bývalý noční hlídač z roku 1997, známý jen jako D., policii řekl, že nového hlídače „nikdy neviděl“."},
-	{"q": [2, 0], "t": "1997: Majitel herny po oslavě zmizel", "d": "16. 6. 1997 · Archiv", "b": "Majitel Voxie's Fun Factory pan Vojtěch se nevrátil domů po narozeninové oslavě 14. června. Policie našla jen jeho auto na parkovišti. Herna byla uzavřena, animatronici zůstali uvnitř. Klíč od kanceláře se nenašel."},
-	{"q": [3, 2], "t": "Pátrání po devítileté Emě ukončeno", "d": "30. 6. 1997 · Archiv", "b": "Policie ukončila pátrání po devítileté Emě, která se ztratila během oslavy v herně Voxie's. Svědci tvrdí, že ji naposledy viděli u animatronické králice Cocoy. Otec dívky, majitel herny, je rovněž nezvěstný."},
-	{"q": [4, 5], "t": "Voxie's Fun Factory: historie (1980–2023)", "d": "Encyklopedie herních sálů", "b": "1980 – první Voxie a žlutý králík Hollow Bunny, oba springlock animatronici, byli odstaveni kvůli nestabilním pružinovým zámkům (Voxie se prý v noci hýbal sám). 1993 – herna znovu otevřena, Voxie jako kostým s pružinovými zámky (springlock); prototyp s přezdívkou Glitch skončil ve skladu. 1997 – přibyla Cocoa a dutý kostým Hollow Bunny. 14. 6. 1997 – oslava, zmizení majitele. 2023 – požár."},
-	{"q": [5, 4], "t": "Hollow Bunny: žlutý springlock z roku 1980", "d": "Fórum fanoušků · příspěvek uživatele ema_fan", "b": "Hollow Bunny byl žlutý springlock animatronik, stejný typ jako Voxie. V roce 1980 ho odstavili, protože pružinové zámky povolovaly samy od sebe. Pak roky stál ve skladu. Na fotkách z oslavy v roce 1997 ale stojí v rohu herny – a nikdo si nepamatuje, kdo ho tam přenesl."},
+	{"q": [0, 1], "t": "Voxie's Fun Factory burns to the ground", "d": "07-15-2023 · Evening Herald", "b": "The fire broke out only minutes after the night guard left work at 6:00 AM. According to firefighters, the flames spread from storage into the arcade and onto the stage. The roof above the arcade collapsed at 6:11. Two mascot suits were found inside. The owner has been missing since 1997."},
+	{"q": [1, 0], "t": "Chief Kral: It was deliberate. We are looking for an arsonist", "d": "07-17-2023 · Police Department", "b": "Police chief Kral confirmed the Voxie's fire was set on purpose. \"We found a gasoline can in storage and traces of accelerant across the floor. Somebody deleted the camera 7 footage before the fire,\" Kral said. Police are looking for the night guard who left the building at 6:00."},
+	{"q": [1], "t": "Kral: The arsonist returns to the scene", "d": "07-21-2023 · Local News", "b": "\"The guard is still around. Witnesses saw him at the burnt arcade at night, with a flashlight,\" said Chief Kral. A reward has been offered. A former night guard from 1997, known only as D., told police he had \"never seen\" the new guard."},
+	{"q": [2, 0], "t": "1997: Arcade owner vanishes after party", "d": "06-16-1997 · Archive", "b": "Voxie's Fun Factory owner Mr. Vojtech never came home after the birthday party on June 14th. Police found only his car in the parking lot. The arcade was closed, the animatronics left inside. The office key was never found."},
+	{"q": [3, 2], "t": "Search for nine-year-old Ema called off", "d": "06-30-1997 · Archive", "b": "Police have ended the search for nine-year-old Ema, who disappeared during a party at Voxie's. Witnesses say she was last seen near the animatronic rabbit Cocoa. The girl's father, the arcade owner, is also missing."},
+	{"q": [4, 5], "t": "Voxie's Fun Factory: a history (1980-2023)", "d": "Encyclopedia of Arcades", "b": "1980 - the first Voxie and the yellow rabbit Hollow Bunny, both springlock animatronics, were shut down due to unstable spring locks (Voxie supposedly moved on his own at night). 1993 - reopened, Voxie as a springlock costume; a prototype nicknamed Glitch ended up in storage. 1997 - Cocoa joins. June 14, 1997 - the party, the owner disappears. 2023 - the fire."},
+	{"q": [5, 4], "t": "Hollow Bunny: the yellow springlock from 1980", "d": "Fan forum · post by ema_fan", "b": "Hollow Bunny was a yellow springlock animatronic, same type as Voxie. Shut down in 1980 because the spring locks kept releasing on their own, it stood in storage for years. But in the photos from the 1997 party it stands in the corner of the arcade - and nobody remembers who moved it there."},
 ]
-const FIRE_LOG := [[0.0, "6:00", "Hlídač odchází z budovy.", ""], [2.5, "6:02", "Sklad: zážeh. Kanystr od benzínu.", "4"], [5.0, "6:04", "Oheň se šíří do bludiště.", "3"], [7.5, "6:06", "Herna s automaty v plamenech.", "1B"], [10.0, "6:08", "Pódium hoří. Voxie stojí uprostřed.", "1A"], [12.0, "6:09", "Pizzerie a výdej lístků.", "2"], [14.0, "6:10", "Chodby a toalety.", "8"], [16.0, "6:11", "Propadá se strop nad hernou.", "5"], [18.0, "6:12", "Hasiči na místě. Kamera 7 vypadla.", "7"]]
+const FIRE_LOG := [[0.0, "6:00", "Guard leaves the building.", ""], [2.5, "6:02", "Parts & Service: ignition. Gas can.", "4"], [5.0, "6:04", "Fire spreads to the arcade.", "3"], [7.5, "6:06", "Main hall in flames.", "1B"], [10.0, "6:08", "Stage burning. Voxie in the middle.", "1A"], [12.0, "6:09", "Kitchen and dining.", "2"], [14.0, "6:10", "Halls and restrooms.", "8"], [16.0, "6:11", "Roof collapses over the hall.", "6"], [18.0, "6:12", "Firefighters arrive. CAM 7 goes dark.", "7"]]
 const FIRE_ROOMS := {"4": 2.5, "9": 3.5, "3": 5.0, "1B": 7.5, "1A": 10.0, "2": 12.0, "6": 13.0, "8": 14.0, "5": 15.0, "TY": 16.5, "7": 18.0}
 
 func win98_frame(x: float, y: float, w: float, h: float, title: String) -> void:
 	bevel(x, y, w, h)
 	for i in 40:
 		var k = i / 40.0
-		rect(x + 4 + (w - 8) * k, y + 4, (w - 8) / 40.0 + 1, 24, Color(0, 0, 0.5).lerp(Color(0.06, 0.52, 0.82), k))
+		rect(x + 4 + (w - 8) * k, y + 4, (w - 8) / 40.0 + 1, 24, Color(0.35, 0.02, 0.02).lerp(Color(0.1, 0.0, 0.0), k))
 	txt(title, x + 12, y + 22, 15, "#ffffff")
 	for i in 3:
 		bevel(x + w - 70 + i * 22, y + 7, 20, 18)
-		txt(["_", "□", "×"][i], x + w - 60 + i * 22, y + 21, 13, "#000000", "center")
+		txt(["_", "□", "×"][i], x + w - 60 + i * 22, y + 21, 13, "#e8d8d8", "center")
 	add_btn(x + w - 26, y + 7, 20, 18, "wclose", func():
 		pc.app = "cam"
 		_stop_tape())
@@ -543,26 +546,26 @@ func app_window(G, wx: float, wy: float, ww: float, wh: float, t: float) -> void
 		"bin": bin_app(wx, wy, ww, wh)
 
 func web_app(x: float, y: float, w: float, h: float) -> void:
-	win98_frame(x, y, w, h, "🌐 Internet Explorer – Hledat")
-	txt("Soubor   Úpravy   Zobrazit   Oblíbené", x + 10, y + 46, 13, "#000000")
-	bevel(x + 8, y + 54, w - 16, 26, true, "#ffffff")
-	var url = "http://www.hledej.cz/" + ("clanek" if pc.art != null else "?q=" + pc.q.replace(" ", "+"))
-	txt("Adresa: " + url, x + 14, y + 72, 13, "#000000")
+	win98_frame(x, y, w, h, "🌐 Web Browser – Search")
+	txt("File   Edit   View   Favorites", x + 10, y + 46, 13, "#e8d8d8")
+	bevel(x + 8, y + 54, w - 16, 26, true, "#070202")
+	var url = "http://www.search97.com/" + ("article" if pc.art != null else "?q=" + pc.q.replace(" ", "+"))
+	txt("Address: " + url, x + 14, y + 72, 13, "#e8d8d8")
 	var cx = x + 10
 	var cy = y + 88
 	var cw = w - 20
 	var ch = h - 100
-	rect(cx, cy, cw, ch, "#ffffff")
+	rect(cx, cy, cw, ch, "#0c0404")
 	if pc.art != null:
 		var A = ARTICLES[pc.art]
-		w98_btn(cx + 10, cy + 10, 110, 28, "◀ Zpět", "wback", func(): pc.art = null)
-		txt(A.t, cx + 20, cy + 76, 24, "#000080")
-		txt(A.d, cx + 20, cy + 100, 13, "#666666")
-		wrap_txt(A.b, cx + 20, cy + 134, cw - 40, 17, "#000000")
+		w98_btn(cx + 10, cy + 10, 110, 28, "◀ Back", "wback", func(): pc.art = null)
+		txt(A.t, cx + 20, cy + 76, 24, "#ff6a6a")
+		txt(A.d, cx + 20, cy + 100, 13, "#a08080")
+		wrap_txt(A.b, cx + 20, cy + 134, cw - 40, 17, "#e8d8d8")
 		return
-	txt("hledej.cz", cx + cw / 2, cy + 50, 34, "#0000aa", "center")
-	bevel(cx + cw / 2 - 240, cy + 66, 480, 30, true, "#ffffff")
-	txt(pc.q if pc.q != "" else "Vyber hledaný výraz…", cx + cw / 2 - 230, cy + 87, 15, "#000000" if pc.q != "" else "#888888")
+	txt("search97", cx + cw / 2, cy + 50, 34, "#ff4040", "center")
+	bevel(cx + cw / 2 - 240, cy + 66, 480, 30, true, "#070202")
+	txt(pc.q if pc.q != "" else "Pick a search term…", cx + cw / 2 - 230, cy + 87, 15, "#e8d8d8" if pc.q != "" else "#888888")
 	for i in SEARCH.size():
 		var qi = i
 		w98_btn(cx + 20 + (i % 3) * ((cw - 40) / 3.0), cy + 106 + floor(i / 3.0) * 36, (cw - 40) / 3.0 - 8, 30, "🔎 " + SEARCH[i], "q" + str(i), func():
@@ -572,25 +575,25 @@ func web_app(x: float, y: float, w: float, h: float) -> void:
 		return
 	var qi = SEARCH.find(pc.q)
 	var yy = cy + 196
-	txt("Výsledky hledání „" + pc.q + "“:", cx + 20, yy, 15, "#000000")
+	txt("Results for \"" + pc.q + "\":", cx + 20, yy, 15, "#e8d8d8")
 	yy += 14
 	for i in ARTICLES.size():
 		var A = ARTICLES[i]
 		if not A.q.has(qi):
 			continue
 		var ai = i
-		txt(A.t, cx + 24, yy + 22, 17, "#0000ee")
-		draw_line(Vector2(cx + 24, yy + 25), Vector2(cx + 24 + tw(A.t, 17), yy + 25), C("#0000ee"), 1)
-		txt(A.d, cx + 24, yy + 42, 12, "#008000")
+		txt(A.t, cx + 24, yy + 22, 17, "#ff8080")
+		draw_line(Vector2(cx + 24, yy + 25), Vector2(cx + 24 + tw(A.t, 17), yy + 25), C("#ff8080"), 1)
+		txt(A.d, cx + 24, yy + 42, 12, "#8aff9a")
 		add_btn(cx + 20, yy + 4, cw - 40, 42, "art" + str(i), func():
 			pc.art = ai
 			game.audio.sfx("click"))
 		yy += 52
 
 func tapes_app(x: float, y: float, w: float, h: float) -> void:
-	win98_frame(x, y, w, h, "📼 Nahrávky D. – diktafon (1997)")
-	bevel(x + 8, y + 40, w - 16, h - 50, true, "#ffffff")
-	txt("Nalezeno na disku: D_NAHRAVKY\\ (5 souborů)", x + 20, y + 66, 14, "#000000")
+	win98_frame(x, y, w, h, "📼 D. Tapes – dictaphone (1997)")
+	bevel(x + 8, y + 40, w - 16, h - 50, true, "#070202")
+	txt("Found on disk: D_TAPES\\ (5 files)", x + 20, y + 66, 14, "#e8d8d8")
 	for i in TAPES_D.size():
 		var yy = y + 80 + i * 44
 		var ti = i
@@ -599,14 +602,14 @@ func tapes_app(x: float, y: float, w: float, h: float) -> void:
 				_stop_tape()
 			else:
 				_play_tape(ti), true, 16)
-		txt("PASKA_" + str(i + 1) + ".WAV   " + TAPES_D[i][0], x + 76, yy + 23, 15, "#000080" if pc.tape == i else "#000000")
+		txt("TAPE_" + str(i + 1) + ".WAV   " + TAPES_D[i][0], x + 76, yy + 23, 15, "#ff6a6a" if pc.tape == i else "#e8d8d8")
 	if pc.tape >= 0:
 		var len_ = 13.0 if pc.tape == 2 else 11.5
 		pc.tapeT += game.frame_dt
 		var k = clampf(pc.tapeT / len_, 0, 1)
 		bevel(x + 20, y + 310, w - 40, 22, true)
-		rect(x + 24, y + 314, (w - 48) * k, 14, "#000080")
-		wrap_txt("D.: „" + TAPES_D[pc.tape][1] + "“", x + 24, y + 360, w - 48, 16, "#000000")
+		rect(x + 24, y + 314, (w - 48) * k, 14, "#ff6a6a")
+		wrap_txt("D.: \"" + TAPES_D[pc.tape][1] + "\"", x + 24, y + 360, w - 48, 16, "#e8d8d8")
 		if k >= 1:
 			pc.tape = -1
 
@@ -622,7 +625,7 @@ func _stop_tape() -> void:
 	pc.tape = -1
 
 func fire_app(x: float, y: float, w: float, h: float) -> void:
-	win98_frame(x, y, w, h, "🎞 Přehrávač médií – POZAR_CAM7.AVI")
+	win98_frame(x, y, w, h, "🎞 Media Player – FIRE_CAM7.AVI")
 	if pc.fireOn:
 		pc.fireT = minf(20.0, pc.fireT + game.frame_dt)
 		if pc.fireT >= 20.0:
@@ -631,7 +634,7 @@ func fire_app(x: float, y: float, w: float, h: float) -> void:
 	var vy = y + 38
 	var vw = w - 300
 	var vh = h - 110
-	rect(vx, vy, vw, vh, "#000000")
+	rect(vx, vy, vw, vh, "#050202")
 	# půdorys herny a šíření ohně
 	var sc = minf(vw / 410.0, vh / 290.0)
 	save_()
@@ -657,7 +660,7 @@ func fire_app(x: float, y: float, w: float, h: float) -> void:
 	txt("6:" + "%02d" % int(pc.fireT * 0.6) + "  " + cur[2], vx + 10, vy + vh - 12, 15, "#ffe46b")
 	# ovládání přehrávače
 	bevel(vx, vy + vh + 8, vw, 22, true)
-	rect(vx + 4, vy + vh + 12, (vw - 8) * pc.fireT / 20.0, 14, "#000080")
+	rect(vx + 4, vy + vh + 12, (vw - 8) * pc.fireT / 20.0, 14, "#ff6a6a")
 	w98_btn(vx, vy + vh + 36, 90, 30, "❚❚" if pc.fireOn else "▶", "fplay", func():
 		if pc.fireT >= 20.0:
 			pc.fireT = 0.0
@@ -665,22 +668,22 @@ func fire_app(x: float, y: float, w: float, h: float) -> void:
 	w98_btn(vx + 100, vy + vh + 36, 90, 30, "⏮", "frew", func(): pc.fireT = 0.0, true, 15)
 	# protokol
 	var lx = x + w - 280
-	bevel(lx, vy, 268, vh + 66, true, "#ffffff")
-	txt("Časová osa požáru:", lx + 10, vy + 22, 14, "#000000")
+	bevel(lx, vy, 268, vh + 66, true, "#070202")
+	txt("Fire timeline:", lx + 10, vy + 22, 14, "#e8d8d8")
 	for i in FIRE_LOG.size():
 		var e = FIRE_LOG[i]
 		var on = pc.fireT >= e[0]
-		txt(e[1] + " " + e[2], lx + 10, vy + 46 + i * 34, 11, "#000000" if on else "#aaaaaa")
-	txt("Policie ČR · náčelník Král: záznam zajištěn", lx + 10, vy + vh + 56, 10, "#800000")
+		txt(e[1] + " " + e[2], lx + 10, vy + 46 + i * 34, 11, "#e8d8d8" if on else "#5a4040")
+	txt("Police · Chief Král: evidence secured", lx + 10, vy + vh + 56, 10, "#ff5050")
 
 func bin_app(x: float, y: float, w: float, h: float) -> void:
-	win98_frame(x, y, w, h, "🗑 Koš")
-	bevel(x + 8, y + 40, w - 16, h - 50, true, "#ffffff")
-	var items = [["📄", "zaznam_cam7_14-07-2023.avi", "Nelze obnovit: soubor byl přepsán."], ["📄", "smena_d_1997.txt", "„Klíč od kanceláře vrátit majiteli.“ – nikdy neodesláno"], ["📄", "pojistka_herna.doc", "Pojistná smlouva na budovu. Navýšena týden před požárem. Podpis nečitelný."]]
+	win98_frame(x, y, w, h, "🗑 Trash")
+	bevel(x + 8, y + 40, w - 16, h - 50, true, "#070202")
+	var items = [["📄", "cam7_footage_07-14-2023.avi", "Cannot restore: file was overwritten."], ["📄", "shift_d_1997.txt", "\"Return the office key to the owner.\" - never sent"], ["📄", "insurance_policy.doc", "Building insurance. Raised one week before the fire. Signature illegible."]]
 	for i in items.size():
-		txt(items[i][0], x + 30, y + 86 + i * 70, 26, "#000000")
-		txt(items[i][1], x + 70, y + 76 + i * 70, 15, "#000080")
-		txt(items[i][2], x + 70, y + 98 + i * 70, 13, "#444444")
+		txt(items[i][0], x + 30, y + 86 + i * 70, 26, "#e8d8d8")
+		txt(items[i][1], x + 70, y + 76 + i * 70, 15, "#ff6a6a")
+		txt(items[i][2], x + 70, y + 98 + i * 70, 13, "#b09090")
 
 func noise_rect(a: float, x: float, y: float, w: float, h: float) -> void:
 	if a > 0:
