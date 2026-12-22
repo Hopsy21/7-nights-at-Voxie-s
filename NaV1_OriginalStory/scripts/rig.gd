@@ -136,6 +136,7 @@ func pose(t: float, mode: String, scare_t: float = 0.0) -> void:
 		return
 	# při výpadku proudu Voxie u dveří zpívá narozeninovou písničku
 	if C.get("sing", false) and (mode == "door" or mode == "stage" or mode == "idle") and play_anim("Sing", t):
+		rotW("jaw", 0.05 + 0.22 * absf(sin(t * 5.2)), 0, 0)
 		return
 	if mode == "dance":
 		var ph: float = C.get("dph", 0.0)
@@ -178,6 +179,7 @@ func pose(t: float, mode: String, scare_t: float = 0.0) -> void:
 		var tw := randf_range(-0.3, 0.3) if sin(t * 17.0) > 0.93 else 0.0
 		rotW("chest", 0.35, 0, 0)
 		rotW("head", 0.75 + tw, tw, 0.5)
+		rotW("jaw", 0.3, 0, 0)
 		return
 	if mode == "walk":
 		var ww := t * 6.0

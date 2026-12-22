@@ -365,6 +365,23 @@ func _build() -> void:
 	# celá zbořená mapa jako jeden GLB (vyrobený nástrojem --makemap z exportu Remasteru + úpravy kanceláře)
 	baked = false
 	building = load("res://mapa/mapa_7nav2_ruined.glb").instantiate()
+	# z Old Voxieho zbyl po požáru jen mrtvý endoskelet na zemi uprostřed Parts & Service
+	for old in ["OldVoxie1979", "OldVoxieEndo", "OldVoxieHat"]:
+		var o := building.find_child(old, true, false) as Node3D
+		if o:
+			o.visible = false
+	var hid := building.find_child("HollowBunnyHidden", true, false) as Node3D
+	if hid:
+		for c in hid.get_children():
+			(c as Node3D).visible = false
+		var nb: Node3D = load("res://scripts/hollow.gd").make(true)
+		hid.add_child(nb)
+	var dead: Node3D = load("res://models/old_voxie_dead.glb").instantiate()
+	dead.name = "OldVoxieDead"
+	dead.position = Vector3(-15.0, 0.0, -1.4)
+	dead.rotation.y = 0.5
+	dead.scale = Vector3.ONE * 1.08
+	building.add_child(dead)
 	add_child(building)
 	# výhled na dveře: suť a spadlá roleta v pravých dveřích nesmí blokovat pohled
 	for mi in building.find_children("*", "MeshInstance3D", true, false):
@@ -658,7 +675,12 @@ func _build_chars() -> void:
 	vox_model = load("res://models/burnt_voxie.glb").instantiate()
 	vox_model.scale = Vector3.ONE * 0.85
 	VOX.add_child(vox_model)
-	var aps = vox_model.find_children("*", "AnimationPlayer", true, false)
+	# animace (Idle, Walk, Limp, Jumpscare) jsou zvlášť, klouby mají stejná jména jako dřív
+	var vap := AnimationPlayer.new()
+	vox_model.add_child(vap)
+	vap.root_node = vap.get_path_to(vox_model.find_child("hips", true, false).get_parent().get_parent())
+	vap.add_animation_library("", load("res://models/burnt_voxie_anims.res"))
+	var aps = [vap]
 	if aps.size():
 		vox_anim = aps[0]
 		for n in vox_anim.get_animation_list():
@@ -674,6 +696,48 @@ func _build_chars() -> void:
 			m.albedo_color = Color(1, 0.1, 0.05)
 			(mi as MeshInstance3D).material_override = m
 			vox_red.append(m)
+	# doutná: jiskry a kouř stoupají z propáleného těla
+	for e in [["spark", 14, 1.5, 0.016, Color(1.0, 0.42, 0.08), 0.55], ["smoke", 9, 2.8, 0.22, Color(0.10, 0.09, 0.09, 0.30), 0.28]]:
+		var cp := CPUParticles3D.new()
+		cp.name = "Burn_" + e[0]
+		cp.amount = e[1]
+		cp.lifetime = e[2]
+		cp.preprocess = e[2]
+		cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		cp.emission_box_extents = Vector3(0.36, 0.75, 0.24)
+		cp.position = Vector3(0, 1.35, 0)
+		cp.direction = Vector3.UP
+		cp.spread = 25.0
+		cp.gravity = Vector3(0, 0.12, 0)
+		cp.initial_velocity_min = e[5] * 0.4
+		cp.initial_velocity_max = e[5]
+		var qm := QuadMesh.new()
+		qm.size = Vector2.ONE * e[3]
+		var pm := StandardMaterial3D.new()
+		pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		pm.vertex_color_use_as_albedo = true
+		pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var gr := Gradient.new()
+		gr.colors = PackedColorArray([Color(e[4], 0.0), e[4], Color(e[4], 0.0)])
+		gr.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
+		cp.color_ramp = gr
+		if e[0] == "smoke":
+			var gt := GradientTexture2D.new()
+			gt.width = 32
+			gt.height = 32
+			gt.fill = GradientTexture2D.FILL_RADIAL
+			gt.fill_from = Vector2(0.5, 0.5)
+			gt.fill_to = Vector2(0.5, 0.0)
+			var gg := Gradient.new()
+			gg.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+			gt.gradient = gg
+			pm.albedo_texture = gt
+			cp.scale_amount_min = 1.0
+			cp.scale_amount_max = 2.2
+		qm.material = pm
+		cp.mesh = qm
+		vox_model.add_child(cp)
 	# stínová Cocoa: shader s fresnelem a kouřem
 	COC = Node3D.new()
 	add_child(COC)

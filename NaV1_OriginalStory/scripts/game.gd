@@ -500,7 +500,7 @@ func _load_vox_anims() -> void:
 		var ap := AnimationPlayer.new()
 		ap.name = "VoxAnims"
 		VOX.model.add_child(ap)
-		ap.root_node = NodePath("..")
+		ap.root_node = ap.get_path_to(VOX.model.find_child("hips", true, false).get_parent().get_parent())
 		ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		ap.add_animation_library("", sap.get_animation_library("").duplicate(true))
 		VOX.anims = ap
@@ -513,10 +513,9 @@ func _build_chars() -> void:
 	VOX.root = Node3D.new()
 	add_child(VOX.root)
 	VOX.model = load("res://models/voxie.glb").instantiate()
-	VOX.root.add_child(VOX.model)
-	_polish(VOX.model)
+	VOX.root.add_child(VOX.model)   # látkový kostým – bez plastového lesku (_polish)
 	_load_vox_anims()
-	for role in ["hips", "chest", "head", "legR1", "legR2", "legL1", "legL2", "armR1", "armR2", "armR3", "armL1", "armL2", "armL3"]:
+	for role in ["hips", "chest", "head", "legR1", "legR2", "legL1", "legL2", "armR1", "armR2", "armR3", "armL1", "armL2", "armL3", "jaw"]:
 		var nd: Node = VOX.model.find_child(role, true, false)
 		if nd:
 			VOX.joints[role] = {"n": nd}
@@ -988,6 +987,18 @@ func ov_init() -> void:
 	var b = world.find_child("OldVoxie1979", true, false)
 	if b:
 		OV_HOME = Vector3(b.global_position.x, 0, b.global_position.z)
+		# mapa má v sobě zapečený starý model → nahradit novým (hromada šrotu z Old Voxieho)
+		for c in b.get_children():
+			b.remove_child(c)
+			c.free()
+		var fresh: Node3D = load("res://models/old_voxie.glb").instantiate()
+		var inner: Node = fresh.find_child("hips", true, false).get_parent()
+		for c in inner.get_children():
+			inner.remove_child(c)
+			c.owner = null
+			b.add_child(c)
+		b.scale = Vector3.ONE * 1.08   # stejně velký, jako když vstane a chodí
+		fresh.free()
 		for c in b.get_children():
 			if not String(c.name).begins_with("Lost"):
 				ov_baked.append(c)

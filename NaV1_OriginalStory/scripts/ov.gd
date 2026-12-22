@@ -18,7 +18,7 @@ func setup(scene: PackedScene) -> Node3D:
 		if x:
 			x.get_parent().remove_child(x)
 			x.free()
-	for k in ["hips", "chest", "head", "armL", "armR", "legL", "legR", "earR", "BowTie", "Tag"]:
+	for k in ["hips", "chest", "head", "jaw", "armL", "armR", "legL", "legR", "earR", "BowTie", "Tag"]:
 		var x = m.find_child(k, true, false)
 		if x:
 			n[k] = x
@@ -62,7 +62,7 @@ func pose(mode: String, t: float, amt := 1.0) -> void:
 			var ph := tt * 4.2
 			var sL := sin(ph) * 0.5 * w
 			var sR := sin(ph + PI * 1.15) * 0.22 * w      # pravá noha se táhne
-			_sp("hips", Vector3(0, 1.02 + absf(sin(ph)) * 0.05 * w - 0.04 * (1.0 - w), 0), Vector3(0, sin(ph) * 0.12 * w, 0.1 + sin(ph) * 0.08 * w))
+			_sp("hips", Vector3(0, 0.88 + absf(sin(ph)) * 0.05 * w - 0.04 * (1.0 - w), 0), Vector3(0, sin(ph) * 0.12 * w, 0.1 + sin(ph) * 0.08 * w))
 			_sp("legL", Vector3(-0.18, -0.05, -0.02), Vector3(-PI / 2 + sL, 0, 0.04))
 			_sp("legR", Vector3(0.18, -0.05, -0.02), Vector3(-PI / 2 + sR + 0.12, 0.25, -0.1))
 			_sp("chest", Vector3(0, 0.15, 0.0), Vector3(-0.32 + sin(ph * 2.0) * 0.04 * w + tw2 * 0.08, 0.05 + tw2 * 0.1, -0.12 + sin(ph) * 0.06 * w))
@@ -87,3 +87,4 @@ func pose(mode: String, t: float, amt := 1.0) -> void:
 			_sp("armL", null, Vector3(-1.9 + sh * 3, 0, -0.5))
 			_sp("armR", null, Vector3(-1.5 + sh * 3, 0, 0.6))
 			_sp("head", null, Vector3(0.35 + sh * 4 + tw * 0.2, sh * 5, 0.3 + sh * 6))
+			_sp("jaw", null, Vector3(-0.35 - 0.3 * absf(sin(t * 22.0)), 0, -0.07))
