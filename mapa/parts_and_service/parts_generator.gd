@@ -16,7 +16,10 @@ func quad(p, s, m, pos, rot=Vector3.ZERO, n="Quad"):
 func aabb_of(n):
 	var out = AABB(); var first = true
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
-		var a = mi.global_transform * mi.get_aabb()
+		var t = Transform3D(); var q = mi
+		while q != null and q != n:
+			t = q.transform * t; q = q.get_parent()
+		var a = t * mi.get_aabb()
 		if first: out = a; first = false
 		else: out = out.merge(a)
 	return out
@@ -141,12 +144,22 @@ func build():
 	cyl(hat, 0.17, 0.32, mat(Color(0.12, 0.09, 0.08), 0.9), Vector3(0, 0.18, 0), Vector3.ZERO, "Crown")
 	cyl(hat, 0.175, 0.06, mat(Color(0.5, 0.2, 0.32), 0.8), Vector3(0, 0.06, 0), Vector3.ZERO, "Band")
 	# --- skrytá socha Hollow Bunny: kamenná, napůl přikrytá plachtou, schovaná za sudy ---
-	var hb = place_glb(r, "nove/hollow_bunny.glb", 2.0, Vector3(W / 2 - 0.6, 0, -3.45), -PI / 2 - 0.3, "HollowBunnyStatue")
-	var stone = mat(Color(0.55, 0.53, 0.5), 0.95)
-	for mi in hb.find_children("*", "MeshInstance3D", true, false): mi.material_override = stone
-	cyl(r, 0.4, 0.3, mat(Color(0.45, 0.44, 0.42), 0.95), Vector3(W / 2 - 0.6, 0.15, -3.45), Vector3.ZERO, "StatuePlinth")
-	cyl(r, 0.55, 1.2, mat(Color(0.3, 0.35, 0.28), 0.95), Vector3(W / 2 - 0.6, 1.45, -3.45), Vector3(0, 0, 0.12), "StatueTarp", 0.3)
-	# --- kancelářský kout servisu: staré modely ze složky nove ---
+	var hb = place_glb(r, "nove/hollow_bunny.glb", 1.95, Vector3(W / 2 - 0.75, 0, -3.35), -PI / 2, "HollowBunnyHidden")
+	# přikrývka přes Hollow Bunny: plachta přes celé tělo podle jeho rozměrů, zespodu kouknou nohy
+	var cv = Node3D.new(); cv.name = "HollowBunnyCover"; r.add_child(cv); cv.position = Vector3(W / 2 - 0.75, 0, -3.35)
+	var cloth = mat(Color(0.62, 0.6, 0.52), 0.97)
+	var rx = 0.6; var rz = 0.5; var top = 2.05
+	var body = cyl(cv, 1.0, top * 0.72, cloth, Vector3(0, top * 0.25 + top * 0.36, 0), Vector3.ZERO, "DrapeBody", 0.78)
+	body.scale = Vector3(rx, 1, rz)
+	var hd = sph(cv, 1.0, cloth, Vector3(0, top * 0.93, 0), "DrapeTop"); hd.scale = Vector3(rx * 0.85, top * 0.12, rz * 0.85)
+	for sz in [-1, 1]: cyl(cv, 0.1, 0.45, cloth, Vector3(0, top * 1.0 + 0.15, sz * 0.18), Vector3(sz * 0.2, 0, 0), "DrapeEar", 0.05)
+	for k in 10:
+		var a2 = k * TAU / 10
+		box(cv, Vector3(0.07, top * 0.3, 0.1), cloth, Vector3(cos(a2) * rx * 1.02, top * 0.38, sin(a2) * rz * 1.02), Vector3(0, -a2, 0.1), "DrapeFold")
+	# sudy s olejem, kompresor
+	for k in 3: cyl(r, 0.3, 0.9, mat([Color(0.15, 0.35, 0.6), Color(0.6, 0.15, 0.12), Color(0.2, 0.45, 0.2)][k], 0.5, 0.5), Vector3(W / 2 - 0.7 - k * 0.65, 0.45, -2.55), Vector3.ZERO, "OilDrum")
+	# sudy s olejem, kompresor
+	for k in 3: cyl(r, 0.3, 0.9, mat([Color(0.15, 0.35, 0.6), Color(0.6, 0.15, 0.12), Color(0.2, 0.45, 0.2)][k], 0.5, 0.5), Vector3(W / 2 - 0.7 - k * 0.65, 0.45, -2.55), Vector3.ZERO, "OilDrum")
 	place_glb(r, "nove/psaci_stul.glb", 0.78, Vector3(-2.2, 0, 3.1), PI, "ServiceDesk")
 	place_glb(r, "nove/zidle.glb", 0.95, Vector3(-2.2, 0, 2.35), 0, "ServiceChair")
 	place_glb(r, "nove/kartoteka.glb", 1.35, Vector3(-0.8, 0, 3.6), PI, "ServiceFileCabinet")
@@ -170,7 +183,7 @@ func _init():
 	for x in [-3.5, 0.0, 3.5]:
 		var l = OmniLight3D.new(); l.position = Vector3(x, 3.0, 0.2); l.omni_range = 6; l.light_energy = 1.1; l.light_color = Color(0.9, 1, 0.95); root.add_child(l)
 	var cam = Camera3D.new(); root.add_child(cam); cam.fov = 72
-	var shots = [[Vector3(-0.5, 1.8, -3.6), Vector3(2.0, 0.8, 1.5), "a"], [Vector3(3.5, 1.8, -2.5), Vector3(-3.5, 1.0, 1.5), "b"], [Vector3(3.0, 1.7, 0.0), Vector3(-2.0, 0.9, 3.5), "c"], [Vector3(1.6, 1.7, 0.6), Vector3(5.0, 0.8, 2.6), "d"], [Vector3(2.5, 1.5, -1.0), Vector3(5.6, 1.1, -3.4), "e"]]
+	var shots = [[Vector3(-0.5, 1.8, -3.6), Vector3(2.0, 0.8, 1.5), "a"], [Vector3(3.5, 1.8, -2.5), Vector3(-3.5, 1.0, 1.5), "b"], [Vector3(3.0, 1.7, 0.0), Vector3(-2.0, 0.9, 3.5), "c"], [Vector3(1.6, 1.7, 0.6), Vector3(5.0, 0.8, 2.6), "d"], [Vector3(1.5, 1.7, -0.6), Vector3(5.25, 1.0, -3.35), "e"]]
 	for s in shots:
 		cam.look_at_from_position(s[0], s[1])
 		for f in 8: await process_frame
