@@ -8,6 +8,19 @@ var rest := []              # [joint, q, p, s]
 var side := {"R": -1.0, "L": 1.0}
 var C := {"look": 0.0, "look_at": null, "wave_at": 0.0, "lit": 0.0, "twitch": [0.0, 0.0, 0.0], "twitch_next": 0.0, "nice": false}
 var name := ""
+var anims: AnimationPlayer = null  # hotové animace (Voxie: models/voxie_animace.glb)
+const ANIM_MAP := {"walk": "Walk", "broken": "Broken"}
+
+## přehraje hotovou animaci v čase t; vrací false, když ji postava nemá
+func play_anim(anim: String, t: float) -> bool:
+	if anims == null or not anims.has_animation(anim):
+		return false
+	var a := anims.get_animation(anim)
+	if anims.current_animation != anim:
+		anims.play(anim)
+	var tt := fmod(t, a.length) if a.loop_mode != Animation.LOOP_NONE else minf(t, a.length)
+	anims.seek(tt, true)
+	return true
 
 func has(role: String) -> bool:
 	return joints.has(role)
@@ -120,6 +133,11 @@ func arms_down(t: float, wave: float = 0.0) -> void:
 func pose(t: float, mode: String, scare_t: float = 0.0) -> void:
 	reset_pose()
 	if model == null:
+		return
+	# při výpadku proudu Voxie u dveří zpívá narozeninovou písničku
+	if C.get("sing", false) and (mode == "door" or mode == "stage" or mode == "idle") and play_anim("Sing", t):
+		return
+	if ANIM_MAP.has(mode) and play_anim(ANIM_MAP[mode], t):
 		return
 	if mode == "scare":
 		var k: float = ease_io(clampf(scare_t / 0.12, 0, 1))

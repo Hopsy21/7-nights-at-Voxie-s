@@ -147,11 +147,16 @@ func vox_pose(anim: String, tt: float) -> Dictionary:
 			p["armR1"] = Vector3(-0.6 - 0.15 * sin(tt * 2.0), 0, -0.25); p["armR2"] = Vector3(-0.9, 0, 0)
 			p["armL1"] = Vector3(-0.1, 0, 0.12); p["chest"] = Vector3(0.03 * sin(tt * 2.0), 0, 0)
 		"Sit":
-			hy = -0.55
-			p["legR1"] = Vector3(-1.5, 0, -0.1); p["legL1"] = Vector3(-1.5, 0, 0.1)
-			p["legR2"] = Vector3(1.5, 0, 0); p["legL2"] = Vector3(1.5, 0, 0)
-			p["armR1"] = Vector3(-0.5, 0, -0.1); p["armL1"] = Vector3(-0.5, 0, 0.1); p["armR2"] = Vector3(-0.4, 0, 0); p["armL2"] = Vector3(-0.4, 0, 0)
-			p["head"] = Vector3(0.05 * sin(tt), 0.2 * sin(tt * 0.5), 0.1)
+			# sedí na zemi, nohy natažené dopředu, ruce opřené vedle těla
+			hy = -0.62
+			p["hips"] = Vector3(0.12, 0, 0)
+			p["legR1"] = Vector3(-1.45, 0, -0.08); p["legL1"] = Vector3(-1.45, 0, 0.08)
+			p["legR2"] = Vector3(0.25 + 0.05 * sin(tt * 1.5), 0, 0); p["legL2"] = Vector3(0.25 - 0.05 * sin(tt * 1.5), 0, 0)
+			p["chest"] = Vector3(-0.15, 0, 0)
+			p["armR1"] = Vector3(0.35, 0, -0.35); p["armL1"] = Vector3(0.35, 0, 0.35)
+			p["armR2"] = Vector3(-0.15, 0, 0); p["armL2"] = Vector3(-0.15, 0, 0)
+			p["head"] = Vector3(0.12 + 0.04 * sin(tt), 0.25 * sin(tt * 0.5), 0.08)
+			p["ear"] = Vector3(0, 0, 0.08 * sin(tt * 2.0)); p["ear2"] = Vector3(0, 0, -0.08 * sin(tt * 2.0))
 		"JumpscareReady":
 			var k = 0.5 + 0.5 * sin(tt * 3.0)
 			p["chest"] = Vector3(0.25, 0, 0); p["head"] = Vector3(-0.1, 0, 0.15 * k)

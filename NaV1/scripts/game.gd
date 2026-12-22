@@ -447,6 +447,22 @@ func _polish(n: Node) -> void:
 				p.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
 				m.set_surface_override_material(s, p)
 
+func _load_vox_anims() -> void:
+	# animace z postavy/animace/voxie_animace.glb (Idle, Sing, Walk, Broken, Jumpscare…)
+	if not ResourceLoader.exists("res://models/voxie_animace.glb"):
+		return
+	var src: Node = load("res://models/voxie_animace.glb").instantiate()
+	var sap: AnimationPlayer = src.find_children("*", "AnimationPlayer", true, false)[0] if src.find_children("*", "AnimationPlayer", true, false).size() else null
+	if sap:
+		var ap := AnimationPlayer.new()
+		ap.name = "VoxAnims"
+		VOX.model.add_child(ap)
+		ap.root_node = NodePath("..")
+		ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		ap.add_animation_library("", sap.get_animation_library("").duplicate(true))
+		VOX.anims = ap
+	src.free()
+
 func _build_chars() -> void:
 	# Voxie z Remasteru (klouby jsou Node3D)
 	VOX = Rig.new()
@@ -456,6 +472,7 @@ func _build_chars() -> void:
 	VOX.model = load("res://models/voxie.glb").instantiate()
 	VOX.root.add_child(VOX.model)
 	_polish(VOX.model)
+	_load_vox_anims()
 	for role in ["hips", "chest", "head", "legR1", "legR2", "legL1", "legL2", "armR1", "armR2", "armR3", "armL1", "armL2", "armL3"]:
 		var nd: Node = VOX.model.find_child(role, true, false)
 		if nd:
@@ -2488,6 +2505,8 @@ func render(t: float) -> void:
 			ch.C.lit = 3.0
 		if a and a.broken:
 			mode = "broken"
+		if ch == VOX:
+			VOX.C["sing"] = G != null and G.out and scene_ == "play" and G.get("outPhase", 0) == 1
 		ch.pose(t, mode, scare_t)
 		if ch == VOX:
 			var red: bool = G != null and G.damaged and scene_ != "extras"
