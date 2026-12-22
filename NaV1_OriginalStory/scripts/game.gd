@@ -11,7 +11,7 @@ const DESK_SPOT := Vector3(0, 0, 2.2)
 const SHOW_Z := 44.0
 # poměr intenzit světel three.js -> Godot
 const LK := 0.16
-const MENU_SCENES := ["menu", "custom", "devmenu", "settings", "warning", "trailer", "studio"]
+const MENU_SCENES := ["menu", "custom", "devmenu", "settings", "padset", "warning", "trailer", "studio"]
 var tcard = null
 # přepočet souřadnic ze staré mapy (Remaster) do nové mapy 1997
 static var REMAP: Array = []
@@ -3391,7 +3391,7 @@ func render(t: float) -> void:
 		var dk: bool = EX.scare >= 0 and scare_kind == "dark"
 		room_light.light_energy = (0.0 if dk else 22.0) * LK
 		env.ambient_light_energy = 0.04 if dk else 0.9
-	elif scene_ in ["menu", "custom", "devmenu", "extras", "settings", "warning", "trailer", "studio"]:
+	elif scene_ in ["menu", "custom", "devmenu", "extras", "settings", "padset", "warning", "trailer", "studio"]:
 		cam = menu_cam
 		menu_cam.position = MENU_CAM_POS + Vector3(sin(t * 0.21) * 0.25, sin(t * 0.33) * 0.06, 0)
 		menu_cam.look_at(MENU_CAM_LOOK)
@@ -3987,6 +3987,9 @@ func _ovt() -> void:
 	scene_ = "settings"
 	await _wait(0.8)
 	await _shot("settings")
+	scene_ = "padset"
+	await _wait(0.6)
+	await _shot("padset")
 	scene_ = "custom"
 	await _wait(1.2)
 	await _shot("cn1")

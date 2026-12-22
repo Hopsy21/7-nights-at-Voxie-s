@@ -338,6 +338,8 @@ func _draw() -> void:
 		draw_warning(t)
 	elif sc == "settings":
 		draw_settings(t)
+	elif sc == "padset":
+		draw_padset(t)
 	elif sc == "intro":
 		draw_intro()
 	elif sc == "play":
@@ -878,6 +880,10 @@ func draw_settings(t: float) -> void:
 	txt("THIS IS NOT REVERSIBLE!!", cx, 330, 14, red)
 	txt("All nights will re-lock as if you haven't", cx, 350, 14, red)
 	txt("played the game before, even the Extras.", cx, 370, 14, red)
+	big_btn(cx, 560, 300, 44, "🎮 GAMEPAD SETUP", "padset", func():
+		g.scene_ = "padset"
+		g.scene_t = 0.0
+		g.audio.sfx("click"), true, 18)
 	big_btn(cx, 410, 300, 44, "RESET SETTINGS", "reset", func():
 		for k3 in ["vhs_on", "vhs_amt", "vol_master", "vol_sfx", "vol_amb", "vol_scare", "vol_voice", "vol_phone", "vol_cams", "vol_music", "cam_sens", "gfx_q", "cam_vfx", "show_fps"]:
 			g.store.erase(k3)
@@ -1874,6 +1880,8 @@ func _input(e: InputEvent) -> void:
 			G.lookV = 1.6 * (1 - p.x / edge) if p.x < edge else (-1.6 * (1 - (HW - p.x) / edge) if p.x > HW - edge else 0.0)
 	elif e is InputEventKey:
 		_key(e)
+	elif e is InputEventJoypadButton:
+		_pad_button(e)
 
 func _down(id: int, p: Vector2) -> void:
 	var roam: Dictionary = game.roam
@@ -2131,3 +2139,219 @@ func draw_eggend(t: float) -> void:
 					txt(ws[k], HW / 2, 150 + i * 95 + k * 28, 22, "#9fd0ff" if i == 1 else "#ffffff", "center")
 	if st > 9.5 + L.size() * 3.0:
 		big_btn(HW / 2 - 200, 620, 400, 56, "MENU", "menu", game.to_menu)
+
+# ====================================================================
+#  GAMEPAD – ovladač připojený k Androidu (Bluetooth / USB)
+# ====================================================================
+const PAD_NAMES := ["A", "B", "X", "Y", "SELECT", "HOME", "START", "L3", "R3", "LB", "RB", "D-UP", "D-DOWN", "D-LEFT", "D-RIGHT"]
+const PAD_ACTIONS := [["cams", "CAMERAS"], ["doorL", "LEFT DOOR"], ["doorR", "RIGHT DOOR"], ["lightL", "LEFT LIGHT"], ["lightR", "RIGHT LIGHT"], ["vent", "VENT"], ["pc", "COMPUTER"], ["roam", "LEAVE / RETURN TO DESK"], ["flash", "FLASHLIGHT"], ["use", "INTERACT"], ["sprint", "SPRINT"], ["hang", "HANG UP PHONE"], ["confirm", "MENU: SELECT"], ["back", "MENU: BACK"]]
+const PAD_DEFAULT := {"cams": 3, "doorL": 9, "doorR": 10, "lightL": 13, "lightR": 14, "vent": 12, "pc": 4, "roam": 2, "flash": 1, "use": 0, "sprint": 7, "hang": 11, "confirm": 0, "back": 1}
+var pad_wait = null       # akce, které se právě přiřazuje tlačítko
+var pad_look := false
+var pad_rep := 0.0
+
+func pad_map() -> Dictionary:
+	var m: Dictionary = PAD_DEFAULT.duplicate()
+	var saved = game.st_get("pad_map", {})
+	for k in saved:
+		m[k] = int(saved[k])
+	return m
+
+func _pad_name(i: int) -> String:
+	return PAD_NAMES[i] if i >= 0 and i < PAD_NAMES.size() else "BTN " + str(i)
+
+func _pad_button(e: InputEventJoypadButton) -> void:
+	var g = game
+	var sc: String = g.scene_
+	var m := pad_map()
+	if pad_wait != null:
+		if e.pressed:
+			var saved: Dictionary = g.st_get("pad_map", {})
+			saved[pad_wait] = e.button_index
+			g.st_set("pad_map", saved)
+			pad_wait = null
+			g.audio.sfx("click")
+		return
+	var acts := []
+	for k in m:
+		if m[k] == e.button_index:
+			acts.append(k)
+	if acts.is_empty():
+		return
+	var G = g.G
+	if sc == "mini" and M:
+		var mk = {"confirm": " ", "use": " ", "back": "escape", "lightL": "left", "lightR": "right", "hang": "up", "vent": "down"}
+		for a in acts:
+			if mk.has(a):
+				M.keys[mk[a]] = e.pressed
+				if a in ["confirm", "use"]:
+					M.keys["enter"] = e.pressed
+		if e.pressed and ("confirm" in acts) and hover_btn != null:
+			_press_hover()
+		return
+	if sc == "play" and G:
+		if "sprint" in acts:
+			g.roam.keys["shift"] = e.pressed
+		if not e.pressed:
+			return
+		if G.dialog:
+			if "confirm" in acts or "use" in acts:
+				var n: Dictionary = g.T.DIALOG[G.dialog]
+				if n.o.size() > 0:
+					g.choose(n.o[0][1])
+			return
+		for a in acts:
+			match a:
+				"cams": g.toggle_cams()
+				"doorL": g.toggle_door("L")
+				"doorR": g.toggle_door("R")
+				"lightL":
+					if not G.cams: g.set_light("L")
+				"lightR":
+					if not G.cams: g.set_light("R")
+				"vent": g.toggle_vent()
+				"pc": g.toggle_pc()
+				"roam": g.toggle_roam()
+				"hang": g.hang_up()
+				"flash":
+					if g.roam.on:
+						g.roam.flash = not g.roam.flash and not G.out
+				"use":
+					if g.roam.on:
+						if g.can_hit():
+							g.hit_voxie()
+						else:
+							g.interact()
+		return
+	if not e.pressed:
+		return
+	# menu a ostatní obrazovky: D-pad posouvá výběr, A potvrdí, B zpět
+	match e.button_index:
+		JOY_BUTTON_DPAD_UP: _pad_nav(Vector2(0, -1))
+		JOY_BUTTON_DPAD_DOWN: _pad_nav(Vector2(0, 1))
+		JOY_BUTTON_DPAD_LEFT: _pad_nav(Vector2(-1, 0))
+		JOY_BUTTON_DPAD_RIGHT: _pad_nav(Vector2(1, 0))
+	if "confirm" in acts:
+		_press_hover()
+	elif "back" in acts:
+		if sc == "padset":
+			g.scene_ = "settings"
+		elif sc == "dead":
+			g.to_menu()
+		elif sc != "menu":
+			g.to_menu()
+
+func _press_hover() -> void:
+	for b in buttons:
+		if b.id == hover_btn:
+			b.cb.call()
+			return
+
+func _pad_nav(d: Vector2) -> void:
+	if buttons.is_empty():
+		return
+	var cur = null
+	for b in buttons:
+		if b.id == hover_btn:
+			cur = b
+	if cur == null:
+		hover_btn = buttons[0].id
+		return
+	var c0 := Vector2(cur.x + cur.w / 2, cur.y + cur.h / 2)
+	var best = null
+	var bs := 1e9
+	for b in buttons:
+		if b.id == cur.id or String(b.id).ends_with("_row") or String(b.id).begins_with("sl_"):
+			continue
+		var v := Vector2(b.x + b.w / 2, b.y + b.h / 2) - c0
+		var along := v.dot(d)
+		if along <= 4:
+			continue
+		var score := along + absf(v.dot(Vector2(d.y, d.x))) * 2.5
+		if score < bs:
+			bs = score
+			best = b
+	if best:
+		hover_btn = best.id
+		game.audio.sfx("click", 0.0, 0.3)
+
+func _process(dt: float) -> void:
+	if Input.get_connected_joypads().is_empty():
+		return
+	var lx := Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
+	var ly := Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)
+	var rx := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
+	var ry := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
+	var dz := 0.22
+	var g = game
+	var G = g.G
+	var sens: float = g.st_get("cam_sens", 1.0)
+	if g.scene_ == "play" and G:
+		var roam: Dictionary = g.roam
+		if roam.on:
+			if Vector2(lx, ly).length() > dz:
+				roam.joy = {"id": -99, "x": 150.0, "y": 560.0, "dx": lx, "dy": ly}
+			elif roam.joy and roam.joy.id == -99:
+				roam.joy = null
+			if absf(rx) > dz:
+				roam.yaw -= rx * dt * 2.6 * sens
+			if absf(ry) > dz:
+				roam.pitch = clampf(roam.pitch - ry * dt * 2.0 * sens, -1.2, 1.2)
+		elif not G.cams:
+			var ax := rx if absf(rx) > absf(lx) else lx
+			if absf(ax) > dz:
+				G.lookV = -ax * 1.8 * sens
+				pad_look = true
+			elif pad_look:
+				G.lookV = 0.0
+				pad_look = false
+		return
+	if g.scene_ == "mini" and M:
+		M.keys["left"] = lx < -0.5
+		M.keys["right"] = lx > 0.5
+		M.keys["up"] = ly < -0.5
+		M.keys["down"] = ly > 0.5
+		return
+	# levá páčka v menu = D-pad s opakováním
+	pad_rep -= dt
+	var v := Vector2(lx, ly)
+	if v.length() > 0.6 and pad_rep <= 0:
+		pad_rep = 0.22
+		_pad_nav(Vector2(signf(lx), 0) if absf(lx) > absf(ly) else Vector2(0, signf(ly)))
+	elif v.length() < 0.3:
+		pad_rep = 0.0
+
+func draw_padset(t: float) -> void:
+	var g = game
+	vhs_bg(0.88)
+	vhs_title("GAMEPAD SETUP", 30, 60, 40)
+	var pads := Input.get_connected_joypads()
+	txt(("CONNECTED: " + Input.get_joy_name(pads[0])) if pads.size() > 0 else "NO GAMEPAD CONNECTED – plug one in via USB or Bluetooth", 34, 94, 16, "#5ff2ee" if pads.size() > 0 else "#ff8bea")
+	txt("Tap an action (or select it with A), then press the button you want for it.", 34, 120, 15, "#d0d0d0")
+	var m := pad_map()
+	for i in PAD_ACTIONS.size():
+		var a: String = PAD_ACTIONS[i][0]
+		var col := i / 7
+		var x := 40.0 + col * 610.0
+		var y := 150.0 + (i % 7) * 64.0
+		var id := "pad_" + a
+		var waiting: bool = pad_wait == a
+		rect(x, y, 580, 52, Color(0.16, 0.04, 0.22, 0.9 if hover_btn == id else 0.55))
+		draw_rect(Rect2(x, y, 580, 52), C("#ff4fd8" if (waiting or hover_btn == id) else "#777777"), false, 2.0)
+		txt(PAD_ACTIONS[i][1], x + 18, y + 33, 18, "#ffffff")
+		var bn: String = "PRESS A BUTTON..." if waiting else _pad_name(m.get(a, -1))
+		rect(x + 380, y + 9, 186, 34, "#ffe46b" if waiting and sin(t * 8) > 0 else "#2a0a36")
+		txt(bn, x + 473, y + 32, 16, "#14001c" if waiting and sin(t * 8) > 0 else "#ffe46b", "center")
+		add_btn(x, y, 580, 52, id, func():
+			pad_wait = a
+			g.audio.sfx("click"))
+	txt("Left stick = walk / look left-right at the desk · Right stick = look around · D-pad / stick = move in menus", 40, 618, 14, "#9a9a9a")
+	big_btn(40, 650, 260, 50, "< BACK", "back", func():
+		pad_wait = null
+		g.scene_ = "settings"
+		g.scene_t = 0.0, true, 22)
+	big_btn(HW - 340, 650, 300, 50, "RESET TO DEFAULT", "padreset", func():
+		g.store.erase("pad_map")
+		g.st_set("pad_map", {})
+		pad_wait = null
+		g.audio.sfx("click"), true, 20)
