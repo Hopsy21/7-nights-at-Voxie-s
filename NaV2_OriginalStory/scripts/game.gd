@@ -454,6 +454,7 @@ func _build() -> void:
 	add_child(home)
 	home.visible = false
 	home_door = home.find_child("HomeDoor", true, false)
+	_detail_home()
 	var ph = home.find_child("HomePhone", true, false)
 	if ph:
 		var pm = ph.find_children("*", "MeshInstance3D", true, false)
@@ -1924,7 +1925,117 @@ func start_home() -> void:
 	SV.call = "none"
 	st_set("v2_call", "none")
 	home.visible = true
+var home_tv_mat: StandardMaterial3D
+var home_lightning: OmniLight3D
+var home_clock_hand: Node3D
+func _lbl(text: String, sz: int, col: String, p: Vector3, rot_y: float, parent: Node3D, w := 0.0) -> Label3D:
+	var l = Label3D.new()
+	l.text = text
+	l.font_size = sz
+	l.pixel_size = 0.0018
+	l.modulate = Color(col)
+	l.outline_size = 0
+	l.position = p
+	l.rotation.y = rot_y
+	l.shaded = true
+	l.double_sided = false
+	if w > 0:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD
+		l.width = w
+	parent.add_child(l)
+	return l
+## baráček hráče: detaily navíc k home.glb (pokoj x -3..3, z -2.5..2.5, dveře v z 2.5)
+func _detail_home() -> void:
+	var H = home
+	var wood = _mat("#4a2c18", 0.7)
+	var dark = _mat("#1a1410", 0.9)
+	var paper = _mat("#e8e0c8", 0.95)
+	# koberec
+	_box(Vector3(2.4, 0.015, 1.7), _mat("#5a1a1a", 1.0), Vector3(0.2, 0.01, 0.3), H)
+	_box(Vector3(2.1, 0.017, 1.4), _mat("#7a3020", 1.0), Vector3(0.2, 0.011, 0.3), H)
+	# nástěnka s vyšetřováním na levé zdi (fotky, výstřižky, červené provázky)
+	var bx = -2.93
+	_box(Vector3(0.04, 1.0, 1.6), _mat("#8a6a40", 1.0), Vector3(bx, 1.65, 1.3), H)
+	_box(Vector3(0.05, 1.06, 1.66), dark, Vector3(bx - 0.01, 1.65, 1.3), H)
+	var pins = []
+	var items = [[1.9, 0.75, "VOXIE'S\nFIRE"], [1.75, 1.6, "CAM 7\n?"], [1.4, 1.05, "D. ???"], [1.45, 1.75, "1997"], [1.95, 1.3, "KEY"], [1.25, 0.65, "EMA"]]
+	for it in items:
+		var pp = Vector3(bx + 0.03, it[0], it[1])
+		_box(Vector3(0.01, 0.2, 0.24), paper if it[2] != "EMA" else _mat("#c8d8e8", 0.9), pp, H)
+		var l = _lbl(it[2], 34, "#201010", pp + Vector3(0.012, 0, 0), PI / 2, H)
+		l.pixel_size = 0.0016
+		_box(Vector3(0.02, 0.02, 0.02), _mat("#d01010"), pp + Vector3(0.01, 0.08, 0), H)
+		pins.append(pp + Vector3(0.015, 0.08, 0))
+	for k in [[0, 2], [2, 1], [2, 4], [2, 5], [3, 2]]:
+		var a: Vector3 = pins[k[0]]
+		var b: Vector3 = pins[k[1]]
+		var m = _box(Vector3(0.004, 0.004, a.distance_to(b)), _mat("#c00000"), (a + b) / 2, H)
+		m.look_at_from_position((a + b) / 2, b, Vector3.UP)
+	# plakát zaměstnance Voxie's nad stolem (zadní zeď)
+	_box(Vector3(0.7, 0.9, 0.01), _mat("#2a0a3a"), Vector3(1.8, 1.85, -2.43), H)
+	_lbl("VOXIE'S\nFUN FACTORY\nEMPLOYEE\nOF THE WEEK", 40, "#ffd060", Vector3(1.8, 1.95, -2.42), 0, H)
+	_lbl("(you)", 30, "#ffffff", Vector3(1.8, 1.55, -2.42), 0, H)
+	# výstřižek z novin na stole
+	var np = _box(Vector3(0.36, 0.005, 0.26), paper, Vector3(1.55, 0.705, -1.75), H)
+	np.rotation.y = 0.25
+	var nl = _lbl("VOXIE'S BURNS DOWN\nGuard wanted for questioning", 26, "#101010", Vector3(1.55, 0.71, -1.75), 0, H)
+	nl.rotation = Vector3(-PI / 2, 0.25, 0)
+	# hrnek, krabice od pizzy, plechovky
+	var mug = MeshInstance3D.new(); var cy = CylinderMesh.new(); cy.top_radius = 0.04; cy.bottom_radius = 0.04; cy.height = 0.1
+	mug.mesh = cy; mug.material_override = _mat("#e0e0e0"); mug.position = Vector3(2.3, 0.76, -1.7); H.add_child(mug)
+	var pz = _box(Vector3(0.45, 0.05, 0.45), _mat("#c8a060"), Vector3(-0.4, 0.03, 1.2), H)
+	pz.rotation.y = 0.4
+	var pl = _lbl("VOXIE'S\nPIZZA", 40, "#c01010", Vector3(-0.4, 0.058, 1.2), 0, H)
+	pl.rotation = Vector3(-PI / 2, 0.4, 0)
+	for i in 3:
+		var can = MeshInstance3D.new(); var c2 = CylinderMesh.new(); c2.top_radius = 0.033; c2.bottom_radius = 0.033; c2.height = 0.12
+		can.mesh = c2; can.material_override = _mat(["#b01010", "#1050b0", "#10a040"][i], 0.4, 0.6)
+		can.position = Vector3(0.3 + i * 0.22, 0.06 if i != 1 else 0.035, 1.6 - i * 0.1)
+		if i == 1: can.rotation.z = PI / 2
+		H.add_child(can)
+	# věšák u dveří s uniformou hlídače, čepicí a baterkou
+	_box(Vector3(0.6, 0.06, 0.06), wood, Vector3(1.4, 1.8, 2.42), H)
+	_box(Vector3(0.42, 0.75, 0.1), _mat("#1a2440"), Vector3(1.4, 1.38, 2.38), H)
+	_box(Vector3(0.12, 0.08, 0.02), _mat("#d0b040", 0.3, 0.8), Vector3(1.3, 1.6, 2.32), H)
+	_lbl("SECURITY", 22, "#d0d0d0", Vector3(1.48, 1.62, 2.32), PI, H)
+	_box(Vector3(0.3, 0.1, 0.3), _mat("#101830"), Vector3(1.75, 1.88, 2.38), H)
+	var fl = MeshInstance3D.new(); var c3 = CylinderMesh.new(); c3.top_radius = 0.035; c3.bottom_radius = 0.03; c3.height = 0.28
+	fl.mesh = c3; fl.material_override = _mat("#202020", 0.4, 0.7); fl.position = Vector3(-0.75, 0.56, -2.2); fl.rotation.z = PI / 2; H.add_child(fl)
+	# hodiny nad dveřmi (2:47 v noci)
+	var ck = MeshInstance3D.new(); var c4 = CylinderMesh.new(); c4.top_radius = 0.17; c4.bottom_radius = 0.17; c4.height = 0.03
+	ck.mesh = c4; ck.material_override = _mat("#f0ece0"); ck.position = Vector3(0, 2.45, 2.42); ck.rotation.x = PI / 2; H.add_child(ck)
+	home_clock_hand = _box(Vector3(0.012, 0.13, 0.01), _mat("#101010"), Vector3(0, 2.45, 2.4), H)
+	var hh = _box(Vector3(0.016, 0.09, 0.01), _mat("#101010"), Vector3(0, 2.45, 2.4), H)
+	hh.rotation.z = -TAU * (2.78 / 12.0)
+	# stropní světlo (zhasnuté) a radiátor
+	_box(Vector3(0.4, 0.06, 0.4), _mat("#d8d0c0"), Vector3(0, 2.66, 0), H)
+	for i in 8:
+		_box(Vector3(0.05, 0.5, 0.08), _mat("#c8c8c0", 0.5, 0.3), Vector3(-1.6 + i * 0.09, 0.4, -2.4), H)
+	# prádlo na zemi u postele a polštář/deka
+	var cl = _box(Vector3(0.5, 0.06, 0.35), _mat("#3a4a5a", 1.0), Vector3(-0.7, 0.03, 0.4), H)
+	cl.rotation.y = 0.7
+	_box(Vector3(0.6, 0.12, 0.35), _mat("#d8d8e0", 1.0), Vector3(-2.3, 0.62, -2.05), H)
+	var bl = _box(Vector3(1.75, 0.08, 1.2), _mat("#6a2020", 1.0), Vector3(-1.85, 0.62, -0.7), H)
+	bl.rotation.z = 0.03
+	# TV na stole: zprávy o požáru (modré blikání)
+	home_tv_mat = StandardMaterial3D.new()
+	home_tv_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	home_tv_mat.albedo_color = Color("#3050a0")
+	_box(Vector3(0.36, 0.26, 0.01), home_tv_mat, Vector3(2.25, 1.05, -1.79), H)
+	_lbl("BREAKING: VOXIE'S FIRE\nARSON SUSPECTED", 22, "#ffffff", Vector3(2.25, 0.96, -1.78), 0, H)
+	_omni("#6080ff", 0.8, 3.0, Vector3(2.2, 1.1, -1.4), H)
+	# blesky za oknem
+	home_lightning = _omni("#c0d0ff", 0.0, 9.0, Vector3(-1.5, 2.0, -3.6), H)
 func update_home(dt: float) -> void:
+	if home_tv_mat:
+		home_tv_mat.albedo_color = Color("#3050a0").lerp(Color("#a03020"), 0.5 + 0.5 * sin(scene_t * 2.3)) * randf_range(0.8, 1.1)
+	if home_lightning:
+		var lt = fmod(scene_t + 3.0, 11.0)
+		home_lightning.light_energy = ((6.0 if (lt < 0.08 or (lt > 0.2 and lt < 0.26)) else 0.0) * LK) if scene_t < 23 else 0.0
+		if lt < 0.02 and fmod(scene_t + 3.0 - dt, 11.0) > 10.9:
+			later(0.9, func(): audio.sfx("thunder", 0.6))
+	if home_clock_hand:
+		home_clock_hand.rotation.z = -TAU * (47.0 + scene_t / 60.0) / 60.0
 	var t = scene_t
 	if t < 5.5 and floor(t * 2) != floor((t - dt) * 2) and int(floor(t * 2)) % 3 != 2:
 		audio.sfx("ring", 0.8)
@@ -1950,7 +2061,12 @@ func home_pick(k: String) -> void:
 	SV.call = k
 	st_set("v2_call", k)
 	audio.voice(D.HCT[k], 0.45)
+var home_cam_ov = null
 func home_cam(t: float) -> void:
+	if home_cam_ov != null:
+		cam.position = home_cam_ov[0] + Vector3(200, 0, 0)
+		cam.look_at(home_cam_ov[1] + Vector3(200, 0, 0))
+		return
 	var K = D.HK_
 	var i = 0
 	while i < K.size() - 2 and t > K[i + 1][0]:

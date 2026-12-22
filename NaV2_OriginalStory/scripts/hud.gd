@@ -912,7 +912,7 @@ func draw_boot(t: float) -> void:
 		noise(0.15)
 	if st > 33:
 		rect(0, 0, HW, HH, Color(0, 0, 0, clampf((st - 33) / 2, 0, 1)))
-	btn(HW - 220, 24, 196, 44, "PŘESKOČIT ▶", "bskip", func(): game.scene_t = 35.0, true, 16)
+	btn(HW - 220, 24, 196, 44, "SKIP ▶", "bskip", func(): game.scene_t = 35.0, true, 16)
 
 var reset_armed := 0.0
 var dead_tex := {}
@@ -1475,7 +1475,7 @@ func draw_mini(t: float) -> void:
 			txt(M.end, HW / 2, 360, 24, "#ff8080", "center")
 			restore_()
 	else:
-		btn(HW - 220, 24, 196, 44, "PŘESKOČIT ▶", "mskip", mini_done, true, 16)
+		btn(HW - 220, 24, 196, 44, "SKIP ▶", "mskip", mini_done, true, 16)
 		if joy:
 			ring(joy.ox, joy.oy, 70, Color(1, 1, 1, 0.4), 3)
 		else:
@@ -1531,46 +1531,94 @@ func draw_paper1(t: float) -> void:
 	if game.scene_t > 2:
 		btn(HW - 260, HH - 80, 236, 56, "POKRAČOVAT ▶", "pp", func(): game.start_night(paper_n), true, 18)
 
+func _phone_panel(s: float, t: float) -> void:
+	# retro mobil vpravo: volající, čas hovoru, vlna hlasu
+	var x: float = HW - 330.0
+	var y := 120.0
+	var ring: bool = s < 5.5
+	var shake := Vector2(randf_range(-3, 3), randf_range(-3, 3)) if ring and fmod(s, 1.0) < 0.6 else Vector2.ZERO
+	x += shake.x
+	y += shake.y
+	rr(x, y, 280, 470, 26, Color(0.05, 0.01, 0.01, 0.92))
+	draw_rect(Rect2(x, y, 280, 470), C(R_DARK), false, 2.0)
+	rr(x + 20, y + 40, 240, 300, 8, Color(0.13, 0.02, 0.02, 0.95))
+	draw_rect(Rect2(x + 20, y + 40, 240, 300), C(R_MAIN) if ring and sin(s * 14) > 0 else C(R_DARK), false, 2.0)
+	txt("02:47", x + 140, y + 28, 14, "#ff9090", "center")
+	# avatar
+	var cx := x + 140.0
+	draw_circle(Vector2(cx, y + 110), 44, C("#2a0505"))
+	draw_arc(Vector2(cx, y + 110), 44, 0, TAU, 48, C(R_MAIN), 2.0)
+	vhs_title("D.", cx, y + 128, 46, "center")
+	txt("UNKNOWN NUMBER" if ring else "D.", cx, y + 186, 18 if ring else 24, "#ffffff", "center")
+	txt("Voxie's Fun Factory · 1997 line", cx, y + 208, 12, "#ff8080", "center")
+	if ring:
+		vhs_text("INCOMING CALL", cx, y + 250, 20, "center")
+		for i in 3:
+			var rp = fmod(s * 1.4 + i * 0.33, 1.0)
+			draw_arc(Vector2(cx, y + 110), 44 + rp * 40, 0, TAU, 48, Color(1, 0.16, 0.16, 1 - rp), 2.0)
+	elif s < 19.6:
+		var sec := int(s - 5.5)
+		txt("%02d:%02d" % [sec / 60, sec % 60], cx, y + 250, 26, "#ffffff", "center")
+		# vlna hlasu, při křiku přepálená
+		var talking := false
+		for c in game.D.CALL:
+			if s >= c[0] and s < c[0] + 3.0: talking = true
+		var amp := (1.0 if s < 15.8 else 2.4) if talking else 0.08
+		for i in 40:
+			var h2 := absf(sin(i * 1.7 + t * 23.0) * sin(i * 0.43 + t * 7.0)) * 34.0 * amp * randf_range(0.6, 1.0)
+			rect(x + 32 + i * 5.6, y + 300 - h2 / 2, 3, maxf(2, h2), R_HOT if amp > 2 else "#ff7070")
+	else:
+		noise_rect(0.6, x + 20, y + 40, 240, 300)
+		vhs_text("CALL LOST", cx, y + 200, 28, "center")
+	# tlačítka telefonu
+	draw_circle(Vector2(x + 80, y + 405), 28, C("#0f5a1a" if ring else "#1a1a1a"))
+	draw_circle(Vector2(x + 200, y + 405), 28, C("#7a0a0a"))
+	txt("✆", x + 80, y + 415, 26, "#ffffff", "center")
+	txt("✆", x + 200, y + 415, 26, "#ffffff", "center")
+
 func draw_home(t: float) -> void:
 	vignette(0.8)
 	var s: float = game.scene_t
 	if s < 2:
 		rect(0, 0, HW, HH, Color(0, 0, 0, 1 - s / 2))
-	if s < 1.5:
-		txt("Týden po požáru. Tvůj byt.", HW / 2, 360, 26, "#ffffff", "center")
-	if s > 1.5 and s < 20:
-		rr(HW / 2 - 170, 40, 340, 70, 14, Color(0.04, 0.04, 0.08, 0.85))
-		txt("📞 Příchozí hovor…" if s < 5.5 else "📞 Hovor " + str(int(s - 5.5)) + " s", HW / 2, 70, 20, "#9fd0ff", "center")
-		txt("Neznámé číslo · herna Voxie's", HW / 2, 96, 14, "#aaaaaa", "center")
+	if s < 2.2:
+		vhs_title("A WEEK AFTER THE FIRE", HW / 2, 330, 40, "center")
+		txt("Your apartment · 2:47 AM", HW / 2, 372, 20, "#ffb0b0", "center")
+	if s > 1.5 and s < 21.5:
+		_phone_panel(s, t)
+	vhs_osd(s, "REC ●", 62.0)
 	var cur = null
 	for c in game.D.CALL:
 		if s >= c[0] and s < c[0] + 3.2:
 			cur = c
 	if cur and s < 20:
-		rr(HW / 2 - 380, 600, 760, 60, 10, Color(0, 0, 0, 0.75))
-		txt("Hlas v telefonu", HW / 2 - 364, 620, 14, "#9fd0ff")
-		txt(cur[1], HW / 2, 648, 20, "#ffffff", "center")
+		var yell: bool = cur[0] >= 15.8
+		var j := Vector2(randf_range(-4, 4), randf_range(-3, 3)) if yell else Vector2.ZERO
+		rect(80 + j.x, 600 + j.y, HW - 480, 76, Color(0, 0, 0, 0.82))
+		rect(80 + j.x, 600 + j.y, 4, 76, R_MAIN)
+		txt("D. · ON THE PHONE", 100 + j.x, 622 + j.y, 14, R_HOT)
+		txt(cur[1], 100 + j.x, 656 + j.y, 24 if yell else 21, "#ffffff" if not yell else "#ff6a6a")
 	if s > 9.5 and s < 15.8 and game.home_reply == null:
-		txt("Odpovědět:", HW / 2, 400, 16, "#9fd0ff", "center")
+		vhs_text("ANSWER:", 80, 380, 18)
 		for i in game.D.HC.size():
 			var k: String = game.D.HC[i][0]
-			btn(HW / 2 - 190, 420 + i * 58, 380, 48, game.D.HC[i][1], "hc" + k, func(): game.home_pick(k), true, 17, "#9fd0ff")
+			big_btn(80, 396 + i * 60, 520, 50, game.D.HC[i][1], "hc" + k, func(): game.home_pick(k), true, 18)
 	if game.home_reply != null and s - game.home_reply.t < 3.6:
-		rr(HW / 2 - 380, 530, 760, 54, 10, Color(0.04, 0.08, 0.16, 0.8))
-		txt("Ty: " + game.home_reply.text, HW / 2, 565, 20, "#cfe8ff", "center")
+		rect(80, 520, HW - 480, 56, Color(0.12, 0.01, 0.01, 0.85))
+		rect(80, 520, 4, 56, "#ffffff")
+		txt("YOU: " + game.home_reply.text, 100, 556, 20, "#ffd8d8")
 	if s > 19.6 and s < 21.5:
 		noise(0.25)
-		txt("— hovor ukončen —", HW / 2, 360, 24, "#ff6060", "center")
 	if s > 21.5 and s < 25:
-		txt("Musím tam jet.", HW / 2, 640, 22, "#ffd0d0", "center")
+		txt("\"I have to go back there.\"", HW / 2, 650, 24, "#ffd0d0", "center")
 	if s > 44:
-		btn(HW / 2 - 200, 560, 400, 64, "🚗 JET DO PIZZERIE", "drive", func():
+		big_btn(HW / 2 - 220, 560, 440, 64, "🚗 DRIVE TO VOXIE'S", "drive", func():
 			game.home.visible = false
 			game.audio.sfx("cam")
 			game.new_game(1)
-			game.start_boot(), true, 24)
+			game.start_boot(), true, 24, true)
 	else:
-		btn(HW - 220, 24, 196, 44, "PŘESKOČIT ▶", "hskip", func(): game.scene_t = 44.5, true, 16)
+		big_btn(HW - 200, 660, 176, 40, "SKIP ▶", "hskip", func(): game.scene_t = 44.5, true, 16, true)
 
 func draw_finale(t: float) -> void:
 	vignette(0.75)
@@ -1613,7 +1661,7 @@ func draw_finale(t: float) -> void:
 		rr(HW / 2 - 380, 520, 760, 62, 10, Color(0.12, 0, 0, 0.75))
 		txt("Vojtěch", HW / 2 - 364, 540, 14, "#ff8080")
 		txt(game.D.FIN_R[game.fin_pick], HW / 2, 568, 20, "#ffffff", "center")
-	btn(HW - 220, 24, 196, 44, "PŘESKOČIT ▶", "fskip", func():
+	btn(HW - 220, 24, 196, 44, "SKIP ▶", "fskip", func():
 		if game.fin_pick == null:
 			game.fin_pick = "skip"
 		game.scene_t = 53.0, true, 16)
@@ -1648,7 +1696,7 @@ func draw_cut(t: float) -> void:
 		if ct > 5 and ct < 9.6:
 			rect(0, 0, HW, HH, Color(1, 0.31, 0, clampf((ct - 5) / 8, 0, 0.35)))
 	if c.k != "photo":
-		btn(HW - 220, 24, 196, 44, "PŘESKOČIT ▶", "cskip", func(): game.end_cut(3 if c.k == "hs" else 4), true, 16)
+		btn(HW - 220, 24, 196, 44, "SKIP ▶", "cskip", func(): game.end_cut(3 if c.k == "hs" else 4), true, 16)
 
 func draw_news(t: float) -> void:
 	var N = game.D.NEWS.get(str(game.news_end), game.D.NEWS["1"])
