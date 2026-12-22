@@ -201,11 +201,6 @@ Hasiči hasí trosky. Pan Kroupa stojí u ruin:
 
 > *„D. byl můj otec. Tohle ti neodpustím.“*
 
-### Co bude dál
-> *„Můj otec byl D. ... Ten hlídač to podpálil. Najdu ho.“*
-
-➡️ **7 Night's at Voxie's 5 – poslední kapitola.**
-
 </details>
 
 Podrobný kánon: [`LORE.md`](LORE.md)
@@ -227,7 +222,6 @@ Podrobný kánon: [`LORE.md`](LORE.md)
 | 2023 | Vyhořelá budova, zatčení D. | **2** |
 | později | Útěk D., vznik Hollow Hare | |
 | později | Frights & Hides, požár, Kroupa | **3** |
-| budoucnost | Poslední kapitola | **5** |
 
 ---
 
@@ -244,6 +238,7 @@ Podrobný kánon: [`LORE.md`](LORE.md)
 │
 ├── NaV0_Original_HTML/    úplně první HTML verze hry
 ├── NaV1/ … NaV4/          zdrojové projekty dílů 1–4 (Godot 4.3)
+├── NaV4_OriginalStory/     přestavěná čtyřka (nový pokojík, Dark Nighttime, schovávání pod postel)
 │     ├── scripts/         herní kód (GDScript)
 │     ├── models/          3D modely a textury
 │     ├── audio/           hudba a zvuky (menu.mp3 = 8-bit téma)
@@ -251,7 +246,7 @@ Podrobný kánon: [`LORE.md`](LORE.md)
 │     └── tools/           nástroje na generování modelů
 │
 ├── postavy/               3D modely všech postav (.glb) + textury
-├── archived/              staré verze hudby z menu
+├── archived/              staré verze hudby z menu a zrušený 5. díl
 ├── LORE.md                kánon příběhu
 ├── README.md              tento soubor
 └── Readme.txt             textová verze

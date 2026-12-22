@@ -257,12 +257,6 @@
    Hasiči hasí trosky. Pan Kroupa stojí u ruin:
        "D. byl můj otec. Tohle ti neodpustím."
 
-   ~~~ Co bude dál ~~~
-
-       "Můj otec byl D. ... Ten hlídač to podpálil. Najdu ho."
-
-   -> 7 Night's at Voxie's 5 - poslední kapitola.
-
 
 ==========================================================================
   [7]  ČASOVÁ OSA
@@ -279,7 +273,6 @@
    2023 ............ Vyhořelá budova, zatčení D. ................ [DÍL 2]
    později ......... Útěk D., vznik Hollow Hare
    později ......... Frights & Hides, požár, Kroupa .............. [DÍL 3]
-   budoucnost ...... Poslední kapitola ........................... [DÍL 5]
 
    Podrobný kánon: LORE.md
 
@@ -308,7 +301,7 @@
    │     └── tools/           nástroje na generování modelů
    │
    ├── postavy/               3D modely všech postav (.glb) + textury
-   ├── archived/              staré verze hudby z menu
+   ├── archived/              staré verze hudby z menu a zrušený 5. díl
    ├── LORE.md                kánon příběhu
    ├── README.md              přehled pro GitHub
    └── Readme.txt             tento soubor
