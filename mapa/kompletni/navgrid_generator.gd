@@ -6,7 +6,7 @@ func _init():
 	var skipped = {}
 	for mi in w.find_children("*", "MeshInstance3D", true, false):
 		var nm = String(mi.name) + "|" + String(mi.get_parent().name)
-		var low = nm.to_lower()
+		var low = String(mi.name).to_lower()
 		if low.contains("floor") or low.contains("ceil") or low.contains("check") or low.contains("stage") or low.contains("step") or low.contains("rug") or low.contains("carpet"):
 			skipped[nm] = 1
 			continue

@@ -329,8 +329,7 @@ func _draw() -> void:
 	if sc in ["bsod", "eggend", "dayend", "loading", "intro", "dead", "win", "ending", "mini", "secret", "news"]:
 		rect(0, 0, HW, HH, "#000000")
 	if sc == "loading":
-		draw_logo(HW / 2 - 90, 180, 180)
-		txt("Loading Voxie's…", HW / 2, 430, 22, "#ff8bea", "center")
+		pass
 	elif sc == "menu":
 		draw_menu(t)
 	elif sc == "studio":
@@ -1313,12 +1312,15 @@ func draw_extras(t: float) -> void:
 		var fire: bool = game.st_get("voxies_fire", false)
 		var cards = [
 			[140.0, "Normal ending – paycheck", "Survive 5 nights. The night guard's pay stub.", game.beaten, func():
-				if game.G == null:
-					game.G = {"night": 5}
+				game.new_game(5)
+				game.audio.set_buzz(false)
+				game.audio.stop_ambient()
+				game.audio.stop_voice()
+				game.G.call.on = false
 				game.scene_ = "ending"
 				game.scene_t = 0.0],
 			[280.0, "Easter egg – After hours", "After night 7: Vojtěch inside Voxie, Ema inside Cocoa and the truth about D.", game.st_get("voxies_egg", false), func(): game.egg.start()],
-			[420.0, "Fire – Maple Grove Record", "Po 7. noci herna Voxie's lehla popelem…", fire, func(): game.go_news(false)],
+			[420.0, "Fire – Maple Grove Record", "After night 7, Voxie's burned to the ground…", fire, func(): game.go_news(false)],
 		]
 		for cd in cards:
 			var y: float = cd[0]
@@ -1326,7 +1328,7 @@ func draw_extras(t: float) -> void:
 			txt(cd[1] if cd[3] else "🔒 ???", 190, y + 44, 26, "#ffe46b" if cd[3] else "#666666")
 			txt(cd[2] if cd[3] else "Not discovered yet.", 190, y + 80, 16, "#cccccc")
 			if cd[3]:
-				big_btn(HW - 380, y + 34, 180, 52, "▶ ZOBRAZIT", "exe" + str(int(y)), cd[4], true, 17)
+				big_btn(HW - 380, y + 34, 180, 52, "▶ VIEW", "exe" + str(int(y)), cd[4], true, 17)
 
 # ====================================================================
 #  MINIHRY „ARCHIV 1997"

@@ -55,6 +55,8 @@ func wall_x(p, z, x0, x1, holes, H, m, n):
 	cuts.append(x1)
 	for k in range(0, cuts.size(), 2):
 		var a = cuts[k]; var b = cuts[k + 1]
+		if k == 0: a -= 0.12
+		if k + 2 >= cuts.size(): b += 0.12
 		if b - a > 0.01: styled(p, Vector3(b - a, H, 0.2), Vector3((a + b) / 2, 0, z), m, n)
 func wall_z(p, x, z0, z1, holes, H, m, n):
 	var cuts = [z0]
@@ -62,6 +64,8 @@ func wall_z(p, x, z0, z1, holes, H, m, n):
 	cuts.append(z1)
 	for k in range(0, cuts.size(), 2):
 		var a = cuts[k]; var b = cuts[k + 1]
+		if k == 0: a -= 0.12
+		if k + 2 >= cuts.size(): b += 0.12
 		if b - a > 0.01: styled(p, Vector3(0.2, H, b - a), Vector3(x, 0, (a + b) / 2), m, n)
 var WALL_LOW; var WALL_STRIPE; var WALL_UP
 func styled(p, sz, base, m, n):

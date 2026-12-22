@@ -105,8 +105,7 @@ var audio: Node
 # ====================================================================
 func _ready() -> void:
 	# načítací obrazovka Voxie's (přidá se až po celé stavbě scény, ať je navrchu)
-	if OS.get_cmdline_user_args().is_empty():
-		call_deferred("add_child", preload("res://scripts/loading.gd").new())
+	# staré načítací obrazovky (loading.gd) odstraněny – hra začíná logem Fun Factory Interactive
 	T = JSON.parse_string(FileAccess.get_file_as_string("res://data/texts.json"))
 	AUD = JSON.parse_string(FileAccess.get_file_as_string("res://data/audio.json"))
 	ROOMS = T.ROOMS
@@ -148,6 +147,10 @@ func _ready() -> void:
 		_shots_day()
 	elif "--cocoa" in OS.get_cmdline_user_args():
 		_shots_cocoa()
+	elif "--walk" in OS.get_cmdline_user_args():
+		_test_walk()
+	elif "--ends" in OS.get_cmdline_user_args():
+		_shots_ends()
 	elif "--sq" in OS.get_cmdline_user_args():
 		_shots_sq()
 	elif "--studio" in OS.get_cmdline_user_args():
@@ -1697,16 +1700,17 @@ func walkable(x: float, z: float) -> bool:
 		return true
 	if x > -1.0 and x < 1.0 and z > -0.05 and z < 0.85:
 		return false
-	for r in WALK:
-		if in_r(x, z, r):
-			return true
 	for g in GAPS:
-		if in_r(x, z, g.r) and not (g.door != null and door_of(g.door)):
-			return true
-	return false
+		if in_r(x, z, g.r) and g.door != null and door_of(g.door):
+			return false
+	# kolize podle mřížky vygenerované ze skutečné 3D mapy (stěny, nábytek, kuchyň, toalety…)
+	if NG == null:
+		_ng_load()
+	return not NGA.is_point_solid(_ng_cell(Vector3(x, 0, z)))
 
 const PR := 0.22
 func hit_obst(x: float, z: float, pad := PR) -> bool:
+	return false
 	for o in OBST:
 		if x > o.x0 - pad and x < o.x1 + pad and z > o.z0 - pad and z < o.z1 + pad:
 			return true
@@ -1744,6 +1748,9 @@ func toggle_roam() -> void:
 	elif near_desk():
 		roam.on = false
 		roam.flash = false
+		if oc:
+			oc.vm.visible = false
+			oc.body.visible = false
 		G.look = clampf(roam.yaw, -1.15, 1.15)
 
 func roam_jump() -> void:
@@ -3210,6 +3217,58 @@ func _shots_mini() -> void:
 	start_night(1)
 	await _wait(2.0)
 	await _shot("office_novhs")
+	get_tree().quit()
+
+func _test_walk() -> void:
+	new_game(1)
+	scene_ = "play"
+	G.call.on = false
+	await _wait(0.5)
+	toggle_roam()
+	var p0 = roam.pos
+	roam.yaw = PI
+	roam.keys = {"w": true}
+	await _wait(3.0)
+	print("WALK1 ", p0, " -> ", roam.pos)
+	roam.yaw = 0.0
+	await _wait(5.0)
+	print("WALK2 ", roam.pos)
+	var row = ""
+	for i in 40:
+		var x = -6.0 + i * 0.3
+		row += "." if walkable(x, 1.0) else "#"
+	print("ROW z=1.0 x-6..6 ", row)
+	row = ""
+	for i in 40:
+		var z = 2.0 - i * 0.3
+		row += "." if walkable(-4.1, z) else "#"
+	print("COL x=-4.1 z2..-10 ", row)
+	roam.keys = {}
+	roam.pos = Vector3(0, 1.6, 2.2)
+	toggle_roam()
+	await _wait(0.5)
+	print("BODY ", oc.body.visible, " ", roam.on)
+	get_tree().quit()
+
+func _shots_ends() -> void:
+	scene_ = "extras"
+	hud.EX.page = "ends"
+	await _wait(1.0)
+	new_game(5)
+	G.call.on = false
+	scene_ = "ending"
+	scene_t = 0.0
+	await _wait(4.0)
+	await _shot("end1")
+	G = null
+	go_news(false)
+	await _wait(3.0)
+	await _shot("end3")
+	G = null
+	scene_ = "extras"
+	egg.start()
+	await _wait(3.0)
+	await _shot("end2")
 	get_tree().quit()
 
 func _shots_studio() -> void:
