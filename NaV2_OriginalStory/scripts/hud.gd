@@ -299,19 +299,42 @@ func draw_desk(t: float) -> void:
 		draw_computer(t)
 		restore_()
 	if G.monA < 0.5:
-		txt(clock_s(), HW - 24, 54, 46, "#ffffff", "right")
-		txt("Custom Night" if G.custom else "Noc " + str(G.night), 24, 42, 22, "#ff8b8b")
-		bat_bar(G)
+		# styl HUD z jedničky (ploché panely), červeno-černé, bez VHS
+		txt("CUSTOM NIGHT" if G.custom else "NIGHT " + str(G.night), 24, 36, 20, "#f2f2f2")
+		txt(clock_s(), HW - 24, 48, 40, "#f2f2f2", "right")
+		var bx := 24.0
+		var by := 582.0
+		rect(bx, by, 220, 60, Color(0.08, 0.01, 0.01, 0.82))
+		draw_rect(Rect2(bx, by, 220, 60), C(R_DARK), false, 1.5)
+		txt("BATTERY  " + str(ceili(G.bat)) + "%", bx + 12, by + 24, 17, "#ff5050" if G.bat < 25 else "#f2f2f2")
+		txt("USAGE", bx + 12, by + 48, 12, "#aa8080")
+		var use := 1 + (1 if G.mon else 0) + (1 if G.flash else 0) + (1 if G.vox.get("lure") != null else 0)
+		for i in 4:
+			rect(bx + 70 + i * 22, by + 37, 18, 14, (R_MAIN if i >= 2 else "#ff8a8a") if i < use else "#2a1010")
 	if not G.out:
-		btn(HW / 2 - 200, 654 if not G.mon else 664, 400, 50, "▼ ZAVŘÍT POČÍTAČ" if G.mon else "🖥 POČÍTAČ", "mon", game.toggle_mon, true, 20, "#5dff8a")
+		var lab = "▼  CLOSE COMPUTER  ▼" if G.mon else "▲  COMPUTER  ▲"
+		var hov = hover_btn == "mon"
+		var cy = 664.0 if G.mon else 652.0
+		rect(HW / 2 - 240, cy, 480, 44, Color(0.25, 0.02, 0.02, 0.85) if hov else Color(0.08, 0.01, 0.01, 0.82))
+		draw_rect(Rect2(HW / 2 - 240, cy, 480, 44), C(R_MAIN if hov else R_DARK), false, 2.0)
+		txt(lab, HW / 2, cy + 29, 18, "#f2f2f2", "center")
+		add_btn(HW / 2 - 240, cy, 480, 44, "mon", game.toggle_mon)
 		if not G.mon:
-			rr(HW - 170, 520, 140, 110, 16, Color(1, 0.94, 0.78, 0.85) if G.flash else Color(0.47, 0.08, 0.08, 0.35), "#fff3c4", 2)
-			txt("🔦", HW - 100, 588, 40, "#ffffff", "center")
-			txt("DRŽ", HW - 100, 618, 14, "#000000" if G.flash else "#cccccc", "center")
-			add_btn(HW - 170, 520, 140, 110, "flash", func(): pass)
-			txt("◀ táhni pro rozhlížení ▶", HW / 2, 636, 14, "#777777", "center")
-			btn(24, 650, 250, 56, "🚶 ODEJÍT OD STOLU", "leave", game.leave_desk, true, 17, "#ffb030")
-			task_line(24, 110)
+			# baterka (držet)
+			var fx = HW - 154.0
+			var fy = 520.0
+			rect(fx, fy, 130, 110, Color(0.9, 0.85, 0.7, 0.85) if G.flash else Color(0.08, 0.01, 0.01, 0.82))
+			draw_rect(Rect2(fx, fy, 130, 110), C(R_MAIN if G.flash else R_DARK), false, 2.0)
+			txt("🔦", fx + 65, fy + 62, 38, "#ffffff", "center")
+			txt("FLASHLIGHT", fx + 65, fy + 94, 12, "#000000" if G.flash else "#f2f2f2", "center")
+			add_btn(fx, fy, 130, 110, "flash", func(): pass)
+			txt("◀ drag to look around ▶", HW / 2, 640, 12, "#6a5050", "center")
+			var lh = hover_btn == "leave"
+			rect(24, 532, 220, 40, Color(0.25, 0.02, 0.02, 0.85) if lh else Color(0.08, 0.01, 0.01, 0.82))
+			draw_rect(Rect2(24, 532, 220, 40), C(R_MAIN if lh else R_DARK), false, 1.5)
+			txt("⟵  LEAVE THE DESK", 134, 558, 15, "#f2f2f2", "center")
+			add_btn(24, 532, 220, 40, "leave", game.leave_desk)
+			task_line(24, 70)
 	draw_speech(G.mon)
 	if G.msgT > 0 and G.monA < 0.5:
 		save_()
@@ -667,9 +690,9 @@ func task_line(x: float, y: float) -> void:
 	var G = game.G
 	var st = game.cur_task()
 	if st:
-		txt("Úkol: " + st.name + " → " + game.CAMS.get(st.room, st.room), x, y, 16, "#ffe46b")
+		txt("TASK: " + st.name + " → " + game.CAMS.get(st.room, st.room), x, y, 14, "#ffb0b0")
 	elif game.tasks(G.night).size() and not G.custom:
-		txt("✓ Úkol noci splněn", x, y, 16, "#5dff8a")
+		txt("✓ Night task done", x, y, 14, "#8aff9a")
 
 func draw_roam(t: float) -> void:
 	var G = game.G
@@ -745,10 +768,10 @@ func draw_inventory(t: float) -> void:
 	if G.cut or game.S != "play":
 		return
 	if not G.mon:
-		btn(HW - 200, 96, 176, 48, "🎒 INVENTÁŘ (" + str(G.inv.size()) + ")", "inv", func():
+		big_btn(HW - 200, 70, 176, 40, "INVENTORY (" + str(G.inv.size()) + ")", "inv", func():
 			inv_open = not inv_open
 			inspect = null
-			game.audio.sfx("click"), true, 16, "#c0a0ff")
+			game.audio.sfx("click"), true, 15, true)
 	if not inv_open:
 		return
 	if inspect != null:
