@@ -11,7 +11,7 @@ const DESK_SPOT := Vector3(0, 0, 2.2)
 const SHOW_Z := 44.0
 # poměr intenzit světel three.js -> Godot
 const LK := 0.16
-const MENU_SCENES := ["menu", "custom", "devmenu", "settings", "warning", "trailer"]
+const MENU_SCENES := ["menu", "custom", "devmenu", "settings", "warning", "trailer", "studio"]
 var tcard = null
 # přepočet souřadnic ze staré mapy (Remaster) do nové mapy 1997
 static var REMAP: Array = []
@@ -139,7 +139,7 @@ func _ready() -> void:
 	add_child(layer)
 	layer.add_child(hud)
 	menu_spots()
-	scene_ = "warning"
+	scene_ = "studio"
 	scene_t = 0.0
 	audio.start_menu_song()
 	if "--egg" in OS.get_cmdline_user_args():
@@ -148,6 +148,8 @@ func _ready() -> void:
 		_shots_day()
 	elif "--cocoa" in OS.get_cmdline_user_args():
 		_shots_cocoa()
+	elif "--studio" in OS.get_cmdline_user_args():
+		_shots_studio()
 	elif "--mini" in OS.get_cmdline_user_args():
 		_shots_mini()
 	elif "--n4" in OS.get_cmdline_user_args():
@@ -2878,7 +2880,7 @@ func render(t: float) -> void:
 		var dk: bool = EX.scare >= 0 and scare_kind == "dark"
 		room_light.light_energy = (0.0 if dk else 22.0) * LK
 		env.ambient_light_energy = 0.04 if dk else 0.9
-	elif scene_ in ["menu", "custom", "devmenu", "extras", "settings", "warning", "trailer"]:
+	elif scene_ in ["menu", "custom", "devmenu", "extras", "settings", "warning", "trailer", "studio"]:
 		cam = menu_cam
 		menu_cam.position = MENU_CAM_POS + Vector3(sin(t * 0.21) * 0.25, sin(t * 0.33) * 0.06, 0)
 		menu_cam.look_at(MENU_CAM_LOOK)
@@ -2978,6 +2980,14 @@ func _shots_mini() -> void:
 	start_night(1)
 	await _wait(2.0)
 	await _shot("office_novhs")
+	get_tree().quit()
+
+func _shots_studio() -> void:
+	for k in [0.4, 1.0, 2.6]:
+		scene_t = 0.0
+		scene_ = "studio"
+		await _wait(k)
+		await _shot("studio_" + str(k))
 	get_tree().quit()
 
 func _shots_ui() -> void:

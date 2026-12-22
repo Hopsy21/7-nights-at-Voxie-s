@@ -255,6 +255,47 @@ func round_btn(x: float, y: float, r: float, on: bool, on_col: String, off_col: 
 	vhs_text(label, x, y + r + 30, 15, "center")
 	add_btn(x - sz / 2, y - sz / 2, sz, sz + 30, id, cb)
 
+func draw_gear(cx: float, cy: float, r: float, teeth: int, rot: float, col: String) -> void:
+	var pts := PackedVector2Array()
+	for i in teeth * 4:
+		var a = rot + TAU * i / (teeth * 4.0)
+		var rr2 = r * (1.18 if (i % 4) in [1, 2] else 1.0)
+		pts.append(Vector2(cx + cos(a) * rr2, cy + sin(a) * rr2))
+	var c := C(col)
+	draw_set_transform_matrix(xf)
+	draw_colored_polygon(pts, c)
+	circle(cx, cy, r * 0.78, "#0d0716")
+
+func draw_studio(t: float) -> void:
+	var st: float = game.scene_t
+	rect(0, 0, HW, HH, "#07040c")
+	var a0 = alpha
+	alpha = clampf(minf(st * 1.6, (5.2 - st) * 1.6), 0, 1)
+	var cx = HW / 2.0
+	var cy = HH / 2.0 - 70
+	var pop = ease(clampf(st / 0.7, 0, 1), 0.3)
+	var gr = 120.0 * (0.6 + 0.4 * pop)
+	# záře
+	for i in 6:
+		circle(cx, cy, gr * (1.5 + i * 0.25), Color(1, 0.31, 0.85, 0.035))
+	draw_gear(cx, cy, gr, 12, st * 0.35, "#ff4fd8")
+	draw_gear(cx + gr * 1.05, cy + gr * 0.72, gr * 0.36, 8, -st * 0.98 + 0.2, "#5ff2ee")
+	draw_logo(cx - gr * 0.62, cy - gr * 0.62, gr * 1.24, false)
+	# text s VHS posunem
+	var gl = (randf() - 0.5) * 10 if st < 1.2 and randf() < 0.3 else 0.0
+	var ty = cy + gr + 90
+	txt("FUN FACTORY", cx + gl - 3, ty, 64, Color(1, 0.31, 0.85, 0.7), "center")
+	txt("FUN FACTORY", cx + gl + 3, ty, 64, Color(0.37, 0.95, 0.93, 0.7), "center")
+	txt("FUN FACTORY", cx + gl, ty, 64, "#ffe46b", "center")
+	var sub = "I N T E R A C T I V E"
+	var n = int(clampf((st - 0.9) / 1.2, 0, 1) * sub.length())
+	txt(sub.substr(0, n), cx, ty + 50, 26, "#ffffff", "center")
+	rect(cx - 260, ty + 70, 520 * clampf((st - 1.2) / 1.0, 0, 1), 3, "#ff4fd8")
+	alpha = a0
+	if st > 5.4:
+		game.scene_ = "warning"
+		game.scene_t = 0.0
+
 func draw_logo(x: float, y: float, s: float, ring_ := true) -> void:
 	var u = s / 16
 	var R = func(a: float, b: float, w: float, h: float, col: String): rect(x + a * u, y + b * u, w * u, h * u, col)
@@ -292,6 +333,8 @@ func _draw() -> void:
 		txt("Loading Voxie's…", HW / 2, 430, 22, "#ff8bea", "center")
 	elif sc == "menu":
 		draw_menu(t)
+	elif sc == "studio":
+		draw_studio(t)
 	elif sc == "warning":
 		draw_warning(t)
 	elif sc == "settings":
