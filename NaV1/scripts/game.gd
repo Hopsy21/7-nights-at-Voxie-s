@@ -320,6 +320,11 @@ func _aabb(n: Node) -> AABB:
 func place_model(path: String, h: float, pos: Vector3, yaw: float, parent: Node3D = null) -> Node3D:
 	var holder = Node3D.new()
 	(parent if parent else self).add_child(holder)
+	holder.position = pos
+	holder.rotation.y = yaw
+	# vyjmutý model (např. starý obsah models/nove): zůstane prázdné místo pro nový model
+	if not ResourceLoader.exists(path):
+		return holder
 	var m: Node3D = load(path).instantiate()
 	holder.add_child(m)
 	var a = _aabb(m)
@@ -331,6 +336,9 @@ func place_model(path: String, h: float, pos: Vector3, yaw: float, parent: Node3
 	return holder
 
 func _build_props() -> void:
+	# staré automaty z mapy vyjmuty – nahradí je nové modely
+	for n in world.find_children("Arcade_Cabinet_Fixed*", "Node3D", true, false):
+		n.visible = false
 	# --- kuchyně pizzerie: pec s lopatou (nahrazuje starou krabicovou pec), objednávkový lístek (místo terminálu) ---
 	place_model("res://models/nove/pizza_pec.glb", 1.9, Vector3(-20.75, 0, -17), PI / 2)
 	oven_mouth = _omni(Color("#ff6a1a"), 0, 4, Vector3(-20.0, 0.9, -17))
@@ -347,14 +355,7 @@ func _build_props() -> void:
 			for j in 2:
 				place_model("res://models/nove/pizza_kousek.glb", 0.035, Vector3(p[0] + (j - 0.5) * 0.4, 0.83, p[1] + 0.15), randf() * TAU)
 	# --- vchod: nová fialová pokladna místo staré krabicové (Kapitán Ticket ve výdeji lístků zůstává) ---
-	for mi in world.find_children("*", "MeshInstance3D", true, false):
-		var ab: AABB = mi.global_transform * mi.get_aabb()
-		var c: Vector3 = ab.get_center()
-		if c.x > -15.1 and c.x < -12.0 and c.z > -1.3 and c.z < 1.3 and c.y < 2.6 and ab.size.y < 3.0:
-			mi.visible = false
-	var pk = place_model("res://models/nove/pokladna.glb", 2.4, Vector3(-13.45, 0, -0.2), 0)
-	var a = _aabb(pk)
-	OBST.append({"x0": a.position.x, "z0": a.position.z, "x1": a.end.x, "z1": a.end.z, "ai": true, "hop": false})
+	# (nová pokladna z models/nove vyjmuta – zůstává původní z mapy)
 	# --- kancelář pana Vojtěcha (zamčená místnost X za skladem) ---
 	place_model("res://models/nove/psaci_stul.glb", 1.5, Vector3(16.0, 0, 3.6), PI)
 	place_model("res://models/nove/zidle.glb", 1.25, Vector3(16.0, 0, 4.7), PI)
