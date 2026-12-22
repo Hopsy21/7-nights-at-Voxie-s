@@ -144,9 +144,9 @@ func build():
 	cyl(hat, 0.17, 0.32, mat(Color(0.12, 0.09, 0.08), 0.9), Vector3(0, 0.18, 0), Vector3.ZERO, "Crown")
 	cyl(hat, 0.175, 0.06, mat(Color(0.5, 0.2, 0.32), 0.8), Vector3(0, 0.06, 0), Vector3.ZERO, "Band")
 	# --- skrytá socha Hollow Bunny: kamenná, napůl přikrytá plachtou, schovaná za sudy ---
-	var hb = place_glb(r, "nove/hollow_bunny.glb", 1.95, Vector3(W / 2 - 0.75, 0, -3.35), -PI / 2, "HollowBunnyHidden")
+	var hb = place_glb(r, "nove/hollow_bunny.glb", 1.95, Vector3(3.55, 0, 3.4), -PI / 2, "HollowBunnyHidden")
 	# přikrývka přes Hollow Bunny: plachta přes celé tělo podle jeho rozměrů, zespodu kouknou nohy
-	var cv = Node3D.new(); cv.name = "HollowBunnyCover"; r.add_child(cv); cv.position = Vector3(W / 2 - 0.75, 0, -3.35)
+	var cv = Node3D.new(); cv.name = "HollowBunnyCover"; r.add_child(cv); cv.position = Vector3(3.55, 0, 3.4)
 	var cloth = mat(Color(0.62, 0.6, 0.52), 0.97)
 	var rx = 0.6; var rz = 0.5; var top = 2.05
 	var body = cyl(cv, 1.0, top * 0.72, cloth, Vector3(0, top * 0.25 + top * 0.36, 0), Vector3.ZERO, "DrapeBody", 0.78)
@@ -188,7 +188,7 @@ func _init():
 	for x in [-3.5, 0.0, 3.5]:
 		var l = OmniLight3D.new(); l.position = Vector3(x, 3.0, 0.2); l.omni_range = 6; l.light_energy = 1.1; l.light_color = Color(0.9, 1, 0.95); root.add_child(l)
 	var cam = Camera3D.new(); root.add_child(cam); cam.fov = 72
-	var shots = [[Vector3(-0.5, 1.8, -3.6), Vector3(2.0, 0.8, 1.5), "a"], [Vector3(3.5, 1.8, -2.5), Vector3(-3.5, 1.0, 1.5), "b"], [Vector3(3.0, 1.7, 0.0), Vector3(-2.0, 0.9, 3.5), "c"], [Vector3(1.6, 1.7, 0.6), Vector3(5.0, 0.8, 2.6), "d"], [Vector3(1.5, 1.7, -0.6), Vector3(5.25, 1.0, -3.35), "e"]]
+	var shots = [[Vector3(-0.5, 1.8, -3.6), Vector3(2.0, 0.8, 1.5), "a"], [Vector3(3.5, 1.8, -2.5), Vector3(-3.5, 1.0, 1.5), "b"], [Vector3(3.0, 1.7, 0.0), Vector3(-2.0, 0.9, 3.5), "c"], [Vector3(1.6, 1.7, 0.6), Vector3(5.0, 0.8, 2.6), "d"], [Vector3(2.6, 2.0, -0.8), Vector3(5.2, 0.9, 3.0), "e"]]
 	for s in shots:
 		cam.look_at_from_position(s[0], s[1])
 		for f in 8: await process_frame
