@@ -137,6 +137,7 @@ func _ready() -> void:
 	audio.game = self
 	add_child(audio)
 	_adj()
+	apply_settings()
 	_build()
 	scenes = preload("res://scripts/scenes.gd").new()
 	scenes.game = self
@@ -192,6 +193,18 @@ func _load_store() -> void:
 		var d = JSON.parse_string(FileAccess.get_file_as_string("user://v2.json"))
 		if d is Dictionary:
 			store = d
+func save_store() -> void:
+	var f = FileAccess.open("user://v2.json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(store))
+func apply_settings() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, st_get("vol_master", 1.0))))
+	var q: int = st_get("gfx_q", 2)
+	get_viewport().scaling_3d_scale = [0.5, 0.7, 1.0, 1.0][q]
+	get_viewport().msaa_3d = Viewport.MSAA_2X if q == 3 else Viewport.MSAA_DISABLED
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096, 4096][q], true)
+	if audio:
+		audio.apply_volumes()
 func st_get(k: String, d):
 	return store.get(k, d)
 func st_set(k: String, v) -> void:
@@ -2340,7 +2353,12 @@ func render(t: float, dt: float) -> void:
 	pm.set_shader_parameter("uCA", 0.012 * maxf(0, 1 - sc) if sc >= 0 else 0.002)
 	pm.set_shader_parameter("uGlitch", (1.0 if (sc < 0.15 or (sc > 0.6 and sc < 0.75) or randf() < 0.25) else 0.2) if sc >= 0 else 0.0)
 	pm.set_shader_parameter("uGrain", 0.18 + maxf(0, sc - 1.1) * 1.2 if sc >= 0 else 0.04)
-	post.visible = S in ["arrest", "prison", "play", "scare", "menu", "custom", "extras", "devmenu", "home", "finale", "boot"]
+	var va: float = st_get("vhs_amt", 1.0) if st_get("vhs_on", true) else 0.0
+	if sc < 0:
+		pm.set_shader_parameter("uGrain", 0.04 * va)
+		pm.set_shader_parameter("uCA", 0.002 * va)
+	pm.set_shader_parameter("uVig", 0.75 * minf(1.0, va + 0.3))
+	post.visible = S in ["settings", "arrest", "prison", "play", "scare", "menu", "custom", "extras", "devmenu", "home", "finale", "boot"]
 	view.current = true
 	# záběr kamery do počítače
 	if S == "play" and G and G.mon and G.monA >= 1 and online(G.cam):

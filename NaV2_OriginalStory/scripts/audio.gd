@@ -60,7 +60,7 @@ func _play(stream: AudioStream, vol: float, pan: float) -> AudioStreamPlayer:
 func sfx(name: String, vol := 1.0, pan := 0.0) -> void:
 	if not ResourceLoader.exists("res://sfx/" + name + ".wav"):
 		return
-	_play(_stream("res://sfx/" + name + ".wav"), clampf(vol, 0.02, 2.5), pan)
+	_play(_stream("res://sfx/" + name + ".wav"), clampf(vol, 0.02, 2.5) * game.st_get("vol_sfx", 1.0), pan)
 
 ## hlas: vrací délku v sekundách
 func voice(text: String, vol := 0.55, pan := 0.0) -> float:
@@ -68,12 +68,20 @@ func voice(text: String, vol := 0.55, pan := 0.0) -> float:
 	if v == null:
 		sfx("click", 0.5)
 		return clampf(text.length() * 0.07, 2.0, 8.0)
-	_play(_stream("res://voice/" + v.f), vol / 0.9, pan)
+	_play(_stream("res://voice/" + v.f), vol / 0.9 * game.st_get("vol_voice", 1.0), pan)
 	return v.dur
 
 func voice_file(path: String, vol := 0.6, pan := 0.0) -> void:
 	if ResourceLoader.exists(path):
-		_play(load(path), vol / 0.9, pan)
+		_play(load(path), vol / 0.9 * game.st_get("vol_voice", 1.0), pan)
+
+var amb_db0 = null
+var menu_db0 = null
+func apply_volumes() -> void:
+	if amb_db0 == null: amb_db0 = ambient.volume_db
+	ambient.volume_db = amb_db0 + linear_to_db(maxf(0.0001, game.st_get("vol_amb", 1.0)))
+	if menu.playing:
+		menu.volume_db = linear_to_db(maxf(0.0001, 0.8 * game.st_get("vol_music", 1.0)))
 
 func start_ambient() -> void:
 	if not ambient.playing:
@@ -85,7 +93,7 @@ func start_menu_song() -> void:
 		return
 	menu.volume_db = -40
 	menu.play()
-	create_tween().tween_property(menu, "volume_db", linear_to_db(0.8), 1.5)
+	create_tween().tween_property(menu, "volume_db", linear_to_db(maxf(0.0001, 0.8 * game.st_get("vol_music", 1.0))), 1.5)
 func stop_menu_song() -> void:
 	if menu.playing:
 		var t = create_tween()

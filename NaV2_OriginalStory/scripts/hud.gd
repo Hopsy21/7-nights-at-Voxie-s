@@ -251,6 +251,7 @@ func _draw() -> void:
 		"devmenu": draw_dev_menu(t)
 		"intro": draw_intro()
 		"custom": draw_custom(t)
+		"settings": draw_settings(t)
 		"mini": draw_mini(t)
 		"paper1": draw_paper1(t)
 		"home": draw_home(t)
@@ -267,8 +268,10 @@ func _draw() -> void:
 			noise(0.12 + randf() * 0.12 + maxf(0, g.scene_t - 1.35) * 1.6)
 			if g.scene_t > 1.45:
 				rect(0, 0, HW, HH, Color(0, 0, 0, clampf((g.scene_t - 1.7) * 2.5, 0, 0.7)))
-		"dead": draw_end(false)
+		"dead": draw_dead()
 		"win": draw_end(true)
+	if g.st_get("show_fps", false):
+		txt(str(Engine.get_frames_per_second()) + " FPS", HW - 12, HH - 10, 14, "#ffff60", "right")
 
 func clock_s() -> String:
 	var h: int = game.hour()
@@ -426,7 +429,7 @@ func cam_window(G, wx: float, wy: float, ww: float, wh: float, t: float) -> void
 	else:
 		if G.monA >= 1:
 			draw_texture_rect(game.feed_vp.get_texture(), Rect2(fx, fy, fw, fh), false, Color(0.8, 1.0, 0.85, alpha))
-		noise_rect(0.06 + G.staticT, fx, fy, fw, fh)
+		noise_rect((0.06 + G.staticT) if game.st_get("cam_vfx", true) else 0.0, fx, fy, fw, fh)
 	txt("CAM " + G.cam + " – " + game.CAMS[G.cam], fx + 10, fy + 24, 17, "#ffffff")
 	txt("REC", fx + fw - 64, fy + 24, 15, "#ffffff")
 	if sin(t * 4) > 0:
@@ -860,9 +863,10 @@ func draw_menu(t: float) -> void:
 		go.call("extras")
 		EX.page = "chars"
 		EX.scare = -1.0)
-	big_btn(60, y + 296, 200, 44, "DEV", "devm", func(): go.call("devmenu"), true, 18)
+	big_btn(60, y + 296, 420, 44, "SETTINGS", "settings", func(): go.call("settings"), true, 20)
+	big_btn(60, y + 350, 200, 44, "DEV", "devm", func(): go.call("devmenu"), true, 18)
 	if OS.get_name() in ["Windows", "Linux", "macOS"]:
-		big_btn(280, y + 296, 200, 44, "QUIT", "quit", func(): get_tree().quit(), true, 18)
+		big_btn(280, y + 350, 200, 44, "QUIT", "quit", func(): get_tree().quit(), true, 18)
 	var e: int = game.st_get("v2_end", 0)
 	if e:
 		txt("★ Completed · " + ("the heart went out" if e == 5 else "the arcade lives"), 64, 640, 17, "#ff8080")
@@ -909,6 +913,162 @@ func draw_boot(t: float) -> void:
 	if st > 33:
 		rect(0, 0, HW, HH, Color(0, 0, 0, clampf((st - 33) / 2, 0, 1)))
 	btn(HW - 220, 24, 196, 44, "PŘESKOČIT ▶", "bskip", func(): game.scene_t = 35.0, true, 16)
+
+var reset_armed := 0.0
+var dead_tex := {}
+func _chk(x: float, y: float, on: bool, label: String, id: String, cb: Callable, size := 20.0) -> void:
+	var hov = hover_btn == id
+	rect(x, y, 26, 26, Color(1, 0.35, 0.35, 0.95) if hov else Color(0.55, 0.12, 0.12, 0.9))
+	draw_rect(Rect2(x, y, 26, 26), C(R_MAIN), false, 1.5)
+	if on:
+		txt("✓", x + 13, y + 22, 24, "#ffffff", "center")
+	vhs_text(label, x + 36, y + 22, size)
+	add_btn(x, y - 4, 36 + label.length() * size * 0.62, 34, id, cb)
+
+func _slider(x: float, y: float, w: float, label: String, k: String, d: float, lo := 0.0, hi := 1.0, cb = null) -> void:
+	var g = game
+	var v: float = g.st_get(k, d)
+	txt(label, x, y + 15, 15, "#f2f2f2")
+	var sx := x + 200.0
+	rect(sx, y + 2, w, 16, Color(0.18, 0.04, 0.04, 0.9))
+	var f := (v - lo) / (hi - lo)
+	rect(sx, y + 2, w * f, 16, Color(1, 0.16, 0.16, 0.45))
+	rect(sx + w * f - 14, y - 2, 28, 24, R_HOT)
+	txt(str(int(round(v * 100))) + "%", sx + w + 22, y + 16, 14, "#cccccc")
+	for i in 11:
+		var vv := lo + (hi - lo) * i / 10.0
+		add_btn(sx + w * (i - 0.5) / 10.0, y - 6, w / 10.0, 32, "sl_" + k + str(i), func():
+			g.st_set(k, vv)
+			g.audio.sfx("click")
+			g.apply_settings()
+			if cb != null:
+				cb.call())
+
+func draw_settings(t: float) -> void:
+	var g = game
+	rect(0, 0, HW, HH, "#070101")
+	noise(0.05)
+	vignette(0.6)
+	var flip = func(k: String, d):
+		g.st_set(k, not g.st_get(k, d))
+		g.apply_settings()
+		g.audio.sfx("click")
+	var note := "#ff7070"
+	vhs_title("GRAPHICS SETTINGS", 30, 52, 30)
+	txt("OVERALL GRAPHICS QUALITY:", 30, 82, 14, "#f2f2f2")
+	var q: int = g.st_get("gfx_q", 2)
+	var qn = ["LOW", "MEDIUM", "HIGH", "ULTRA"]
+	for i in 4:
+		var ii := i
+		_chk(30 + i * 140, 94, q == i, qn[i], "gq" + str(i), func():
+			g.st_set("gfx_q", ii)
+			g.apply_settings()
+			g.audio.sfx("click"))
+	txt("< 3D resolution + shadows.", 600, 104, 12, note)
+	txt("Lower = smoother phones.", 600, 120, 12, note)
+	txt("VHS SCREEN EFFECT:", 30, 156, 14, "#f2f2f2")
+	_chk(30, 166, g.st_get("vhs_on", true), "ON", "vhs", func(): flip.call("vhs_on", true))
+	txt("< Tape noise, vignette and color bleeding.", 120, 184, 12, note)
+	_slider(30, 206, 300, "VHS INTENSITY", "vhs_amt", 1.0, 0.0, 2.0)
+	txt("SECURITY CAMERA STATIC:", 30, 258, 14, "#f2f2f2")
+	_chk(30, 268, g.st_get("cam_vfx", true), "ON", "camvfx", func(): flip.call("cam_vfx", true))
+	txt("< NOT RECOMMENDED TO TURN OFF FOR FIRST PLAY-THROUGHS!", 120, 286, 12, note)
+	txt("SHOW FPS:", 30, 326, 14, "#f2f2f2")
+	_chk(30, 336, g.st_get("show_fps", false), "ON", "fps", func(): flip.call("show_fps", false))
+	vhs_title("AUDIO SETTINGS", 30, 408, 30)
+	var vols = [["MASTER VOLUME", "vol_master"], ["SFX VOLUME", "vol_sfx"], ["AMBIENCE VOLUME", "vol_amb"], ["VOICES VOLUME", "vol_voice"], ["MUSIC VOLUME", "vol_music"]]
+	for i in vols.size():
+		_slider(30, 428 + i * 34, 420, vols[i][0], vols[i][1], 1.0, 0.0, 1.0)
+	var cx := 820.0
+	vhs_title("CONTROLS", cx, 52, 30)
+	_slider(cx - 0, 74, 160, "LOOK SENSITIVITY", "cam_sens", 1.0, 0.2, 2.0)
+	var ctl = ["Drag on the screen = look around", "FLASHLIGHT button = hold to light", "COMPUTER = cameras, lure, map", "Left joystick = walk (tasks)"]
+	for i in ctl.size():
+		txt(ctl[i], cx, 128 + i * 22, 14, "#d0d0d0")
+	vhs_title("SAVE DATA", cx, 268, 30)
+	var armed: bool = reset_armed > 0 and g.scene_t - reset_armed < 4.0
+	txt("CLICK AGAIN TO CONFIRM" if armed else "Reset ALL Save Data", cx, 304, 18, "#ffffff" if armed else R_HOT)
+	add_btn(cx, 284, 320, 28, "resetsave", func():
+		if armed:
+			for k2 in ["v2_night", "v2r_cust", "v2_cocgone", "v2_end"]:
+				g.store.erase(k2)
+			g.menu_night = 1
+			g.st_set("v2_night", 1)
+			reset_armed = 0.0
+			g.audio.sfx("clunk")
+		else:
+			reset_armed = maxf(0.001, g.scene_t)
+			g.audio.sfx("click"))
+	txt("THIS IS NOT REVERSIBLE!!", cx, 330, 14, note)
+	txt("All nights will re-lock as if you haven't", cx, 350, 14, note)
+	txt("played the game before.", cx, 370, 14, note)
+	big_btn(cx, 410, 300, 44, "RESET SETTINGS", "reset", func():
+		for k3 in ["vhs_on", "vhs_amt", "vol_master", "vol_sfx", "vol_amb", "vol_voice", "vol_music", "cam_sens", "gfx_q", "cam_vfx", "show_fps"]:
+			g.store.erase(k3)
+		g.save_store()
+		g.apply_settings(), true, 18)
+	txt("7 Nights at Voxie's #2 · Fun Factory Interactive", cx, 500, 13, "#9a9a9a")
+	txt("Cocoa & Squirm © BlushCrunch Studio (fan game)", cx, 520, 13, "#9a9a9a")
+	big_btn(HW / 2 - 110, 672, 220, 42, "CLOSE", "back", func():
+		g.S = "menu"
+		g.scene_t = 0.0, true, 26, true)
+
+func _death_info() -> Array:
+	var G = game.G
+	if G.out:
+		return ["Burnt Voxie", "voxie", "The battery died. In the dark, the burnt springlock suit crawled out of the hole.", "Keep the computer closed when you don't need it. Cameras and lures eat the battery."]
+	match G.killer:
+		"S":
+			return ["Broken Squirm", "squirm", "He dragged himself down the East Hall and through the broken right door. The riff gave him away.", "Listen for the broken riff. Lure him back with sound on CAM 9, 7 or 2, and keep the flashlight on the right door."]
+		"C":
+			return ["Shadow Cocoa", "cocoa", "She stayed in the office too long and the smoke swallowed you.", "When the room goes cold and you hear a whisper, find her and shine the flashlight right at her."]
+	return ["Burnt Voxie", "voxie", "He limped through the corridor and crawled out of the hole in the wall.", "Watch the Corridor camera. When he reaches the hole, hold the flashlight on him until he backs off."]
+
+func draw_dead() -> void:
+	var st: float = game.scene_t
+	rect(0, 0, HW, HH, "#080101")
+	var info: Array = _death_info()
+	var pw := 560.0
+	var px: float = HW - pw - 30
+	var ph := floorf(st * 9.0)
+	var creepy: bool = fmod(sin(ph * 12.9898) * 43758.5, 1.0) > 0.82
+	var key: String = info[1] + ("_b" if creepy else "")
+	if not dead_tex.has(key):
+		dead_tex[key] = load("res://ui/dead_" + key + ".png")
+	var j := Vector2(randf() - 0.5, randf() - 0.5) * (8.0 if creepy else 3.0)
+	draw_texture_rect(dead_tex[key], Rect2(px + j.x, 120 + j.y, pw, pw), false, Color(1, 0.75, 0.75, clampf(st * 1.5, 0, 1)))
+	for i in 24:
+		rect(px - 200 + i * 10, 120, 10, pw, Color(0.03, 0.004, 0.004, 1.0 - i / 24.0))
+	noise(maxf(0.12, 0.9 - st))
+	if st < 0.8:
+		return
+	txt("7 NIGHTS AT VOXIE'S #2", 60, 60, 26, "#f2f2f2")
+	rect(60, 70, 360, 2, R_MAIN)
+	var nn = "CUSTOM NIGHT" if game.G.custom else "NIGHT " + str(game.G.night)
+	txt("[ " + nn + " ]", 60, 98, 16, R_HOT)
+	txt(nn + " - " + clock_s(), 60, 122, 15, "#ffb0b0")
+	vhs_osd(st, "STOP ■")
+	vhs_title("GAME OVER", 56, 225, 84, "left", R_MAIN)
+	rect(60, 244, 560, 3, R_MAIN)
+	rect(60, 250, 380, 1, R_DARK)
+	var she: bool = info[0] == "Shadow Cocoa"
+	var boxes = [["WHO KILLED YOU:", info[0], 30], ["HOW " + ("SHE" if she else "HE") + " KILLED YOU:", info[2], 17], ["WHAT TO DO AGAINST " + ("HER" if she else "HIM") + ":", info[3], 17]]
+	var y := 266.0
+	for bx in boxes:
+		var ls = wrapt(bx[1], 520, bx[2])
+		var h: float = 42.0 + ls.size() * (bx[2] + 8)
+		rect(60, y, 560, h, Color(0.12, 0.01, 0.01, 0.78))
+		draw_rect(Rect2(60, y, 560, h), C(R_DARK), false, 1.5)
+		rect(72, y + 14, 8, 8, R_MAIN)
+		txt(bx[0], 90, y + 24, 15, R_HOT)
+		for i in ls.size():
+			txt(ls[i], 80, y + 52 + i * (bx[2] + 8), bx[2], "#ffffff" if bx[2] > 20 else "#e8e8e8")
+		y += h + 10
+	rect(40, 660, HW - 80, 1, Color(1, 1, 1, 0.25))
+	if st > 1.2:
+		big_btn(60, 668, 260, 44, "RETRY", "retry", func(): game.start_custom() if game.G.custom else game.new_game(game.G.night), true, 20)
+		big_btn(HW - 340, 668, 280, 44, "MAIN MENU", "menu", game.to_menu, true, 20)
+	txt("© FUN FACTORY INTERACTIVE · VOXIE'S FUN FACTORY 1997", HW / 2, 700, 12, "#8a8a8a", "center")
 
 func draw_end(win: bool) -> void:
 	var G = game.G
@@ -1584,7 +1744,7 @@ func _move(id: int, p: Vector2) -> void:
 			G.rp.yaw = drag.yaw - (p.x - drag.x) / HW * 4
 			G.rp.pitch = clampf(drag.pitch - (p.y - drag.y) / HH * 2.5, -0.9, 0.7)
 		elif G:
-			G.look = clampf(drag.look - (p.x - drag.x) / HW * 2.6, -1.25, 1.25)
+			G.look = clampf(drag.look - (p.x - drag.x) / HW * 2.6 * game.st_get("cam_sens", 1.0), -1.25, 1.25)
 func _up(id: int) -> void:
 	if joy and joy.id == id:
 		joy = null
