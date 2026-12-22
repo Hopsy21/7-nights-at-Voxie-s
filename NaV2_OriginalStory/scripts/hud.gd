@@ -258,7 +258,7 @@ func _draw() -> void:
 		"finale": draw_finale(t)
 		"news": draw_news(t)
 		"boot": draw_boot(t)
-		"arrest", "prison": game.scenes.draw(self, t)
+		"arrest", "prison", "drive": game.scenes.draw(self, t)
 		"play":
 			draw_play(t)
 			draw_dev(t)
@@ -1614,9 +1614,8 @@ func draw_home(t: float) -> void:
 	if s > 44:
 		big_btn(HW / 2 - 220, 560, 440, 64, "🚗 DRIVE TO VOXIE'S", "drive", func():
 			game.home.visible = false
-			game.audio.sfx("cam")
-			game.new_game(1)
-			game.start_boot(), true, 24, true)
+			game.audio.sfx("clunk")
+			game.scenes.start_drive(), true, 24, true)
 	else:
 		big_btn(HW - 200, 660, 176, 40, "SKIP ▶", "hskip", func(): game.scene_t = 44.5, true, 16, true)
 

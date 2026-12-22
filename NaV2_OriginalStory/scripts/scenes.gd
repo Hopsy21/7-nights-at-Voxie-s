@@ -23,6 +23,30 @@ var bl_l := PackedFloat32Array()
 var bl_i := 0
 const OX := 400.0      # ulice
 const PX := -400.0     # vězení
+const DX := 800.0      # předměstí (prolog: jízda autem)
+const St := preload("res://scripts/street.gd")
+var suburb: Node3D
+var pcar: Dictionary
+var copcar: Dictionary
+const DRIVE_SUB_PRO := [
+	[1.0, "", "Elm Street. 2:58 AM. Rain just stopped."],
+	[4.5, "You", "Hold on, D. I'm almost there…"],
+	[9.0, "You", "Why would he go back to the ruins alone?"],
+	[13.5, "", "At the end of the street, the burnt sign of Voxie's."],
+]
+const DRIVE_SUB := [
+	[1.0, "", "Elm Street. 2:58 AM. Rain just stopped."],
+	[4.5, "You", "Hold on, D. I'm almost there…"],
+	[9.0, "You", "Why would he go back to the ruins alone?"],
+	[12.0, "", "Blue and red lights in the mirror."],
+	[14.0, "Chief Král", "(megaphone) Driver of the red sedan! Pull over. NOW."],
+	[22.5, "Chief Král", "License and registration. …Wait. I know your face."],
+	[26.0, "Chief Král", "You're the night guard from Voxie's. Step out of the car. Slowly."],
+	[33.0, "You", "Please, you have to listen. D. called me. Burnt Voxie has him!"],
+	[37.0, "Chief Král", "D.? He was at the station an hour ago. He said he'd never seen you."],
+	[41.0, "Chief Král", "You're under arrest for the arson of Voxie's Fun Factory."],
+	[44.5, "", "Click. The cuffs are cold."],
+]
 
 const ARREST_SUB := [
 	[1.0, "", "Konečně venku. Studený vzduch. Za tebou ještě kouří trosky."],
@@ -283,7 +307,7 @@ func _build_store() -> void:
 	bl_l.resize(400)
 
 func active() -> bool:
-	return game.S == "arrest" or game.S == "prison"
+	return game.S in ["arrest", "prison", "drive"]
 
 func start_arrest(after_end: int) -> void:
 	S = {"k": "arrest", "t": 0.0, "said": 0, "after": after_end, "sirenT": 0.0}
@@ -295,6 +319,106 @@ func start_arrest(after_end: int) -> void:
 	game.VOX.visible = false
 	game.COC.visible = false
 	game.env.fog_depth_end = 40.0
+
+func _build_suburb() -> void:
+	suburb = Node3D.new()
+	suburb.position = Vector3(DX, 0, 0)
+	game.add_child(suburb)
+	St.build_street(suburb, 220.0)
+	pcar = St.car(false, "#6a0f14")
+	suburb.add_child(pcar.root)
+	copcar = St.car(true)
+	suburb.add_child(copcar.root)
+	for c in [Color("#ff1010"), Color("#2040ff")]:
+		var l = OmniLight3D.new()
+		l.light_color = c
+		l.omni_range = 16
+		l.position = Vector3(-0.4 if c.r > 0.5 else 0.4, 2.0, 0.25)
+		copcar.root.add_child(l)
+		copcar.lights.append(l)
+	suburb.visible = false
+
+## prolog: jízda ulicí, zastaví tě náčelník Král, vystoupíš z auta, zatčení
+## cop = false: prolog (jen jízda k herně), cop = true: zatčení po 7. noci (konec hry)
+func start_drive(cop := false) -> void:
+	if suburb == null:
+		_build_suburb()
+	S = {"k": "drive", "t": 0.0, "said": 0, "after": 0, "sirenT": 0.0, "cop": cop}
+	game.S = "drive"
+	game.scene_t = 0.0
+	suburb.visible = true
+	road.visible = false
+	cell.visible = false
+	kral.root.visible = false
+	game.home.visible = false
+	game.env.fog_depth_end = 70.0
+	game.audio.stop_ambient()
+
+func _drive_z(st: float) -> float:
+	# rychlost 11 m/s, od 15 s brzdí, stojí v 19 s
+	if st < 15.0:
+		return 10.0 - st * 11.0
+	var b = clampf((st - 15.0) / 4.0, 0, 1)
+	return 10.0 - 165.0 - 11.0 * 4.0 * (b - b * b / 2.0)
+
+func _finish_drive() -> void:
+	suburb.visible = false
+	kral.root.visible = false
+	game.env.fog_depth_end = 18.0
+	if S.cop:
+		start_prison()
+	else:
+		game.new_game(1)
+		game.start_boot()
+
+func _render_drive(st: float, t: float, dt: float, talking_k: bool) -> void:
+	var cam: Camera3D = game.cam
+	var cz = _drive_z(st)
+	var pull = clampf((st - 15.0) / 4.0, 0, 1) if S.cop else 0.0
+	var cx = 2.0 + 0.9 * game.ease_io(pull)   # k pravé krajnici
+	pcar.root.position = Vector3(cx, 0, cz)
+	pcar.root.rotation.y = -0.12 * sin(pull * PI)
+	# policejní auto dojede zezadu
+	var pz = cz + lerpf(60.0, 7.5, game.ease_io(clampf((st - 11.0) / 8.5, 0, 1)))
+	copcar.root.position = Vector3(cx - 0.2, 0, pz)
+	copcar.root.visible = st > 10.5 and S.cop
+	var on = st > 11.5
+	var ph = int(t * 7) % 2
+	copcar.bar[0].visible = (ph == 0) or not on
+	copcar.bar[1].visible = (ph == 1) or not on
+	copcar.lights[2].light_energy = (5.0 if ph == 0 else 0.2) if on else 0.0
+	copcar.lights[3].light_energy = (5.0 if ph == 1 else 0.2) if on else 0.0
+	var P = suburb.position + pcar.root.position
+	if st < 27.5:
+		# pohled řidiče (vlevo), drobné houpání, ohlédnutí do zrcátka
+		var bob = sin(st * 13.0) * 0.008 * (1.0 - pull)
+		cam.position = P + Vector3(-0.45, 1.27 + bob, -0.05)
+		var yaw = 0.0
+		if st > 12.0 and st < 14.5:
+			yaw = 0.55 * sin((st - 12.0) / 2.5 * PI)          # podívá se do zrcátka
+		if st > 20.5:
+			yaw = 1.25 * game.ease_io(clampf((st - 20.5) / 1.2, 0, 1))   # otočí se k oknu (Král)
+		cam.rotation = Vector3(-0.04, yaw, 0)
+	else:
+		# vystoupí z auta
+		var e = game.ease_io(clampf((st - 27.5) / 3.0, 0, 1))
+		cam.position = P + Vector3(-0.45 - 1.6 * e, 1.27 + 0.4 * e, -0.05 + 0.3 * e)
+		cam.rotation = Vector3(-0.04, lerpf(1.25, 0.7, e), 0)
+	# Král vystoupí a jde k oknu řidiče
+	kral.root.visible = st > 19.5 and S.cop
+	if not S.cop:
+		cam.rotation = Vector3(-0.04, 0.0, 0)
+		return
+	var kp0 = suburb.position + copcar.root.position + Vector3(-1.2, 0, -1.0)
+	var kp1 = P + Vector3(-1.7, 0, -0.3)
+	var kp2 = P + Vector3(-2.9, 0, -0.9)
+	var k = clampf((st - 19.5) / 2.6, 0, 1)
+	var kp = kp0.lerp(kp1, k) if st < 28 else kp1.lerp(kp2, clampf((st - 28) / 2.0, 0, 1))
+	kral.root.position = kp
+	var look_at_p = cam.global_position
+	kral.root.rotation.y = atan2(look_at_p.x - kp.x, look_at_p.z - kp.z)
+	var walking = (st > 19.5 and st < 22.1) or (st > 28 and st < 30)
+	People.animate(kral, t, dt, walking, talking_k, "cuffs" if st > 43.5 else ("point" if (st > 26 and st < 28.5) else ""))
 
 func start_prison() -> void:
 	S = {"k": "prison", "t": 0.0, "said": 0, "after": 3, "sirenT": 0.0}
@@ -310,7 +434,7 @@ func start_prison() -> void:
 	game.st_set("v2_egg3", true)
 
 func subs() -> Array:
-	return ARREST_SUB if S.k == "arrest" else PRISON_SUB
+	return (DRIVE_SUB if S.cop else DRIVE_SUB_PRO) if S.k == "drive" else (ARREST_SUB if S.k == "arrest" else PRISON_SUB)
 
 func update(dt: float) -> void:
 	S.t += dt
@@ -326,6 +450,27 @@ func update(dt: float) -> void:
 			else:
 				game.audio.sfx("click", 0.4)
 		S.said += 1
+	if S.k == "drive":
+		if t < 15 and floor(t * 1.0) != floor((t - dt) * 1.0):
+			game.audio.sfx("servo", 0.08)
+		if not S.cop:
+			if t > 17.0:
+				_finish_drive()
+			return
+		if t > 11.5 and t < 45:
+			S.sirenT -= dt
+			if S.sirenT <= 0:
+				S.sirenT = 3.9
+				game.audio.sfx("siren", 0.5 if t < 20 else 0.25)
+		if t > 20.0 and t - dt <= 20.0:
+			game.audio.sfx("clunk", 0.5)
+		if t > 27.6 and t - dt <= 27.6:
+			game.audio.sfx("doorcreak", 0.7)
+		if t > 44.5 and t - dt <= 44.5:
+			game.audio.sfx("cuffs")
+		if t > 48.0:
+			_finish_drive()
+		return
 	if S.k == "arrest":
 		if t > 8 and t < 26:
 			S.sirenT -= dt
@@ -385,10 +530,13 @@ func end_prison() -> void:
 func render(t: float, dt: float) -> void:
 	var cam: Camera3D = game.cam
 	var st: float = S.t
-	var talking_k: bool = game.speech != null and game.speech.who == "Náčelník Král" and game.speech.t < game.speech.dur
+	var talking_k: bool = game.speech != null and game.speech.who in ["Náčelník Král", "Chief Král"] and game.speech.t < game.speech.dur
 	var talking_d: bool = game.speech != null and game.speech.who == "D." and game.speech.t < game.speech.dur
 	game.flash.light_energy = 0.0
 	game.env.ambient_light_energy = 0.5
+	if S.k == "drive":
+		_render_drive(st, t, dt, talking_k)
+		return
 	if S.k == "arrest":
 		var z = 4.0 - minf(st, 9.0) * 1.1
 		var turn = game.ease_io(clampf((st - 9.0) / 1.5, 0, 1))
@@ -523,6 +671,18 @@ func draw(h, t: float) -> void:
 		if cur[1] != "":
 			h.txt(cur[1], h.HW / 2 - 384, 620, 14, "#9fd0ff" if cur[1] != "D." else "#ff8080")
 		h.txt(cur[2], h.HW / 2, 648, 18, "#ffffff", "center")
+	if S.k == "drive":
+		if st < 3.0:
+			h.vhs_title("ELM STREET", h.HW / 2, 330, 44, "center")
+			h.txt("2:58 AM", h.HW / 2, 372, 20, "#ffb0b0", "center")
+		if not S.cop and st > 15.5:
+			h.rect(0, 0, h.HW, h.HH, Color(0, 0, 0, clampf((st - 15.5) / 1.4, 0, 1)))
+		if st > 11.5 and st < 44 and S.cop:
+			h.rect(0, 0, h.HW, h.HH, Color(1, 0, 0, 0.05) if int(st * 7) % 2 == 0 else Color(0, 0.1, 1, 0.05))
+		if st > 46.0 and S.cop:
+			h.rect(0, 0, h.HW, h.HH, Color(0, 0, 0, clampf((st - 46.0) / 1.5, 0, 1)))
+		h.big_btn(h.HW - 200, 660, 176, 40, "SKIP ▶", "dskip", _finish_drive, true, 16, true)
+		return
 	if S.k == "arrest":
 		if st > 8 and st < 24:
 			h.rect(0, 0, h.HW, h.HH, Color(1, 0, 0, 0.06) if int(st * 6) % 2 == 0 else Color(0, 0.1, 1, 0.06))

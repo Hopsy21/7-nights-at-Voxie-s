@@ -1125,7 +1125,7 @@ func update(dt: float) -> void:
 				hud.EX.scare = -1.0
 	if speech:
 		speech.t += dt
-	if S == "arrest" or S == "prison":
+	if S in ["arrest", "prison", "drive"]:
 		scenes.update(dt)
 		return
 	if S == "intro" and scene_t > 6:
@@ -2474,7 +2474,7 @@ func render(t: float, dt: float) -> void:
 		pm.set_shader_parameter("uGrain", 0.04 * va)
 		pm.set_shader_parameter("uCA", 0.002 * va)
 	pm.set_shader_parameter("uVig", 0.75 * minf(1.0, va + 0.3))
-	post.visible = S in ["settings", "arrest", "prison", "play", "scare", "menu", "custom", "extras", "devmenu", "home", "finale", "boot"]
+	post.visible = S in ["drive", "settings", "arrest", "prison", "play", "scare", "menu", "custom", "extras", "devmenu", "home", "finale", "boot"]
 	view.current = true
 	# záběr kamery do počítače
 	if S == "play" and G and G.mon and G.monA >= 1 and online(G.cam):
