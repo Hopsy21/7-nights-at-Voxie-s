@@ -118,6 +118,56 @@ func vox_pose(anim: String, tt: float) -> Dictionary:
 			p["armL1"] = Vector3(0, 0, 0.15); p["head"] = Vector3(0, 0, 0.15 + 0.05 * sin(tt * 3.5))
 			p["chest"] = Vector3(0, 0, -0.06)
 			p["ear"] = Vector3(0, 0, 0.1 * sin(tt * 7.0)); p["ear2"] = Vector3(0, 0, -0.1 * sin(tt * 7.0))
+		# ---- animace podle hry (NaV1 rig.gd: walk, door, broken, lit-twitch, scare) ----
+		"Walk":
+			var ww = tt * 6.0; var sn = sin(ww)
+			p["legR1"] = Vector3(sn * 0.5, 0, 0); p["legL1"] = Vector3(-sn * 0.5, 0, 0)
+			p["legR2"] = Vector3(max(0.0, -cos(ww)) * 0.5, 0, 0); p["legL2"] = Vector3(max(0.0, cos(ww)) * 0.5, 0, 0)
+			p["armR1"] = Vector3(sn * 0.4, 0, -0.1); p["armL1"] = Vector3(-sn * 0.4, 0, 0.1)
+			p["armR2"] = Vector3(-0.2 + sn * 0.2, 0, 0); p["armL2"] = Vector3(-0.2 - sn * 0.2, 0, 0)
+			p["head"] = Vector3(0, sn * 0.06, 0); hy = 0.03 * abs(cos(ww))
+		"Door":
+			# číhá ve dveřích: hlava nakloněná, dívá se dovnitř
+			p["head"] = Vector3(0.1 + 0.04 * sin(tt * 0.8), 0.35, 0.3 + 0.05 * sin(tt * 0.8))
+			p["chest"] = Vector3(0.08, 0.15, 0.06)
+			p["armR1"] = Vector3(-0.15, 0, -0.1); p["armL1"] = Vector3(-0.5, 0, 0.35); p["armL2"] = Vector3(-0.6, 0, 0)
+		"Broken":
+			var tw = 0.25 * sin(tt * 23.0) if fmod(tt, 1.7) < 0.15 else 0.0
+			p["chest"] = Vector3(0.35, 0, 0); p["head"] = Vector3(0.75 + tw, tw, 0.5)
+			p["armR1"] = Vector3(0.1, 0, -0.05); p["armL1"] = Vector3(0.1, 0, 0.05)
+			p["ear"] = Vector3(0, 0, 0.4); p["ear2"] = Vector3(0, 0, -0.1)
+		"Twitch":
+			# osvícený baterkou: trhavé škubání hlavou, ruka natažená dopředu
+			var st = floor(tt * 8.0)
+			var r1 = fmod(sin(st * 12.9898) * 43758.5453, 1.0); var r2 = fmod(sin(st * 78.233) * 12345.678, 1.0); var r3 = fmod(sin(st * 3.17) * 999.1, 1.0)
+			p["head"] = Vector3(r1 * 0.8 - 0.4, r2 * 1.4 - 0.7, r3 * 1.0 - 0.5)
+			p["armR1"] = Vector3(-1.3, 0, -0.1); p["armR2"] = Vector3(-0.2, 0, 0)
+		"Talk":
+			p["head"] = Vector3(-0.05 - 0.12 * abs(sin(tt * 9.0)), 0.1 * sin(tt * 0.8), 0.06 * sin(tt * 1.3))
+			p["armR1"] = Vector3(-0.6 - 0.15 * sin(tt * 2.0), 0, -0.25); p["armR2"] = Vector3(-0.9, 0, 0)
+			p["armL1"] = Vector3(-0.1, 0, 0.12); p["chest"] = Vector3(0.03 * sin(tt * 2.0), 0, 0)
+		"Sit":
+			hy = -0.55
+			p["legR1"] = Vector3(-1.5, 0, -0.1); p["legL1"] = Vector3(-1.5, 0, 0.1)
+			p["legR2"] = Vector3(1.5, 0, 0); p["legL2"] = Vector3(1.5, 0, 0)
+			p["armR1"] = Vector3(-0.5, 0, -0.1); p["armL1"] = Vector3(-0.5, 0, 0.1); p["armR2"] = Vector3(-0.4, 0, 0); p["armL2"] = Vector3(-0.4, 0, 0)
+			p["head"] = Vector3(0.05 * sin(tt), 0.2 * sin(tt * 0.5), 0.1)
+		"JumpscareReady":
+			var k = 0.5 + 0.5 * sin(tt * 3.0)
+			p["chest"] = Vector3(0.25, 0, 0); p["head"] = Vector3(-0.1, 0, 0.15 * k)
+			p["armR1"] = Vector3(-0.9 - 0.2 * k, 0, -0.4); p["armL1"] = Vector3(-0.9 - 0.2 * k, 0, 0.4)
+			p["armR2"] = Vector3(-0.5, 0, 0); p["armL2"] = Vector3(-0.5, 0, 0)
+			p["legR1"] = Vector3(-0.3, 0, 0); p["legR2"] = Vector3(0.5, 0, 0); p["legL1"] = Vector3(0.2, 0, 0)
+			hy = -0.05; p["ear"] = Vector3(0, 0, -0.3); p["ear2"] = Vector3(0, 0, 0.3)
+		"Jumpscare":
+			var k = clamp(tt / 0.12, 0.0, 1.0); k = k * k * (3.0 - 2.0 * k)
+			var jj = 1.0 - clamp((tt - 0.9) / 0.5, 0.0, 1.0)
+			var jaw = 0.0 if tt < 0.12 else (1.0 if sin(tt * 38.0) > -0.2 else 0.35)
+			p["armR1"] = Vector3(-1.75 * k, 0, -0.35 * k); p["armL1"] = Vector3(-1.75 * k, 0, 0.35 * k)
+			p["armR2"] = Vector3(-0.3 * k, 0, 0); p["armL2"] = Vector3(-0.3 * k, 0, 0)
+			p["chest"] = Vector3(0.3 * k, 0, 0)
+			p["head"] = Vector3((-0.35 + 0.12 * sin(tt * 41.0) * jj) * k - 0.22 * jaw, 0.15 * sin(tt * 33.0) * jj, 0.25 * sin(tt * 27.0) * jj * k)
+			p["ear"] = Vector3(0.3 * sin(tt * 29.0) * jj, 0, 0); p["ear2"] = Vector3(0.3 * sin(tt * 31.0) * jj, 0, 0)
 		"Bow":
 			var k = clamp(sin(fmod(tt, 3.0) / 3.0 * PI) * 1.6, 0.0, 1.0)
 			p["chest"] = Vector3(0.9 * k, 0, 0); p["head"] = Vector3(0.3 * k, 0, 0)
@@ -133,8 +183,8 @@ func build_vox_anims(v: Node3D) -> AnimationPlayer:
 	var paths := {}
 	for n in VX_NODES: paths[n] = v.get_path_to(v.find_child(n, true, false))
 	var hips_rest: Vector3 = v.find_child("hips", true, false).position
-	for an in [["Idle", 4.0], ["Sing", 8.0], ["Wave", 2.0], ["Bow", 3.0]]:
-		var a = Animation.new(); a.length = an[1]; a.loop_mode = Animation.LOOP_LINEAR
+	for an in [["Idle", 4.0], ["Sing", 8.0], ["Wave", 2.0], ["Bow", 3.0], ["Walk", 2.0944], ["Door", 4.0], ["Broken", 3.4], ["Twitch", 2.0], ["Talk", 3.0], ["Sit", 4.0], ["JumpscareReady", 2.0944], ["Jumpscare", 1.4]]:
+		var a = Animation.new(); a.length = an[1]; a.loop_mode = Animation.LOOP_NONE if an[0] == "Jumpscare" else Animation.LOOP_LINEAR
 		var tr := {}
 		for n in VX_NODES: tr[n] = a.add_track(Animation.TYPE_ROTATION_3D); a.track_set_path(tr[n], paths[n])
 		var tp = a.add_track(Animation.TYPE_POSITION_3D); a.track_set_path(tp, paths["hips"])
@@ -242,7 +292,7 @@ func build_showcase():
 	var s = load_glb("squirm_animace.glb"); add_child(s); place(s, Vector3(407, 0, 0), 5.6)
 	var v = load_glb("voxie.glb"); polish_vox(v); add_child(v); place(v, Vector3(400, 0, 0), 6.2)
 	var vap = build_vox_anims(v)
-	anim_set = [[anim_player(c), ["Idle", "Wave", "Talk", "Sit", "JumpscareReady", "Jumpscare"]], [anim_player(s), ["Idle", "Wave", "Talk", "Sit", "JumpscareReady", "Jumpscare"]], [vap, ["Idle", "Wave", "Sing", "Sing", "Bow", "Bow"]]]
+	anim_set = [[anim_player(c), ["Idle", "Wave", "Talk", "Sit", "JumpscareReady", "Jumpscare"]], [anim_player(s), ["Idle", "Wave", "Talk", "Sit", "JumpscareReady", "Jumpscare"]], [vap, ["Idle", "Wave", "Talk", "Sit", "JumpscareReady", "Jumpscare"]]]
 	var l3 = OmniLight3D.new(); l3.position = Vector3(400, 9, 10); l3.omni_range = 40; l3.light_energy = 2.2; add_child(l3)
 	# characters lineup at x=600
 	var b3 = Node3D.new(); b3.position = Vector3(600, 0, 0); add_child(b3)
@@ -295,7 +345,31 @@ func mklabel(p: Node, txt: String, sz: int, pos: Vector2) -> Label:
 	l.label_settings = ls; p.add_child(l); return l
 
 # ---------------------------------------------------------------- setup
+func vox_sheet():
+	var we = WorldEnvironment.new(); var e = Environment.new(); we.environment = e; add_child(we)
+	e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.07, 0.05, 0.11); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.6, 0.6, 0.7)
+	var l = DirectionalLight3D.new(); l.rotation = Vector3(-0.6, 0.5, 0); add_child(l)
+	var names = ["Idle", "Sing", "Wave", "Bow", "Walk", "Door", "Broken", "Twitch", "Talk", "Sit", "JumpscareReady", "Jumpscare"]
+	var times = {"Idle": 1.0, "Sing": 1.3, "Wave": 0.4, "Bow": 1.5, "Walk": 0.3, "Door": 1.0, "Broken": 1.0, "Twitch": 0.3, "Talk": 0.5, "Sit": 1.0, "JumpscareReady": 0.6, "Jumpscare": 0.5}
+	var first: Node3D = null
+	for i in names.size():
+		var v = load_glb("voxie.glb"); polish_vox(v); add_child(v)
+		var ap = build_vox_anims(v)
+		if first == null: first = v
+		v.position = Vector3((i % 6) * 2.4 - 6.0, -(i / 6) * 3.0 + 1.2, 0); v.rotation.y = 0.35
+		ap.play(names[i]); ap.seek(times[names[i]], true); ap.pause()
+		var lb = Label3D.new(); lb.text = names[i]; lb.font_size = 64; lb.pixel_size = 0.005; lb.modulate = Color(1, 0.9, 0.5); lb.position = v.position + Vector3(0, -0.25, 0.6); add_child(lb)
+	var exp = load_glb("voxie.glb"); polish_vox(exp); build_vox_anims(exp)
+	for c in exp.get_children(): c.owner = exp
+	for c in exp.find_children("*", "", true, false): c.owner = exp
+	var d = GLTFDocument.new(); var st = GLTFState.new(); d.append_from_scene(exp, st); d.write_to_filesystem(st, ProjectSettings.globalize_path("res://voxie_animace.glb"))
+	var cam = Camera3D.new(); add_child(cam); cam.position = Vector3(0, 0.6, 11); cam.look_at(Vector3(0, 0.3, 0)); cam.fov = 45
+	for f in 6: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://voxie_pozy.png")); get_tree().quit()
+
 func _ready():
+	if OS.get_environment("MODE") == "voxsheet":
+		vox_sheet(); return
 	rng.seed = 42
 	var we = WorldEnvironment.new(); env = Environment.new(); we.environment = env; add_child(we)
 	env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.02, 0.015, 0.04)
@@ -334,6 +408,7 @@ func ez(x: float) -> float:
 var snaps := []
 var snap_wait := 0
 func _process(delta):
+	if OS.get_environment("MODE") == "voxsheet": return
 	if snaps.size() == 0 and OS.get_environment("SNAP") != "" and snap_wait == 0:
 		for x in OS.get_environment("SNAP").split(","): snaps.append(float(x))
 		snap_wait = 1
@@ -403,7 +478,7 @@ func concert():
 	elif t > 10.5 and t < 13.5: lbl_sub.text = "VOXIE"
 	elif t > 15 and t < 17.5: lbl_sub.text = "SQUIRM"
 
-const STAGE_SEQ := [["Perform", "Sing", "Vystoupení"], ["Idle", "Idle", "Idle"], ["Wave", "Wave", "Mávání"], ["Talk", "Sing", "Mluvení / zpěv"], ["Sit", "Bow", "Sezení / úklona"], ["JumpscareReady", "Idle", "Příprava na jumpscare"], ["Jumpscare", "Wave", "Jumpscare"], ["Perform", "Sing", "Vystoupení"]]
+const STAGE_SEQ := [["Perform", "Sing", "Vystoupení"], ["Idle", "Idle", "Idle"], ["Wave", "Wave", "Mávání"], ["Talk", "Talk", "Mluvení"], ["Sit", "Sit", "Sezení"], ["JumpscareReady", "JumpscareReady", "Příprava na jumpscare"], ["Jumpscare", "Jumpscare", "Jumpscare"], ["Perform", "Sing", "Vystoupení"]]
 func stage_anims():
 	var i = clamp(int(t / 9.9), 0, STAGE_SEQ.size() - 1)
 	var e = STAGE_SEQ[i]
