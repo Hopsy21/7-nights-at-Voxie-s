@@ -658,7 +658,6 @@ func draw_menu(t: float) -> void:
 	draw_logo(64, 26, 96)
 	vhs_title("7 NIGHT'S AT", 176, 66, 30)
 	vhs_title("VOXIE'S", 176, 122, 58, "left", "#ffe46b")
-	txt("ORIGINAL STORY", 180, 150, 18, "#ff8bea")
 	var pr: int = game.progress
 	var n7: bool = game.st_get("voxies_n7", false)
 	var y = 186.0
