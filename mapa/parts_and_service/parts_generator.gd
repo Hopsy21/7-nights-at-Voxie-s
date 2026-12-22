@@ -130,8 +130,22 @@ func build():
 	quad(ax, Vector2(0.5, 0.1), mat(Color.WHITE, 0.5, 0, 0, label_tex("BREAK GLASS", Color(0.85, 0.1, 0.1), Color(1, 1, 1))), Vector3(0, 0.62, -0.07), Vector3(0, PI, 0), "AxeLabel")
 	var axe = place_glb(ax, "nove/axe.glb", 0.85, Vector3(0, -0.45, -0.01), 0, "FireAxe"); axe.rotation = Vector3(0, PI / 2, 0.1)
 	# sudy s olejem, kompresor
-	for k in 3: cyl(r, 0.3, 0.9, mat([Color(0.15, 0.35, 0.6), Color(0.6, 0.15, 0.12), Color(0.2, 0.45, 0.2)][k], 0.5, 0.5), Vector3(W / 2 - 0.5 - k * 0.65, 0.45, -3.3), Vector3.ZERO, "OilDrum")
-	cyl(r, 0.25, 0.7, mat(Color(0.9, 0.5, 0.1), 0.4, 0.4), Vector3(W / 2 - 0.6, 0.35, 3.3), Vector3(0, 0, PI / 2), "Compressor")
+	for k in 3: cyl(r, 0.3, 0.9, mat([Color(0.15, 0.35, 0.6), Color(0.6, 0.15, 0.12), Color(0.2, 0.45, 0.2)][k], 0.5, 0.5), Vector3(W / 2 - 0.7 - k * 0.65, 0.45, -2.55), Vector3.ZERO, "OilDrum")
+	# --- starý hnědý Voxie (původní oblek z roku 1993): rozpadlý, sedí opřený v rohu, nefunkční ---
+	var d1 = GLTFDocument.new(); var s1 = GLTFState.new(); d1.append_from_file("out/old_voxie_1979.glb", s1)
+	var ov = d1.generate_scene(s1); ov.name = "OldVoxie1979"; r.add_child(ov)
+	ov.scale = Vector3.ONE * 1.45; ov.position = Vector3(W / 2 - 1.05, 0, 2.6); ov.rotation.y = 0.35
+	# Voxieho stará čapka (cylindr) leží na zemi vedle něj
+	var hat = Node3D.new(); hat.name = "OldVoxieHat"; r.add_child(hat); hat.position = Vector3(W / 2 - 2.0, 0, 2.2); hat.rotation = Vector3(0, 0.6, 0.12)
+	cyl(hat, 0.28, 0.025, mat(Color(0.1, 0.08, 0.07), 0.9), Vector3(0, 0.0125, 0), Vector3.ZERO, "Brim")
+	cyl(hat, 0.17, 0.32, mat(Color(0.12, 0.09, 0.08), 0.9), Vector3(0, 0.18, 0), Vector3.ZERO, "Crown")
+	cyl(hat, 0.175, 0.06, mat(Color(0.5, 0.2, 0.32), 0.8), Vector3(0, 0.06, 0), Vector3.ZERO, "Band")
+	# --- skrytá socha Hollow Bunny: kamenná, napůl přikrytá plachtou, schovaná za sudy ---
+	var hb = place_glb(r, "nove/hollow_bunny.glb", 2.0, Vector3(W / 2 - 0.6, 0, -3.45), -PI / 2 - 0.3, "HollowBunnyStatue")
+	var stone = mat(Color(0.55, 0.53, 0.5), 0.95)
+	for mi in hb.find_children("*", "MeshInstance3D", true, false): mi.material_override = stone
+	cyl(r, 0.4, 0.3, mat(Color(0.45, 0.44, 0.42), 0.95), Vector3(W / 2 - 0.6, 0.15, -3.45), Vector3.ZERO, "StatuePlinth")
+	cyl(r, 0.55, 1.2, mat(Color(0.3, 0.35, 0.28), 0.95), Vector3(W / 2 - 0.6, 1.45, -3.45), Vector3(0, 0, 0.12), "StatueTarp", 0.3)
 	# --- kancelářský kout servisu: staré modely ze složky nove ---
 	place_glb(r, "nove/psaci_stul.glb", 0.78, Vector3(-2.2, 0, 3.1), PI, "ServiceDesk")
 	place_glb(r, "nove/zidle.glb", 0.95, Vector3(-2.2, 0, 2.35), 0, "ServiceChair")
@@ -139,7 +153,6 @@ func build():
 	place_glb(r, "nove/kartoteka.glb", 1.35, Vector3(-0.15, 0, 3.6), PI, "ServiceFileCabinet2")
 	place_glb(r, "nove/knihovna.glb", 2.1, Vector3(0.9, 0, 3.65), PI, "ManualsShelf")
 	place_glb(r, "nove/trezor.glb", 0.95, Vector3(1.9, 0, 3.4), PI, "PartsSafe")
-	place_glb(r, "nove/pokladna.glb", 1.3, Vector3(3.2, 0, -2.8), 0, "ServiceRegister")
 	place_glb(r, "nove/objednavka.glb", 0.3, Vector3(-2.2, 0.79, 3.0), 0, "WorkOrder")
 	# zářivky
 	for x in [-3.5, 0.0, 3.5]:
@@ -157,7 +170,7 @@ func _init():
 	for x in [-3.5, 0.0, 3.5]:
 		var l = OmniLight3D.new(); l.position = Vector3(x, 3.0, 0.2); l.omni_range = 6; l.light_energy = 1.1; l.light_color = Color(0.9, 1, 0.95); root.add_child(l)
 	var cam = Camera3D.new(); root.add_child(cam); cam.fov = 72
-	var shots = [[Vector3(-0.5, 1.8, -3.6), Vector3(2.0, 0.8, 1.5), "a"], [Vector3(3.5, 1.8, -2.5), Vector3(-3.5, 1.0, 1.5), "b"], [Vector3(3.0, 1.7, 0.0), Vector3(-2.0, 0.9, 3.5), "c"]]
+	var shots = [[Vector3(-0.5, 1.8, -3.6), Vector3(2.0, 0.8, 1.5), "a"], [Vector3(3.5, 1.8, -2.5), Vector3(-3.5, 1.0, 1.5), "b"], [Vector3(3.0, 1.7, 0.0), Vector3(-2.0, 0.9, 3.5), "c"], [Vector3(1.6, 1.7, 0.6), Vector3(5.0, 0.8, 2.6), "d"], [Vector3(2.5, 1.5, -1.0), Vector3(5.6, 1.1, -3.4), "e"]]
 	for s in shots:
 		cam.look_at_from_position(s[0], s[1])
 		for f in 8: await process_frame
