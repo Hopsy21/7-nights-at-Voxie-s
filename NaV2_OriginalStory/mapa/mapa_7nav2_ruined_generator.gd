@@ -114,6 +114,19 @@ func _init():
 	box(lt, Vector3(0.022, 0.016, 0.012), chrome, Vector3(0.016, 0.03, 0), Vector3(0, 0, -1.3), "LighterLid")
 	box(lt, Vector3(0.016, 0.012, 0.01), mat(Color(0.5, 0.5, 0.52), 0.4, 1.0), Vector3(0, 0.025, 0), Vector3.ZERO, "Chimney")
 	cyl(lt, 0.004, 0.008, mat(Color(0.3, 0.3, 0.3), 0.5, 0.9), Vector3(-0.006, 0.028, 0), Vector3(PI / 2, 0, 0), "Wheel", 8)
+	# 8b) Old Voxie: zbyl jen endoskeleton (ulomené díly leží dál)
+	var ovn = m.find_child("OldVoxie1979", true, false)
+	if ovn:
+		var d2 = GLTFDocument.new(); var s2 = GLTFState.new(); d2.append_from_file("/home/user/7-nights-at-voxie-s/NaV2_OriginalStory/models/old_voxie_endo.glb", s2)
+		var en: Node3D = d2.generate_scene(s2); en.name = "OldVoxieEndo"; ovn.get_parent().add_child(en); en.global_transform = ovn.global_transform
+		for c in ovn.get_children(): if not String(c.name).begins_with("Lost"): c.queue_free()
+	# 8c) Hollow Bunny: bez plachty, stojí v jiné části dílny
+	var cov = m.find_child("HollowBunnyCover", true, false); if cov: cov.queue_free()
+	var hb = m.find_child("HollowBunnyHidden", true, false)
+	if hb:
+		var g = hb.global_transform; g.origin = Vector3(-16.9, 0, 19.6) + SH; g.basis = Basis(Vector3.UP, PI * 0.75) * Basis().scaled(g.basis.get_scale())
+		hb.global_transform = g
+	await process_frame
 	# 9) uložit
 	var doc = GLTFDocument.new(); var gs = GLTFState.new()
 	doc.append_from_scene(m, gs)
@@ -127,7 +140,7 @@ func _init():
 	root.add_child(e)
 	var cam = Camera3D.new(); cam.fov = 65; root.add_child(cam)
 	var fl = SpotLight3D.new(); fl.spot_angle = 26; fl.spot_range = 22; fl.light_energy = 6; fl.light_color = Color(1, 0.93, 0.8); fl.shadow_enabled = true; cam.add_child(fl); fl.position = Vector3(0.15, -0.1, 0)
-	var shots = [["toalety", Vector3(-11.5, 1.6, 9), Vector3(-15.5, 0.6, 3)], ["herna", Vector3(13, 1.7, 8), Vector3(24, 0.7, 2)], ["podium", Vector3(0, 1.7, 3), Vector3(0, 0.9, -8)], ["kuchyne", Vector3(10.5, 1.7, 15), Vector3(17, 0.4, 20)], ["kanystr", Vector3(15.5, 0.85, 15.3), Vector3(14.7, 0.08, 14.5)], ["kancelar", Vector3(0.6, 1.25, 18.4), Vector3(-3, 1.0, 18.6)], ["chodba", Vector3(-25, 1.6, 11.5), Vector3(28, 1.0, 11.5)]]
+	var shots = [["toalety", Vector3(-11.5, 1.6, 9), Vector3(-15.5, 0.6, 3)], ["herna", Vector3(13, 1.7, 8), Vector3(24, 0.7, 2)], ["podium", Vector3(0, 1.7, 3), Vector3(0, 0.9, -8)], ["kuchyne", Vector3(10.5, 1.7, 15), Vector3(17, 0.4, 20)], ["kanystr", Vector3(15.5, 0.85, 15.3), Vector3(14.7, 0.08, 14.5)], ["kancelar", Vector3(0.6, 1.25, 18.4), Vector3(-3, 1.0, 18.6)], ["chodba", Vector3(-25, 1.6, 11.5), Vector3(28, 1.0, 11.5)], ["dilna", Vector3(-11, 1.7, 15), Vector3(-16.5, 0.8, 19.5)], ["dilna_endo", Vector3(-12, 1.5, 15.5), Vector3(-14, 0.5, 18.5)]]
 	for s in shots:
 		if s[0] == "kanystr":
 			print("K ", K.global_position)
