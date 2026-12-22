@@ -18,19 +18,19 @@ func build():
 	box(r, Vector3(0.14, 0.2, 0.02), steel, Vector3(0, 0, 0.01), Vector3.ZERO, "WallPlate")
 	for p in [Vector2(-0.05,0.07), Vector2(0.05,0.07), Vector2(-0.05,-0.07), Vector2(0.05,-0.07)]:
 		cyl(r, 0.008, 0.01, dark, Vector3(p.x, p.y, 0.024), Vector3(PI/2,0,0), "Screw")
-	cyl(r, 0.018, 0.2, steel, Vector3(0, 0, 0.11), Vector3(PI/2,0,0), "Arm")
-	sph(r, 0.03, dark, Vector3(0, 0, 0.21), "Joint")
+	cyl(r, 0.018, 0.3, steel, Vector3(0, 0, 0.16), Vector3(PI/2,0,0), "Arm")
+	sph(r, 0.03, dark, Vector3(0, 0, 0.31), "Joint")
 	# hlava kamery (Pivot pro otáčení ve hře)
-	var head = Node3D.new(); head.name = "Pivot"; r.add_child(head); head.position = Vector3(0, -0.03, 0.21); head.rotation = Vector3(0.3, 0, 0)
-	box(head, Vector3(0.11, 0.1, 0.3), beige, Vector3(0, -0.055, 0.1), Vector3.ZERO, "Body")
-	box(head, Vector3(0.13, 0.012, 0.36), beige, Vector3(0, 0.001, 0.13), Vector3.ZERO, "SunShield")
+	var head = Node3D.new(); head.name = "Pivot"; r.add_child(head); head.position = Vector3(0, 0.0, 0.31); head.rotation = Vector3(0.3, 0, 0)
+	box(head, Vector3(0.11, 0.1, 0.3), beige, Vector3(0, -0.015, 0.04), Vector3.ZERO, "Body")
+	box(head, Vector3(0.13, 0.012, 0.36), beige, Vector3(0, 0.041, 0.07), Vector3.ZERO, "SunShield")
 	for sx in [-1, 1]:
-		box(head, Vector3(0.006, 0.05, 0.34), beige, Vector3(sx*0.062, -0.02, 0.13), Vector3.ZERO, "ShieldSide")
-	box(head, Vector3(0.115, 0.02, 0.02), dark, Vector3(0, -0.055, -0.055), Vector3.ZERO, "BackCap")
-	cyl(head, 0.038, 0.06, dark, Vector3(0, -0.055, 0.28), Vector3(PI/2,0,0), "LensBarrel")
-	cyl(head, 0.03, 0.006, mat(Color(0.05,0.08,0.15),0,0.05,0.5), Vector3(0, -0.055, 0.312), Vector3(PI/2,0,0), "Glass")
-	sph(head, 0.012, mat(Color(1,0.05,0.05),4.0), Vector3(0.035, -0.055, -0.067), "RecLed")
-	box(head, Vector3(0.05, 0.02, 0.003), mat(Color(0.15,0.15,0.6)), Vector3(0.0561, -0.055, 0.1), Vector3(0,PI/2,0), "Label")
+		box(head, Vector3(0.006, 0.05, 0.34), beige, Vector3(sx*0.062, 0.02, 0.07), Vector3.ZERO, "ShieldSide")
+	box(head, Vector3(0.115, 0.02, 0.02), dark, Vector3(0, -0.015, -0.115), Vector3.ZERO, "BackCap")
+	cyl(head, 0.038, 0.06, dark, Vector3(0, -0.015, 0.22), Vector3(PI/2,0,0), "LensBarrel")
+	cyl(head, 0.03, 0.006, mat(Color(0.05,0.08,0.15),0,0.05,0.5), Vector3(0, -0.015, 0.252), Vector3(PI/2,0,0), "Glass")
+	sph(head, 0.012, mat(Color(1,0.05,0.05),4.0), Vector3(0.035, -0.015, -0.127), "RecLed")
+	box(head, Vector3(0.05, 0.02, 0.003), mat(Color(0.15,0.15,0.6)), Vector3(0.0561, -0.015, 0.04), Vector3(0,PI/2,0), "Label")
 	# kabel ze zad kamery do zdi
 	return r
 func _init():
@@ -38,7 +38,7 @@ func _init():
 	var doc = GLTFDocument.new(); var st = GLTFState.new(); doc.append_from_scene(c, st); doc.write_to_filesystem(st, "out/bezpecnostni_kamera.glb")
 	root.add_child(c)
 	var wall = box(root, Vector3(2, 2, 0.05), mat(Color(0.18,0.14,0.22)), Vector3(0, 0, -0.025))
-	var cam = Camera3D.new(); root.add_child(cam); cam.fov = 40; cam.look_at_from_position(Vector3(0.75, 0.1, 0.8), Vector3(0, -0.08, 0.2))
+	var cam = Camera3D.new(); root.add_child(cam); cam.fov = 40; cam.look_at_from_position(Vector3(0.85, 0.15, 0.95), Vector3(0, -0.05, 0.3))
 	var e = Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.03,0.02,0.05); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.5,0.45,0.6); e.ambient_light_energy = 0.5; e.glow_enabled = true
 	var we = WorldEnvironment.new(); we.environment = e; root.add_child(we)
 	var sun = DirectionalLight3D.new(); root.add_child(sun); sun.rotation = Vector3(-0.6, 0.7, 0); sun.light_energy = 1.0
