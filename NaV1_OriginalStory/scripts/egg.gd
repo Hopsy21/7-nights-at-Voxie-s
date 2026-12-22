@@ -1,4 +1,5 @@
 extends Node
+const GS := preload("res://scripts/game.gd")
 ## Easter egg „Po zavíračce" (po konci 7. noci):
 ##  A) hraješ za Voxieho (uvnitř pan Vojtěch) – D. lije v kanceláři benzín, zkusíš ho zastavit → ERROR + BSOD
 ##  B) hraješ za Cocou (uvnitř Ema) – Voxie leží na zemi, za tebou stojí D. → utrhne hlavu → ERROR + BSOD
@@ -90,7 +91,7 @@ func start() -> void:
 	_base("voxie")
 	var G = game.G
 	game.roam.eye = 1.9
-	game.roam.pos = Vector3(0, 1.6, -21.0)
+	game.roam.pos = GS.RM(Vector3(0, 1.6, -21.0))
 	game.roam.yaw = PI
 	game.COC.root.visible = true
 	game.set_spot(game.COC, "m1A")
@@ -107,11 +108,11 @@ func start() -> void:
 func start_cocoa() -> void:
 	_base("cocoa")
 	game.roam.eye = 1.55
-	game.roam.pos = Vector3(0, 1.6, -14.6)
+	game.roam.pos = GS.RM(Vector3(0, 1.6, -14.6))
 	game.roam.yaw = 0.0
 	game.VOX.root.visible = true
 	game.hint("Teď jsi Ema – uvnitř Cocoy. Voxie leží na zemi a nehýbe se…")
-	day._place("D.", Vector3(0.2, 0, -12.9), PI)
+	day._place("D.", GS.RM(Vector3(0.2, 0, -12.9)), PI)
 	day.npcs["D."].rig.root.visible = false
 	E.ph = "look"
 	E.ghost = 0.0
@@ -400,7 +401,7 @@ func render_extra(t: float) -> void:
 	if E.part == "cocoa":
 		# Voxie leží mrtvý na zemi
 		game.VOX.root.visible = true
-		game.VOX.root.position = Vector3(0.3, 0.25, -17.2)
+		game.VOX.root.position = GS.RM(Vector3(0.3, 0.25, -17.2))
 		game.VOX.root.rotation = Vector3(-PI / 2, 0.4, 0)
 		game.VOX.pose(t, "broken", 0.0)
 		for m in game.vox_eyes:

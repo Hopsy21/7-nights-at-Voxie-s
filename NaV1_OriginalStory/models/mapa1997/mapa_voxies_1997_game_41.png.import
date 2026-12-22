@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://pdnvbu65khl6"
+path="res://.godot/imported/mapa_voxies_1997_game_41.png-01fb950fce8ac588086b11938d7e88a0.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "1dbdd84d5c72fb1c0aece2fde4b200af"
+}
+
+[deps]
+
+source_file="res://models/mapa1997/mapa_voxies_1997_game_41.png"
+dest_files=["res://.godot/imported/mapa_voxies_1997_game_41.png-01fb950fce8ac588086b11938d7e88a0.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

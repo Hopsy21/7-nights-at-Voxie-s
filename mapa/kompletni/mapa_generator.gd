@@ -93,21 +93,31 @@ func security_office(p):
 		wall_z(o, sx * 3.0, Z0, Z1, [[17.7, 19.3]], H, wl, "OfficeWall" + side)
 		box(o, Vector3(0.2, H - 2.3, 1.6), wl, Vector3(sx * 3.0, 2.3 + (H - 2.3) / 2, 18.5), Vector3.ZERO, "DoorTop" + side)
 		# ocelová roleta dveří (nahoře = otevřeno), světlo do chodby, tlačítka
-		var sh = box(o, Vector3(0.08, 2.3, 1.6), mat(Color(0.45, 0.46, 0.48), 0.4, 0.6), Vector3(sx * 2.92, 2.3 + 1.15 - 0.05, 18.5), Vector3.ZERO, "Shut" + side)
-		var pan = Node3D.new(); pan.name = "Pan" + side; o.add_child(pan); pan.position = Vector3(sx * 2.88, 1.3, 17.3)
+		var sh = Node3D.new(); sh.name = "Shut" + side; o.add_child(sh); sh.position = Vector3(sx * 2.92, 2.5, 18.5)
+		box(sh, Vector3(0.08, 2.3, 1.6), mat(Color(0.45, 0.46, 0.48), 0.4, 0.6), Vector3(0, 1.15, 0), Vector3.ZERO, "ShutterMesh")
+		var pan = Node3D.new(); pan.name = "Panel" + side; o.add_child(pan); pan.position = Vector3(sx * 2.88, 1.3, 17.3)
 		box(pan, Vector3(0.05, 0.5, 0.22), mat(Color(0.2, 0.2, 0.22), 0.5), Vector3.ZERO, Vector3.ZERO, "Panel")
-		box(pan, Vector3(0.06, 0.12, 0.12), mat(Color(0.9, 0.1, 0.1), 0.4, 0, 1.5), Vector3(0, 0.12, 0), Vector3.ZERO, "BtnDoor" + side)
-		box(pan, Vector3(0.06, 0.12, 0.12), mat(Color(0.95, 0.95, 0.9), 0.4, 0, 1.5), Vector3(0, -0.12, 0), Vector3.ZERO, "BtnLight" + side)
+		box(pan, Vector3(0.06, 0.12, 0.12), mat(Color(0.9, 0.1, 0.1), 0.4, 0, 1.5), Vector3(0, 0.12, 0), Vector3.ZERO, "Pan" + side + "D")
+		box(pan, Vector3(0.06, 0.12, 0.12), mat(Color(0.95, 0.95, 0.9), 0.4, 0, 1.5), Vector3(0, -0.12, 0), Vector3.ZERO, "Pan" + side + "L")
 		box(o, Vector3(0.25, 0.08, 0.25), mat(Color(1, 0.95, 0.8), 0.3, 0, 2.0), Vector3(sx * 4.1, 2.85, 18.5), Vector3.ZERO, "HallLight" + side)
 		box(o, Vector3(2.1, 0.012, 0.05), trim, Vector3(sx * 3.0, 1.15, 16.8), Vector3(0, PI / 2, 0), "Trim")
 	# nábytek: stůl hlídače, počítač 1997, větrák, telefon je na stole
-	var dk = room(o, "rekvizity/stul_hlidace.glb", Vector3(0, 0, 17.0), 0, "GuardDesk")
+	var dk = room(o, "rekvizity/stul_hlidace.glb", Vector3(0, 0, 18.9), 0, "GuardDesk")
 	for n in dk.find_children("*", "", true, false):  # bez zadní desky a skříněk: hráč vidí pod stůl
 		if n.name.begins_with("Modesty") or n.name.begins_with("Pedestal") or n.name.begins_with("Drawer") or n.name.begins_with("Handle"): n.queue_free()
+	var lamp = dk.find_child("Lamp", true, false)
+	if lamp:  # stínidlo svítí na stůl, ne do očí
+		lamp.rotation.y = PI + 0.5; lamp.position.z = 0.25
+	var phone = dk.find_child("Phone", true, false)
+	if phone:  # tlačítka k hráči, sluchátko položené ve vidlici
+		phone.rotation.y = PI + 0.35; phone.position.z = -0.05
+		var hs = phone.find_child("Handset", true, false)
+		if hs: hs.position = Vector3(0, 0.085, 0.07); hs.scale = Vector3(1, 1.4, 1.6)
+		for c in phone.find_children("Cord*", "", true, false): c.position.y = 0.02
 	for sx in [-0.85, 0.85]:
-		for sz in [-0.38, 0.38]: box(o, Vector3(0.05, 0.76, 0.05), mat(Color(0.32, 0.36, 0.34), 0.45, 0.6), Vector3(sx, 0.38, 17.0 + sz), Vector3.ZERO, "DeskLeg")
-	var pc = room(o, "pocitac/pocitac_1997.glb", Vector3(-0.15, 0.78, 17.0), 0, "CRT")
-	var fn = room(o, "rekvizity/vetrak_1997.glb", Vector3(0.65, 0.78, 16.85), -0.4, "Fan")
+		for sz in [-0.38, 0.38]: box(o, Vector3(0.05, 0.76, 0.05), mat(Color(0.32, 0.36, 0.34), 0.45, 0.6), Vector3(sx, 0.38, 18.9 + sz), Vector3.ZERO, "DeskLeg")
+	var pc = room(o, "pocitac/pocitac_1997.glb", Vector3(-0.15, 0.78, 18.9), 0, "CRT")
+	var fn = room(o, "rekvizity/vetrak_1997.glb", Vector3(0.65, 0.78, 18.75), -0.4, "Fan")
 	# plakáty na zdech kanceláře
 	for k in 3:
 		quad(o, Vector2(1.0, 0.25), mat(Color.WHITE, 0.5, 0, 0, label_tex(["CELEBRATE!", "SAFETY FIRST", "NIGHT SHIFT"][k], [Color(0.9, 0.1, 0.4), Color(0.9, 0.7, 0.1), Color(0.2, 0.3, 0.7)][k], Color(1, 1, 1))), Vector3(-1.6 + k * 1.6, 2.1, Z1 - 0.11), Vector3(0, PI, 0), "OfficePoster")
@@ -182,6 +192,9 @@ func build():
 func _init():
 	var p = build()
 	var doc = GLTFDocument.new(); var st = GLTFState.new(); doc.append_from_scene(p, st); doc.write_to_filesystem(st, "out/mapa_voxies_1997.glb")
+	var gw = Node3D.new(); gw.name = "VoxiesMap1997Game"; var gp = p.duplicate(); gw.add_child(gp); gp.position = Vector3(0, 0, -18.5)
+	for v in gp.find_children("View", "Camera3D", true, false): v.free()
+	var d2 = GLTFDocument.new(); var s2 = GLTFState.new(); d2.append_from_scene(gw, s2); d2.write_to_filesystem(s2, "out/mapa_voxies_1997_game.glb")
 	root.add_child(p)
 	var e = Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.02, 0.02, 0.03); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.6, 0.6, 0.62); e.ambient_light_energy = 0.7
 	var we = WorldEnvironment.new(); we.environment = e; root.add_child(we)

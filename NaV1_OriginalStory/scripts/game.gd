@@ -11,6 +11,18 @@ const DESK_SPOT := Vector3(0, 0, 2.2)
 const SHOW_Z := 44.0
 # poměr intenzit světel three.js -> Godot
 const LK := 0.16
+# přepočet souřadnic ze staré mapy (Remaster) do nové mapy 1997
+static var REMAP: Array = []
+static func RM(v: Vector3) -> Vector3:
+	if REMAP.is_empty():
+		REMAP = JSON.parse_string(FileAccess.get_file_as_string("res://data/remap.json"))
+	for m in REMAP:
+		if v.x >= m[0] and v.x <= m[1] and v.z >= m[2] and v.z <= m[3]:
+			return Vector3(lerpf(m[4], m[5], (v.x - m[0]) / (m[1] - m[0])), v.y, lerpf(m[6], m[7], (v.z - m[2]) / (m[3] - m[2])))
+	return v
+static func RM2(v: Vector2) -> Vector2:
+	var r := RM(Vector3(v.x, 0, v.y))
+	return Vector2(r.x, r.z)
 
 var T: Dictionary                 # texty a data z Remasteru (data/texts.json)
 var AUD: Dictionary               # zvuky a hlasy (data/audio.json)
@@ -180,8 +192,16 @@ func _build_scene() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	we.environment = env
 	add_child(we)
-	world = load("res://models/remaster_world.glb").instantiate()
+	world = load("res://models/mapa1997/mapa_voxies_1997_game.glb").instantiate()
 	add_child(world)
+	var old_world: Node3D = load("res://models/remaster_world.glb").instantiate()
+	add_child(old_world)
+	for l in old_world.find_children("*", "Light3D", true, false):
+		l.queue_free()
+	for mi in old_world.find_children("*", "MeshInstance3D", true, false):
+		var bb: AABB = mi.global_transform * mi.get_aabb() if mi.is_inside_tree() else mi.get_aabb()
+		if bb.get_center().z < 30.0:
+			mi.visible = false
 	for l in world.find_children("*", "Light3D", true, false):
 		l.queue_free()
 	office.crt = world.find_child("CRT", true, false)
@@ -205,7 +225,8 @@ func _build_scene() -> void:
 	crt_img = Image.create(256, 192, false, Image.FORMAT_RGBA8)
 	crt_tex = ImageTexture.create_from_image(crt_img)
 	crt_font = make_font()
-	var crt_m = _first_mesh(office.crt)
+	var crt_scr = office.crt.find_child("Screen", true, false) if office.crt else null
+	var crt_m = crt_scr if crt_scr is MeshInstance3D else _first_mesh(office.crt)
 	if crt_m:
 		var cm = StandardMaterial3D.new()
 		cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -223,12 +244,12 @@ func _build_scene() -> void:
 	office_lamp = _omni(Color("#ffd9a0"), 9, 9, Vector3(0, 2.8, 0.4))
 	office_lamp.shadow_enabled = true
 	room_light = _omni(Color("#fff0d8"), 18, 26, Vector3.ZERO)
-	hall_l = _spot(Color("#ffe7b0"), 0, 14, 0.55, Vector3(-5, 2.9, 1.2), Vector3(-5, 0, -2.5))
-	hall_r = _spot(Color("#ffe7b0"), 0, 14, 0.55, Vector3(5, 2.9, 1.2), Vector3(5, 0, -2.5))
+	hall_l = _spot(Color("#ffe7b0"), 0, 14, 0.55, Vector3(-4.1, 2.9, 1.2), Vector3(-4.1, 0, -4.5))
+	hall_r = _spot(Color("#ffe7b0"), 0, 14, 0.55, Vector3(4.1, 2.9, 1.2), Vector3(4.1, 0, -4.5))
 	red_light = _omni(Color(1, 0.06, 0.06), 0, 6, Vector3.ZERO)
-	stage_spot = _spot(Color(1, 0, 1), 0, 40, 0.75, Vector3(0, 3.8, -23.2), Vector3(0, 0.5, -27.6))
-	stage_fill = _omni(Color(1, 0, 1), 0, 14, Vector3(0, 3.2, -26))
-	door_glow = _omni(Color("#a0c0ff"), 0, 4, Vector3(-4.6, 1.9, 0))
+	stage_spot = _spot(Color(1, 0, 1), 0, 40, 0.75, Vector3(0, 4.5, -21.5), Vector3(0, 1.0, -25.5))
+	stage_fill = _omni(Color(1, 0, 1), 0, 14, Vector3(0, 3.5, -24.5))
+	door_glow = _omni(Color("#a0c0ff"), 0, 4, Vector3(-3.6, 1.9, 0))
 	spark_light = _omni(Color("#8fd0ff"), 0, 6, Vector3.ZERO)
 	for id in CAMS:
 		var c: Dictionary = CAMS[id]
@@ -337,35 +358,17 @@ func place_model(path: String, h: float, pos: Vector3, yaw: float, parent: Node3
 
 func _build_props() -> void:
 	# staré automaty z mapy vyjmuty – nahradí je nové modely
-	for n in world.find_children("Arcade_Cabinet_Fixed*", "Node3D", true, false):
-		n.visible = false
 	# --- kuchyně pizzerie: pec s lopatou (nahrazuje starou krabicovou pec), objednávkový lístek (místo terminálu) ---
-	place_model("res://models/nove/pizza_pec.glb", 1.9, Vector3(-20.75, 0, -17), PI / 2)
-	oven_mouth = _omni(Color("#ff6a1a"), 0, 4, Vector3(-20.0, 0.9, -17))
-	order_ticket = place_model("res://models/nove/objednavka.glb", 0.32, Vector3(-16, 1.1, -21.0), 0)
-	# pizza na stole v kanceláři (úkol 3. noci) a pizza, kterou nosí Cocoa
-	pizza_desk = place_model("res://models/nove/pizza_cela.glb", 0.05, Vector3(-0.5, 0.82, 0.35), 0)
+	# pec, pizzy na stolech a kancelář pana Vojtěcha jsou přímo v nové mapě 1997
+	oven_mouth = _omni(Color("#ff6a1a"), 0, 4, Vector3(10.0, 0.9, 0.0))
+	order_ticket = place_model("res://models/nove/objednavka.glb", 0.32, Vector3(10.8, 0.98, 3.9), 0)
+	pizza_desk = place_model("res://models/nove/pizza_cela.glb", 0.05, Vector3(-0.5, 0.8, 0.3), 0)
 	pizza_desk.visible = false
 	coco_pizza = place_model("res://models/nove/pizza_cela.glb", 0.05, Vector3(0.8, 0.84, 0.55), 0)
 	coco_pizza.visible = false
-	for p in [[-19, -18, 0], [-15, -13, 1], [-12, -15.5, 0]]:
-		if p[2] == 0:
-			place_model("res://models/nove/pizza_cela.glb", 0.05, Vector3(p[0], 0.83, p[1]), randf() * TAU)
-		else:
-			for j in 2:
-				place_model("res://models/nove/pizza_kousek.glb", 0.035, Vector3(p[0] + (j - 0.5) * 0.4, 0.83, p[1] + 0.15), randf() * TAU)
-	# --- vchod: nová fialová pokladna místo staré krabicové (Kapitán Ticket ve výdeji lístků zůstává) ---
-	# (nová pokladna z models/nove vyjmuta – zůstává původní z mapy)
-	# --- kancelář pana Vojtěcha (zamčená místnost X za skladem) ---
-	place_model("res://models/nove/psaci_stul.glb", 1.5, Vector3(16.0, 0, 3.6), PI)
-	place_model("res://models/nove/zidle.glb", 1.25, Vector3(16.0, 0, 4.7), PI)
-	place_model("res://models/nove/knihovna.glb", 2.1, Vector3(21.55, 0, 1.4), -PI / 2)
-	place_model("res://models/nove/trezor.glb", 0.95, Vector3(21.2, 0, 5.2), -PI * 0.75)
-	place_model("res://models/nove/kartoteka.glb", 1.35, Vector3(10.55, 0, 4.6), PI / 2)
-	place_model("res://models/nove/kartoteka.glb", 1.35, Vector3(10.55, 0, 3.6), PI / 2)
-	var vl = _omni(Color("#ffcf8a"), 6, 7, Vector3(16, 2.6, 2.8))
+	var vl = _omni(Color("#ffcf8a"), 6, 7, Vector3(-24, 2.6, -11.5))
 	# --- sekera (noc 7) a sekera v ruce ---
-	axe_mesh = place_model("res://models/axe.glb", 1.0, Vector3(21.2, 0, -6.5), 0)
+	axe_mesh = place_model("res://models/axe.glb", 1.0, Vector3(-16.5, 0, 2.0), 0)
 	axe_mesh.rotation.z = 0.25
 	axe_mesh.visible = false
 	held_axe = Node3D.new()
@@ -379,7 +382,7 @@ func _build_props() -> void:
 	var pm = QuadMesh.new()
 	pm.size = Vector2(0.7, 0.45)
 	paper.mesh = pm
-	paper.position = Vector3(-1.3, 1.05, -2.92)
+	paper.position = Vector3(-2.3, 1.05, -2.38)
 	paper.rotation.z = -0.05
 	add_child(paper)
 
@@ -1254,8 +1257,6 @@ func _build_nav() -> void:
 	for o in ob:
 		var cx: float = (o[0] + o[2]) / 2.0
 		var cz: float = (o[1] + o[3]) / 2.0
-		if cx > -15.1 and cx < -12.0 and cz > -1.3 and cz < 1.3:
-			continue
 		OBST.append({"x0": o[0], "z0": o[1], "x1": o[2], "z1": o[3], "ai": o[4] == 1, "hop": o[5] == 1})
 	for gg in GAPS:
 		if gg.door != null:
@@ -1281,7 +1282,7 @@ static func in_r(x: float, z: float, r: Array) -> bool:
 func walkable(x: float, z: float) -> bool:
 	if DEV.noclip:
 		return true
-	if x > -1.95 and x < 1.95 and z > -0.2 and z < 1.35:
+	if x > -1.0 and x < 1.0 and z > -0.05 and z < 0.85:
 		return false
 	for r in WALK:
 		if in_r(x, z, r):
@@ -1321,7 +1322,7 @@ func toggle_roam() -> void:
 		if G.light != null:
 			set_light(null)
 		roam.on = true
-		roam.pos = Vector3(0, 1.6, 2.2)
+		roam.pos = RM(Vector3(0, 1.6, 2.2))
 		roam.yaw = G.look
 		roam.pitch = 0.0
 		roam.flash = not G.out
@@ -2013,11 +2014,11 @@ func choose(next) -> void:
 # ====================================================================
 #  NOC 4 · OPRAVA COCOY (polovodič VX84, Ema, jiskry)
 # ====================================================================
-const STORAGE_SPOT := Vector2(11.9, -0.35)
-const REP_BENCH := Vector3(10.62, -5.6, PI / 2)
-const REP_SEAT := Vector2(12.55, -5.6)
-const REP_SPOT := Vector2(14.0, -5.6)
-const REP_PROTO := Vector3(16.45, -6.45, -0.5)
+var STORAGE_SPOT := RM2(Vector2(11.9, -0.35))
+var REP_BENCH: Vector3 = (func(): var q = RM2(Vector2(10.62, -5.6)); return Vector3(q.x, q.y, -PI / 2)).call()
+var REP_SEAT := Vector2(-12.5, -0.3)
+var REP_SPOT := Vector2(-12.5, -1.3)
+var REP_PROTO: Vector3 = (func(): var q = RM2(Vector2(16.45, -6.45)); return Vector3(q.x, q.y, -0.5 + PI)).call()
 var REPO = {"seat": null, "chip": null, "seat_mats": [], "seat_own": null, "fin_obst": false}
 
 func _build_n4() -> void:
@@ -2597,7 +2598,7 @@ func _shots() -> void:
 	toggle_cams()
 	await _wait(1.0)
 	await _shot("cam1A")
-	for c in ["2", "5", "4", "3"]:
+	for c in ["2", "4", "3"]:
 		select_cam(c)
 		await _wait(0.8)
 		await _shot("cam" + c)
@@ -2607,23 +2608,23 @@ func _shots() -> void:
 	scene_ = "play"
 	G.t = 30
 	toggle_roam()
-	roam.pos = Vector3(-15.5, 1.6, -17.5)
+	roam.pos = RM(Vector3(-15.5, 1.6, -17.5))
 	roam.yaw = PI * 0.75
 	await _wait(1.0)
 	await _shot("kitchen")
-	roam.pos = Vector3(-16, 1.6, -19.6)
+	roam.pos = RM(Vector3(-16, 1.6, -19.6))
 	await _wait(0.5)
 	await _shot("kitchen_order")
-	roam.pos = Vector3(-14, 1.6, 4.5)
+	roam.pos = RM(Vector3(-14, 1.6, 4.5))
 	roam.yaw = 0.0
 	await _wait(0.5)
 	await _shot("vchod")
-	roam.pos = Vector3(-13, 1.6, -5)
+	roam.pos = RM(Vector3(-13, 1.6, -5))
 	roam.yaw = PI / 2
 	await _wait(0.5)
 	await _shot("pokladna")
 	DEV.noclip = true
-	roam.pos = Vector3(14, 1.6, 0.0)
+	roam.pos = RM(Vector3(14, 1.6, 0.0))
 	roam.yaw = -PI * 0.8
 	await _wait(0.5)
 	await _shot("vojtech")
@@ -2634,7 +2635,7 @@ func _shots() -> void:
 	new_game(4)
 	scene_ = "play"
 	toggle_roam()
-	roam.pos = Vector3(14.2, 1.6, -5.6)
+	roam.pos = RM(Vector3(14.2, 1.6, -5.6))
 	roam.yaw = PI / 2
 	await _wait(0.6)
 	spark_burst(rep_chest(), 40, 1.2)
@@ -2712,12 +2713,12 @@ func _shots_cocoa() -> void:
 	scene_ = "play"
 	toggle_roam()
 	DEV.noclip = true
-	roam.pos = Vector3(15.3, 1.6, -9.6)
+	roam.pos = RM(Vector3(15.3, 1.6, -9.6))
 	roam.yaw = 0.0
 	roam.pitch = -0.15
 	await _wait(1.5)
 	await _shot("coc_a")
-	roam.pos = Vector3(15.0, 1.6, -11.0)
+	roam.pos = RM(Vector3(15.0, 1.6, -11.0))
 	await _wait(1.0)
 	await _shot("coc_b")
 	get_tree().quit()
@@ -2774,13 +2775,13 @@ func _shots_day() -> void:
 	await _wait(1.0)
 	day.start_day(1)
 	await _wait(1.0)
-	roam.pos = Vector3(-13, 1.6, -18.5)
+	roam.pos = RM(Vector3(-13, 1.6, -18.5))
 	roam.yaw = PI * 0.6
 	await _wait(0.6)
 	await _shot("d1_kitchen")
 	day.start_day(2)
 	await _wait(0.6)
-	roam.pos = Vector3(-14, 1.6, -9.5)
+	roam.pos = RM(Vector3(-14, 1.6, -9.5))
 	roam.yaw = 0.3
 	await _wait(0.6)
 	await _shot("d2_kids")
@@ -2790,7 +2791,7 @@ func _shots_day() -> void:
 	day.S.lt = 0.01
 	await _wait(0.2)
 	day.on_work_done("d_panel")
-	roam.pos = Vector3(0, 1.6, -19.5)
+	roam.pos = RM(Vector3(0, 1.6, -19.5))
 	roam.yaw = 0.0
 	roam.pitch = 0.05
 	await _wait(1.0)
@@ -2799,14 +2800,14 @@ func _shots_day() -> void:
 	day.start_day(4)
 	await _wait(0.3)
 	day._fx("argue_setup", {})
-	roam.pos = Vector3(15.4, 1.6, -2.8)
+	roam.pos = RM(Vector3(15.4, 1.6, -2.8))
 	roam.yaw = 0.2
 	roam.pitch = -0.1
 	await _wait(0.6)
 	await _shot("d4_argue")
 	day.start_day(5)
 	await _wait(0.5)
-	roam.pos = Vector3(-0.5, 1.6, 2.2)
+	roam.pos = RM(Vector3(-0.5, 1.6, 2.2))
 	roam.yaw = -1.0
 	await _wait(0.5)
 	await _shot("d5_office")
@@ -2815,7 +2816,7 @@ func _shots_day() -> void:
 	day.S.lines = []
 	day.S.lt = 0.01
 	await _wait(0.3)
-	roam.pos = Vector3(-5, 1.6, -1.5)
+	roam.pos = RM(Vector3(-5, 1.6, -1.5))
 	roam.yaw = 0.0
 	roam.pitch = -0.3
 	await _wait(0.5)
@@ -2832,7 +2833,7 @@ func _shots_day() -> void:
 	new_game(4)
 	scene_ = "play"
 	toggle_roam()
-	roam.pos = Vector3(14.6, 1.6, -5.0)
+	roam.pos = RM(Vector3(14.6, 1.6, -5.0))
 	roam.yaw = PI / 2 + 0.3
 	await _wait(0.8)
 	await _shot("n4_seat")
@@ -2840,7 +2841,7 @@ func _shots_day() -> void:
 	DEV.noclip = true
 	start_night(1)
 	await _wait(0.3)
-	roam.pos = Vector3(16.0, 1.6, 6.5)
+	roam.pos = RM(Vector3(16.0, 1.6, 6.5))
 	roam.yaw = 0.0
 	G.dinter = []
 	await _wait(0.5)
@@ -2851,7 +2852,7 @@ func _shots_egg() -> void:
 	await _wait(1.0)
 	day.start_day(2)
 	await _wait(0.5)
-	roam.pos = Vector3(-14, 1.6, -10.5)
+	roam.pos = RM(Vector3(-14, 1.6, -10.5))
 	roam.yaw = 0.2
 	await _wait(1.2)
 	await _shot("e_kids")
@@ -2859,7 +2860,7 @@ func _shots_egg() -> void:
 	await _wait(0.3)
 	day._fx("argue_setup", {})
 	speech = {"who": "D.", "text": "Cocoo, nech toho.", "t": 0.0, "dur": 9.0, "col": Color.WHITE, "heard": true}
-	roam.pos = Vector3(15.3, 1.6, -3.2)
+	roam.pos = RM(Vector3(15.3, 1.6, -3.2))
 	roam.yaw = 0.0
 	roam.pitch = -0.15
 	await _wait(0.8)
@@ -2869,7 +2870,7 @@ func _shots_egg() -> void:
 	roam.pitch = -1.0
 	await _wait(0.4)
 	await _shot("e_vox_body")
-	roam.pos = Vector3(-1.5, 1.6, -0.2)
+	roam.pos = RM(Vector3(-1.5, 1.6, -0.2))
 	roam.yaw = -1.3
 	roam.pitch = -0.1
 	egg.E.t = 30

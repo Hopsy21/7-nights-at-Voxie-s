@@ -1,4 +1,5 @@
 extends Node
+const GS := preload("res://scripts/game.gd")
 ## Denní směny (Den 1–7) a návštěva D. v 5 AM poslední noci.
 ## D. = bývalý noční hlídač, teď přes den správce herny. Přátelský.
 
@@ -16,7 +17,7 @@ var S = {}               # stav dne
 const D_COL := Color("#9fd0ff")
 const K_COL := Color("#ffe46b")
 
-const KIDS := [["Anička", Color("#ff6b6b"), Vector3(-19, 0, -16.9)], ["Tomáš", Color("#6bb2ff"), Vector3(-15, 0, -11.9)], ["Ella", Color("#7cff6b"), Vector3(-12, 0, -14.4)]]
+var KIDS: Array = [["Anička", Color("#ff6b6b"), GS.RM(Vector3(-19, 0, -16.9))], ["Tomáš", Color("#6bb2ff"), GS.RM(Vector3(-15, 0, -11.9))], ["Ella", Color("#7cff6b"), GS.RM(Vector3(-12, 0, -14.4))]]
 
 # ---------------------------------------------------------------- stavba
 func setup() -> void:
@@ -275,7 +276,7 @@ func after_day(n: int) -> void:
 		game.new_game(n)
 
 func _setup_people(n: int) -> void:
-	var dpos = {1: Vector3(-14.2, 0, -19.4), 2: Vector3(-13.2, 0, -12.8), 3: Vector3(2.2, 0, -21.2), 4: Vector3(-3.0, 0, -14.5), 5: Vector3(1.4, 0, 1.8), 6: Vector3(-13.2, 0, -12.8), 7: Vector3(-15.0, 0, 2.0)}
+	var dpos = {1: GS.RM(Vector3(-14.2, 0, -19.4)), 2: GS.RM(Vector3(-13.2, 0, -12.8)), 3: GS.RM(Vector3(2.2, 0, -21.2)), 4: GS.RM(Vector3(-3.0, 0, -14.5)), 5: Vector3(1.4, 0, 1.8), 6: GS.RM(Vector3(-13.2, 0, -12.8)), 7: GS.RM(Vector3(-15.0, 0, 2.0))}
 	_place("D.", dpos[n], PI)
 	if n == 2 or n == 6:
 		for k in KIDS:
@@ -328,7 +329,7 @@ func script(n: int) -> Array:
 				{"t": "say", "l": [["D.", "Fungujou… Oči svítí, pohyby sedí."], ["D.", "Jen… Voxie se na mě celou dobu díval. Jako by mě poznal."]]},
 			]
 		4:
-			var boxes = [Vector3(18.5, 0, -8.2), Vector3(20.6, 0, -4.2), Vector3(12.2, 0, -8.4)]
+			var boxes = [GS.RM(Vector3(18.5, 0, -8.2)), GS.RM(Vector3(20.6, 0, -4.2)), GS.RM(Vector3(12.2, 0, -8.4))]
 			var s = [{"t": "say", "l": [["D.", "Dneska uklidíme sklad. Bedny k regálu, ať se tam dá projít."], ["D.", "Já zatím dojdu pro Cocou do bludiště, potřebuje kontrolu."]]}, {"t": "fx", "fx": "boxes", "pts": boxes}]
 			for i in 3:
 				s.append({"t": "do", "id": "d_box" + str(i), "x": boxes[i].x, "z": boxes[i].z, "label": "📦 SROVNAT BEDNU", "need": 3, "task": "Srovnej bedny ve skladu (" + str(i) + "/3)", "fx": "box_done"})
@@ -354,7 +355,7 @@ func script(n: int) -> Array:
 			s.append({"t": "say", "l": [["D.", "Děti se ptaly, jestli Voxie zase vystoupí. Řekl jsem, že možná."], ["D.", "Zítra je poslední den. Odpočiň si."]]})
 			return s
 		7:
-			var spots = [Vector3(-5, 0, -4), Vector3(5, 0, -8), Vector3(0, 0, -15), Vector3(-6, 0, -19), Vector3(6, 0, -14), Vector3(-15, 0, -6), Vector3(-17, 0, -15), Vector3(1, 0, -6.5)]
+			var spots = [GS.RM(Vector3(-5, 0, -4)), GS.RM(Vector3(5, 0, -8)), GS.RM(Vector3(0, 0, -15)), GS.RM(Vector3(-6, 0, -19)), GS.RM(Vector3(6, 0, -14)), GS.RM(Vector3(-15, 0, -6)), GS.RM(Vector3(-17, 0, -15)), GS.RM(Vector3(1, 0, -6.5))]
 			var s = [{"t": "say", "l": [["D.", "Poslední den. Majitel chce, aby se tu všechno lesklo."], ["D.", "Tady máš mop. Vytři ty skvrny na podlaze – chodby, herna, pizzerie."]]}, {"t": "fx", "fx": "dirt", "pts": spots}]
 			var m = []
 			for i in spots.size():
@@ -477,7 +478,7 @@ func _fx(fx: String, st: Dictionary) -> void:
 			_hold("pizza")
 		"cake_on_table":
 			_hold("")
-			_spawn(make_cake(), Vector3(-15, 0.83, -13))
+			_spawn(make_cake(), GS.RM(Vector3(-15, 0.83, -13)))
 		"give", "give_pizza":
 			var p: Node3D = make_cake() if fx == "give" else game.place_model("res://models/nove/pizza_cela.glb", 0.05, Vector3.ZERO, 0)
 			if fx != "give":
@@ -494,12 +495,12 @@ func _fx(fx: String, st: Dictionary) -> void:
 		"box_done":
 			for p in props:
 				if is_instance_valid(p) and p.get_meta("id", "") == st.id:
-					p.position = Vector3(21.3, 0.28 + 0.56 * int(st.id.right(1)), -2.9)
+					p.position = GS.RM(Vector3(21.3, 0.28 + 0.56 * int(st.id.right(1)), -2.9))
 		"argue_setup":
 			game.COC.root.visible = true
-			game.COC.root.position = Vector3(14.9, 0, -5.4)
+			game.COC.root.position = GS.RM(Vector3(14.9, 0, -5.4))
 			game.COC.root.rotation.y = PI / 2
-			_place("D.", Vector3(15.75, 0, -5.4), -PI / 2)
+			_place("D.", GS.RM(Vector3(15.75, 0, -5.4)), -PI / 2)
 			npcs["D."].pose = "argue"
 			game.hint("Ze skladu je slyšet hádka…")
 		"zap":
