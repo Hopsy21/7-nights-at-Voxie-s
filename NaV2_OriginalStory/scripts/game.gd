@@ -268,7 +268,7 @@ func _adj() -> void:
 			if not dup:
 				ADJ[d.id].append({"to": o, "p": [d.x, d.z]})
 	# z kanceláře se teď chodí jen dírou přes toalety
-	EYE = Vector3(0, 1.35, RROOMS.TY.cz + 1.9)
+	EYE = Vector3(0.8, 1.42, RROOMS.TY.cz + 1.9)
 	MON = Vector3(-0.15, 1.14, 0.57)
 
 func path_to(from, to: String) -> Array:
@@ -366,6 +366,14 @@ func _build() -> void:
 	baked = false
 	building = load("res://mapa/mapa_7nav2_ruined.glb").instantiate()
 	add_child(building)
+	# výhled na dveře: suť a spadlá roleta v pravých dveřích nesmí blokovat pohled
+	for mi in building.find_children("*", "MeshInstance3D", true, false):
+		var ab: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+		var cc = ab.get_center()
+		if absf(cc.x) > 2.2 and absf(cc.x) < 3.4 and cc.z > -1.2 and cc.z < 1.2 and ab.size.y > 0.8 and cc.y > 1.0:
+			(mi as MeshInstance3D).visible = false
+	var shr = _box(Vector3(2.2, 0.05, 1.5), _mat("#3a3c40", 0.6, 0.6), Vector3(2.0, 0.05, 1.2), building)
+	shr.rotation = Vector3(0.04, 0.3, 0.06)
 	for mi in building.find_children("StageGlow*", "MeshInstance3D", true, false):
 		var m = (mi as MeshInstance3D).get_active_material(0)
 		if m is StandardMaterial3D:
@@ -621,7 +629,7 @@ func sq_update(dt: float) -> void:
 			sq_go(q.i + 1)
 	if q.i == SQ_ROUTE.size() - 1:
 		q.door += dt
-		if G.flash and G.look > 0.6 and not G.mon:
+		if G.flash and G.look < -0.6 and not G.mon:
 			q.door -= dt * 0.6
 			if randf() < dt * 0.3: sq_say("flash")
 		if q.door > maxf(5.0, 14.0 - lv * 0.4):
