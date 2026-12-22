@@ -1,0 +1,164 @@
+[
+[
+"",
+"",
+"card:VoxieWorks\npo sedmé noci",
+4.5
+],
+[
+"",
+"",
+"intro",
+6.0
+],
+[
+"O",
+"Kde... kde to jsem?",
+"wake",
+0
+],
+[
+"",
+"",
+"lights",
+3.0
+],
+[
+"K",
+"Vítej ve VoxieWorks. Konečně se potkáváme osobně.",
+"kwalk",
+0
+],
+[
+"O",
+"Pan Kroupa?! Pusťte mě! Proč jsem přivázaný?",
+"struggle",
+0
+],
+[
+"K",
+"Sedm nocí jsi pro mě pracoval. Každý šroubek, každý kabel.",
+"",
+0
+],
+[
+"K",
+"Dovol, abych ti je pořádně představil.",
+"turn",
+0
+],
+[
+"K",
+"Endo-Voxel Voxie.",
+"voxie",
+0
+],
+[
+"V",
+"S-SYSTÉM VOXIEWORKS... ONLINE.",
+"voxie",
+0
+],
+[
+"K",
+"A Endo-Voxel Hollow Bunny.",
+"bunny",
+0
+],
+[
+"B",
+"Č-č-čekali jsme na tebe... technikuuu.",
+"bunny",
+0
+],
+[
+"O",
+"Co... co po mně chcete?",
+"struggle",
+0
+],
+[
+"K",
+"Myslíš, že nevím, co jsi udělal? Ten požár v mé budově. To jsi byl ty.",
+"close",
+0
+],
+[
+"K",
+"Podpálil jsi ji. A v ní byl můj otec.",
+"",
+0
+],
+[
+"O",
+"Byl to Hollow Hare! Už to nebyl člověk!",
+"struggle",
+0
+],
+[
+"K",
+"Byl to můj táta. A ty jsi ho zabil.",
+"",
+3.2
+],
+[
+"K",
+"Takže teď za to zaplatíš.",
+"",
+0
+],
+[
+"O",
+"Co se mnou uděláte?",
+"",
+0
+],
+[
+"K",
+"Já? Nic. Ale oni potřebují někoho, kdo je bude opravovat.",
+"",
+0
+],
+[
+"K",
+"Navždy.",
+"close",
+2.8
+],
+[
+"V",
+"N-NOVÝ... TECHNIK.",
+"step",
+0
+],
+[
+"B",
+"NAVŽDY. NAVŽDY. NAVŽDY.",
+"step",
+0
+],
+[
+"K",
+"Dobrou noc.",
+"leave",
+3.5
+],
+[
+"",
+"",
+"dark",
+3.5
+],
+[
+"",
+"",
+"card:7 NIGHT'S AT VOXIE'S 5\nVOXIEWORKS",
+5.0
+],
+[
+"",
+"",
+"end",
+1.0
+]
+]
