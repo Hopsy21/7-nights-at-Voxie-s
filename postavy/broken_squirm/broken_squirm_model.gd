@@ -41,8 +41,71 @@ func subdivide(arr: Array) -> ArrayMesh:
 					for k in bc: bb.append(B[vtx[2] * bc + k]); ww.append(Wt[vtx[2] * bc + k])
 					st.set_bones(bb); st.set_weights(ww)
 				st.add_vertex(vtx[0])
+	st.generate_normals()
 	var out = st.commit()
 	return out
+
+func damage_body(b: MeshInstance3D):
+	var bx: Transform3D = b.global_transform
+	var am2 = subdivide(b.mesh.surface_get_arrays(0)); am2 = subdivide(am2.surface_get_arrays(0))
+	var md = MeshDataTool.new(); md.create_from_surface(am2, 0)
+	var nz = FastNoiseLite.new(); nz.seed = 21; nz.frequency = 2.2
+	for i in md.get_vertex_count():
+		var w = bx * md.get_vertex(i)
+		w += (bx.basis * md.get_vertex_normal(i)).normalized() * nz.get_noise_3dv(w) * 0.12
+		# promáčknutí na hrudi a rameni
+		for dc in [[Vector3(0.45, 2.4, 1.6), 0.55, 0.35], [Vector3(-0.9, 2.8, 1.0), 0.45, 0.3]]:
+			var d = w.distance_to(dc[0]) / dc[1]
+			if d < 1.0: w -= (w - Vector3(0, w.y, 0)).normalized() * (1.0 - d * d) * dc[2]
+		md.set_vertex(i, bx.affine_inverse() * w)
+	# díry: břicho, bok, pahýly ramen
+	var holes = []
+	var front_v = []; var side_r = []; var side_l = []
+	for i in md.get_vertex_count():
+		var w = bx * md.get_vertex(i); var n = (bx.basis * md.get_vertex_normal(i)).normalized()
+		if w.y > 1.0 and w.y < 3.0 and n.z > 0.7: front_v.append(w)
+		if w.y > 2.2 and w.y < 3.2 and n.x > 0.7: side_r.append(w)
+		if w.y > 2.2 and w.y < 3.2 and n.x < -0.7: side_l.append(w)
+	print("cand ", front_v.size(), " ", side_r.size(), " ", side_l.size())
+	var r0 = RandomNumberGenerator.new(); r0.seed = 5
+	if front_v.size() > 0:
+		holes.append([front_v[r0.randi() % front_v.size()], 0.4]); holes.append([front_v[r0.randi() % front_v.size()], 0.28])
+	for sd in [side_r, side_l]:
+		if sd.size() > 0:
+			var top = sd[0]
+			for v in sd: if v.y > top.y: top = v
+			holes.append([top, 0.38])
+	print("holes ", holes)
+	var st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng = RandomNumberGenerator.new(); rng.seed = 8
+	for f in md.get_face_count():
+		var c = Vector3.ZERO
+		for j in 3: c += bx * md.get_vertex(md.get_face_vertex(f, j))
+		c /= 3.0
+		var cut = false
+		for h in holes:
+			if c.distance_to(h[0]) < h[1] * (0.85 + rng.randf() * 0.3): cut = true
+		if cut: continue
+		for j in 3:
+			var vi = md.get_face_vertex(f, j)
+			st.set_uv(md.get_vertex_uv(vi)); st.set_bones(md.get_vertex_bones(vi)); st.set_weights(md.get_vertex_weights(vi)); st.add_vertex(md.get_vertex(vi))
+	st.generate_normals()
+	var nm: ArrayMesh = st.commit()
+	var mt: StandardMaterial3D = b.mesh.surface_get_material(0).duplicate(); mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	nm.surface_set_material(0, mt); b.mesh = nm
+	# uvnitř: tmavá dutina + dráty z pahýlů
+	var dark = StandardMaterial3D.new(); dark.albedo_color = Color(0.02, 0.012, 0.01); dark.cull_mode = BaseMaterial3D.CULL_FRONT
+	var cav = MeshInstance3D.new(); var cs = SphereMesh.new(); cs.radius = 1.25; cs.height = 2.6; cs.material = dark; cav.mesh = cs; cav.position = Vector3(0, 1.9, 0.3); b.get_parent().get_parent().add_child(cav)
+	var cols = [Color(0.6, 0.08, 0.05), Color(0.1, 0.1, 0.1), Color(0.7, 0.6, 0.1), Color(0.15, 0.25, 0.6)]
+	var endo = StandardMaterial3D.new(); endo.albedo_color = Color(0.35, 0.33, 0.31); endo.metallic = 0.8
+	for sx in [-1, 1]:
+		var base = Vector3(sx * 1.3, 2.65, 0.4)
+		var j = MeshInstance3D.new(); var jm = CylinderMesh.new(); jm.top_radius = 0.07; jm.bottom_radius = 0.07; jm.height = 0.5; jm.material = endo; j.mesh = jm
+		j.position = base + Vector3(sx * 0.15, 0, 0); j.rotation = Vector3(0, 0, PI / 2 + sx * 0.3); cav.get_parent().add_child(j)
+		for k in 4:
+			var wm = StandardMaterial3D.new(); wm.albedo_color = cols[k]
+			var w = MeshInstance3D.new(); var c = CylinderMesh.new(); c.top_radius = 0.02; c.bottom_radius = 0.02; c.height = rng.randf_range(0.4, 0.8); c.material = wm; w.mesh = c
+			w.position = base + Vector3(sx * 0.2, -c.height * 0.4, rng.randf_range(-0.1, 0.1)); w.rotation = Vector3(rng.randf_range(-0.3, 0.3), 0, sx * rng.randf_range(0.2, 0.6)); cav.get_parent().add_child(w)
 
 func _init():
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
@@ -137,7 +200,7 @@ func _init():
 	st.generate_normals()
 	var nm: ArrayMesh = st.commit()
 	# 4) nová textura: ohořelá + spálené okraje důlků (uloženo jako PNG)
-	var bt = burn_img(src.duplicate(), 11, 0.55)
+	var bt = burn_img(src.duplicate(), 11, 0.8)
 	for y in H:
 		for x in W:
 			var p = src.get_pixel(x, y)
@@ -147,6 +210,9 @@ func _init():
 	hm.albedo_texture = ImageTexture.create_from_image(bt); hm.cull_mode = BaseMaterial3D.CULL_DISABLED; hm.roughness = 1.0
 	nm.surface_set_material(0, hm)
 	head.mesh = nm
+	for an in ["Object_17", "Object_23"]:
+		var arm = m.find_child(an, true, false); arm.get_parent().remove_child(arm); arm.free()
+	damage_body(m.find_child("Object_29", true, false))
 	# ostatní díly: upravená textura
 	var sd = 20
 	for mi in m.find_children("*", "MeshInstance3D", true, false):
@@ -157,7 +223,7 @@ func _init():
 			if not (o is BaseMaterial3D): continue
 			var n: StandardMaterial3D = o.duplicate()
 			if n.albedo_texture:
-				var im = burn_img(n.albedo_texture.get_image(), sd, 0.45)
+				var im = burn_img(n.albedo_texture.get_image(), sd, 0.8)
 				n.albedo_texture = ImageTexture.create_from_image(im)
 				if mi.name.begins_with("Object_"): im.save_png(ProjectSettings.globalize_path(OUT + "squirm_broken_" + mi.name + ".png"))
 			else: n.albedo_color = n.albedo_color * Color(0.35, 0.28, 0.24)
@@ -171,11 +237,11 @@ func _init():
 	var gnd = Node3D.new(); gnd.name = "GuitarStuck"; m.add_child(gnd)
 	gt.get_parent().remove_child(gt); gnd.add_child(gt); gt.skeleton = NodePath(""); gt.skin = null
 	var hs = Vector3(2.7, 3.97, 1.87); var bodyp = Vector3(-1.48, 0.46, 1.87)
-	var dirv = (bodyp - hs).normalized()
-	gt.transform = Transform3D(gxf.basis, gxf.origin - hs)
+	var dirv = (hs - bodyp).normalized()
+	gt.transform = Transform3D(gxf.basis, gxf.origin - bodyp)
 	var hw = xf * center
-	var outd = Vector3(0.6, 0.7, 0.4).normalized()
-	gnd.transform = Transform3D(Basis(Quaternion(dirv, outd)), hw + Vector3(0.25, 0.35, -0.2) - outd * 0.8)
+	var outd = Vector3(0.45, 0.85, -0.25).normalized()
+	gnd.transform = Transform3D(Basis(Quaternion(dirv, outd)), hw + Vector3(0.35, 1.15, -0.35) - outd * 0.55)
 	var hf = Vector3(0, 0, 1); var hu = Vector3.UP; var hr = Vector3.RIGHT
 	var strap = m.find_child("GuitarStrap", true, false); if strap: strap.visible = false
 	# 6) rudá světla v důlcích
@@ -195,7 +261,7 @@ func _init():
 	root.size = Vector2i(1280, 720)
 	var e2 = WorldEnvironment.new(); e2.environment = Environment.new()
 	e2.environment.background_mode = Environment.BG_COLOR; e2.environment.background_color = Color(0.02, 0.008, 0.012)
-	e2.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e2.environment.ambient_light_color = Color(0.5, 0.42, 0.45); e2.environment.ambient_light_energy = 0.3
+	e2.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e2.environment.ambient_light_color = Color(0.5, 0.42, 0.45); e2.environment.ambient_light_energy = 0.55
 	e2.environment.glow_enabled = true
 	root.add_child(e2)
 	var key = SpotLight3D.new(); key.spot_range = 25; key.spot_angle = 30; key.light_energy = 5; key.light_color = Color(1, 0.85, 0.7); root.add_child(key)
@@ -203,7 +269,7 @@ func _init():
 	var cam = Camera3D.new(); root.add_child(cam)
 	var hwp = xf * center
 	cam.fov = 45
-	cam.look_at_from_position(hwp + Vector3(4.5, -0.5, 9.5), hwp + Vector3(0, -1.3, 0))
+	cam.look_at_from_position(hwp + Vector3(5.5, 0.5, 13), hwp + Vector3(0, -0.5, 0))
 	key.look_at_from_position(hwp + Vector3(3, 4, 7), hwp)
 	for k in 5: await process_frame
 	root.get_viewport().get_texture().get_image().save_png("/home/user/Project/broken_squirm_cele.png")
@@ -212,4 +278,9 @@ func _init():
 	key.look_at_from_position(hwp + hf * 4 + hu * 2.5 + hr * 1.5, hwp)
 	for k in 5: await process_frame
 	root.get_viewport().get_texture().get_image().save_png("/home/user/Project/broken_squirm_oblicej.png")
+	cam.fov = 38; key.light_energy = 9
+	cam.look_at_from_position(Vector3(2.5, 3.0, 7.5), Vector3(0, 2.0, 0.5))
+	key.look_at_from_position(Vector3(2, 5, 6), Vector3(0, 2, 0.5))
+	for k in 5: await process_frame
+	root.get_viewport().get_texture().get_image().save_png("/home/user/Project/broken_squirm_telo.png")
 	quit()
