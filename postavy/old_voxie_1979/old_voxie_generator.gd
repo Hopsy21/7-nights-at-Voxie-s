@@ -28,12 +28,33 @@ func build():
 	box(hips, Vector3(0.12, 0.05, 0.3), mat(Color(0.05, 0.03, 0.02)), Vector3(0.18, 0.13, -0.4), Vector3.ZERO, "ThighTear")
 	cyl(hips, 0.03, 0.4, endo, Vector3(0.18, 0.12, -0.4), Vector3(PI / 2, 0, 0), "ThighEndo")
 	var chest = node(hips, "chest", Vector3(0, 0.15, 0.05), Vector3(-0.38, 0.05, 0.1))
-	box(chest, Vector3(0.7, 0.75, 0.48), fur, Vector3(0, 0.38, 0), Vector3.ZERO, "Torso")
-	box(chest, Vector3(0.48, 0.5, 0.02), belly, Vector3(0, 0.36, -0.245), Vector3.ZERO, "Belly")
-	# roztržené břicho: černá díra, kovová žebra, kabely
-	box(chest, Vector3(0.26, 0.24, 0.03), mat(Color(0.04, 0.03, 0.02)), Vector3(0.06, 0.3, -0.255), Vector3(0, 0, 0.2), "BellyTear")
-	for k in 3: box(chest, Vector3(0.24, 0.025, 0.03), endo, Vector3(0.06, 0.22 + k * 0.08, -0.25), Vector3(0, 0, 0.2), "EndoRib")
-	for k in 4: cyl(chest, 0.012, 0.35, wires[k], Vector3(0.0 + k * 0.04, 0.12, -0.32), Vector3(0.9 - k * 0.15, 0, 0.3 * k - 0.4), "BellyWire")
+	# trup jako dutá skořápka – přední stěna břicha chybí
+	box(chest, Vector3(0.7, 0.75, 0.2), fur, Vector3(0, 0.38, 0.14), Vector3.ZERO, "TorsoBack")
+	for sx in [-1, 1]: box(chest, Vector3(0.1, 0.75, 0.48), fur, Vector3(sx * 0.3, 0.38, 0), Vector3.ZERO, "TorsoSide")
+	box(chest, Vector3(0.7, 0.2, 0.48), fur, Vector3(0, 0.655, 0), Vector3.ZERO, "TorsoTop")
+	box(chest, Vector3(0.7, 0.08, 0.48), fur, Vector3(0, 0.04, 0), Vector3.ZERO, "TorsoBottom")
+	# břicho chybí: otevřená dutina, uvnitř pružinové zámky (springlocks)
+	box(chest, Vector3(0.5, 0.5, 0.02), mat(Color(0.03, 0.02, 0.015)), Vector3(0, 0.33, 0.035), Vector3.ZERO, "BellyCavity")
+	for sx in [-1, 1]: box(chest, Vector3(0.04, 0.54, 0.06), mat(Color(0.25, 0.15, 0.08)), Vector3(sx * 0.27, 0.36, -0.235), Vector3.ZERO, "TornEdge")
+	box(chest, Vector3(0.5, 0.04, 0.06), mat(Color(0.25, 0.15, 0.08)), Vector3(0, 0.1, -0.235), Vector3.ZERO, "TornEdge")
+	cyl(chest, 0.025, 0.5, endo, Vector3(0, 0.33, 0.0), Vector3.ZERO, "Spine")
+	for row in 3:
+		for sx in [-1, 1]:
+			var lk = node(chest, "Springlock", Vector3(sx * 0.14, 0.15 + row * 0.15, -0.08))
+			for k in 6:  # vinutá pružina
+				var t = MeshInstance3D.new(); var tm = TorusMesh.new(); tm.inner_radius = 0.022; tm.outer_radius = 0.032; tm.rings = 12; tm.ring_segments = 6; tm.material = rust
+				t.mesh = tm; t.position = Vector3(-sx * 0.015 * k, 0, 0); t.rotation = Vector3(0, 0, PI / 2 + 0.25); t.name = "Coil"; lk.add_child(t)
+			box(lk, Vector3(0.05, 0.06, 0.05), endo, Vector3(sx * 0.03, 0, 0), Vector3.ZERO, "LockBlock")
+			box(lk, Vector3(0.02, 0.09, 0.02), mat(Color(0.7, 0.6, 0.2), 0.4, 0.8), Vector3(sx * 0.03, 0.06, -0.02), Vector3(0, 0, sx * 0.5), "LockLatch")
+			box(lk, Vector3(0.1, 0.012, 0.012), endo, Vector3(-sx * 0.08, 0, 0), Vector3.ZERO, "LockRod")
+	# kabeláž: svazky drátů z páteře k zámkům a ven z dutiny
+	var rr = RandomNumberGenerator.new(); rr.seed = 79
+	for k in 16:
+		var y = rr.randf_range(0.1, 0.58); var x0 = rr.randf_range(-0.2, 0.2)
+		cyl(chest, 0.009, rr.randf_range(0.18, 0.4), wires[k % 4], Vector3(x0, y, rr.randf_range(-0.12, -0.02)), Vector3(rr.randf_range(-1.2, 1.2), 0, rr.randf_range(-1.4, 1.4)), "CavityWire")
+	for k in 6:  # visící dráty z dutiny
+		cyl(chest, 0.009, 0.3, wires[k % 4], Vector3(-0.15 + k * 0.06, 0.02, -0.2), Vector3(0.5 + k * 0.1, 0, 0.2 * (k - 3)), "HangingWire")
+	box(chest, Vector3(0.12, 0.08, 0.04), mat(Color(0.15, 0.3, 0.15), 0.5), Vector3(0, 0.55, -0.02), Vector3.ZERO, "CircuitBoard")
 	# vybledlý motýlek visí nakřivo
 	var bt = node(chest, "BowTie", Vector3(0.05, 0.72, -0.25), Vector3(0, 0, -0.45))
 	for sx in [-1, 1]: box(bt, Vector3(0.12, 0.1, 0.04), bow, Vector3(sx * 0.07, 0, 0), Vector3.ZERO, "Wing")
