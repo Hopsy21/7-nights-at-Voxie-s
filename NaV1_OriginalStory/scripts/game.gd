@@ -762,7 +762,7 @@ func usage() -> int:
 ## každý den: nejdřív denní směna, pak noc
 func start_night(n: int) -> void:
 	if n >= 1 and n <= 7:
-		day.start_day(n)
+		new_game(n)  # denní směny odstraněny – rovnou noc
 	elif T.MINIS.has(str(n)):
 		hud.start_mini(n)
 	else:

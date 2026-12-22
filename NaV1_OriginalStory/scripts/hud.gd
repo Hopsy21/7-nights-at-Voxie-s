@@ -170,14 +170,14 @@ func add_btn(x: float, y: float, w: float, h: float, id: String, cb: Callable) -
 
 func big_btn(x: float, y: float, w: float, h: float, label: String, id: String, cb: Callable, enabled := true, size := 22.0, center := false) -> void:
 	var hov = hover_btn == id and enabled
-	rect(x, y, w, h, Color(0.02, 0.02, 0.03, 0.62 if hov else 0.45))
-	var bc: Color = Color("#ffd84a") if hov else (Color(0.85, 0.85, 0.85, 0.9) if enabled else Color(0.35, 0.35, 0.35, 0.8))
+	rect(x, y, w, h, Color(0.12, 0.03, 0.18, 0.7 if hov else 0.5))
+	var bc: Color = Color("#ff4fd8") if hov else (Color(0.85, 0.85, 0.85, 0.9) if enabled else Color(0.35, 0.35, 0.35, 0.8))
 	draw_rect(Rect2(x, y, w, h), C(bc), false, 2.0)
 	if hov:
-		rect(x - 6, y, 6, h, "#ff3bd0")
+		rect(x - 6, y, 6, h, "#5ff2ee")
 	while size > 9 and tw(label, size) > w - 24:
 		size -= 1
-	var col = ("#ffd84a" if hov else "#f2f2f2") if enabled else "#6a6a6a"
+	var col = ("#ff4fd8" if hov else "#f2f2f2") if enabled else "#6a6a6a"
 	if center or w < 120:
 		txt(label, x + w / 2, y + h / 2 + size * 0.36, size, col, "center")
 	else:
@@ -186,10 +186,10 @@ func big_btn(x: float, y: float, w: float, h: float, label: String, id: String, 
 		add_btn(x, y, w, h, id, cb)
 
 # VHS nadpis: tyrkysová výplň s růžovým posunem
-func vhs_title(s: String, x: float, y: float, size: float, align := "left", col = "#5ff2ee") -> void:
+func vhs_title(s: String, x: float, y: float, size: float, align := "left", col = "#ff4fd8") -> void:
 	var a0 = alpha
 	alpha *= 0.85
-	txt(s, x + 4, y + 3, size, "#ff3bd0", align)
+	txt(s, x + 4, y + 3, size, "#5ff2ee", align)
 	alpha = a0
 	txt(s, x, y, size, col, align)
 	alpha *= 0.25
@@ -197,8 +197,8 @@ func vhs_title(s: String, x: float, y: float, size: float, align := "left", col 
 	alpha = a0
 
 func vhs_line(x: float, y: float, w: float) -> void:
-	rect(x, y, w, 3, "#5ff2ee")
-	rect(x + 4, y + 4, w, 2, "#ff3bd0")
+	rect(x, y, w, 3, "#ff4fd8")
+	rect(x + 4, y + 4, w, 2, "#5ff2ee")
 
 # PLAY ▶ / SP časový kód v rohu
 func vhs_osd(t: float, label := "PLAY ▶", y0 := 62.0) -> void:
@@ -210,7 +210,7 @@ func vhs_osd(t: float, label := "PLAY ▶", y0 := 62.0) -> void:
 func vhs_text(s: String, x: float, y: float, size: float, align := "left") -> void:
 	var a0 = alpha
 	alpha *= 0.7
-	txt(s, x + 2, y, size, "#ff3bd0", align)
+	txt(s, x + 2, y, size, "#ff4fd8", align)
 	txt(s, x - 2, y, size, "#3ff0ff", align)
 	alpha = a0
 	txt(s, x, y, size, "#ffffff", align)
@@ -221,9 +221,9 @@ func opt_row(y: float, label: String, val: String, frac: float, id: String, minu
 	var w = 900.0
 	var hov = hover_btn != null and String(hover_btn).begins_with(id)
 	if hov:
-		rect(x, y, w, 70, Color(0.1, 0.1, 0.12, 0.7))
-		draw_rect(Rect2(x, y, w, 70), C("#ffd84a"), false, 2.0)
-		rect(x - 6, y, 6, 70, "#ff3bd0")
+		rect(x, y, w, 70, Color(0.16, 0.04, 0.22, 0.75))
+		draw_rect(Rect2(x, y, w, 70), C("#ff4fd8"), false, 2.0)
+		rect(x - 6, y, 6, 70, "#5ff2ee")
 	txt(label, x + 36, y + 44, 22, "#f2f2f2")
 	txt("<", x + 470, y + 46, 30, "#ffffff", "center")
 	txt(">", x + 860, y + 46, 30, "#ffffff", "center")
@@ -232,8 +232,8 @@ func opt_row(y: float, label: String, val: String, frac: float, id: String, minu
 	add_btn(x, y, 440, 70, id + "_row", plus)
 	if frac >= 0:
 		rect(x + 520, y + 33, 220, 5, "#555555")
-		rect(x + 520, y + 33, 220 * frac, 5, "#5ff2ee")
-		circle(x + 520 + 220 * frac, y + 35, 13, "#ffd84a")
+		rect(x + 520, y + 33, 220 * frac, 5, "#ff4fd8")
+		circle(x + 520 + 220 * frac, y + 35, 13, "#ff4fd8")
 		txt(val, x + 815, y + 46, 22, "#ffffff", "right")
 	else:
 		txt(val, x + 665, y + 46, 24, "#ffffff", "center")
@@ -657,7 +657,7 @@ func draw_menu(t: float) -> void:
 		rect(i * 14, 0, 14, HH, Color(0, 0, 0, 0.75 * (1 - i / 40.0)))
 	draw_logo(64, 26, 96)
 	vhs_title("7 NIGHT'S AT", 176, 66, 30)
-	vhs_title("VOXIE'S", 176, 122, 58, "left", "#ffd84a")
+	vhs_title("VOXIE'S", 176, 122, 58, "left", "#ffe46b")
 	txt("ORIGINAL STORY", 180, 150, 18, "#ff8bea")
 	var pr: int = game.progress
 	var n7: bool = game.st_get("voxies_n7", false)
@@ -710,7 +710,7 @@ func draw_settings(t: float) -> void:
 		var ii = i
 		var x = 110 + i * 120
 		rect(x, 40, 100, 100, Color(0, 0, 0, 0.5))
-		draw_rect(Rect2(x, 40, 100, 100), C("#ffd84a" if set_tab == i else "#bbbbbb"), false, 2.0)
+		draw_rect(Rect2(x, 40, 100, 100), C("#ff4fd8" if set_tab == i else "#bbbbbb"), false, 2.0)
 		txt(icons[i], x + 50, 106, 40, "#ffffff", "center")
 		add_btn(x, 40, 100, 100, "tab" + str(i), func(): set_tab = ii)
 	var names = ["GRAPHICS", "AUDIO", "CONTROLS"]
