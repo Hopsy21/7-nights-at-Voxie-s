@@ -10,7 +10,7 @@ Tenhle dokument je hlavní zdroj pravdy pro příběh všech čtyř dílů. **Po
 - **Hollow Bunny** – žlutý springlock králík z roku 1980, odstavený kvůli nestabilním zámkům.
 - **Cocoa** – králičí robot z roku 1997 (VX84, bez springlocků), sestavená D. v květnu 1997. Je v ní duše Emy. Předtím existovala jen jako plyšák, kterého Emě ušil táta.
 - **Squirm** – kytarista z roku 1997 (VX84, bez springlocků).
-- **Anička** – holčička, kterou Cocoa na oslavě schovala v trubkách. **Tu našli. Není to Ema.**
+- **Anička** – holčička, kterou Cocoa na oslavě schovala v trubkách. **Tu našli.** Ema (uvnitř Cocoy) ji schovala tam, kde předtím nikdo nenašel ji samotnou.
 - **Hlídač (hráč)** – hraje v dílech 1, 2 a 3.
 - **Hollow Hare** – Hollow Bunny s D. uvnitř po selhání springlocků (NaV3).
 - **DJ Rewind** – hodný čtyřruký loutkový DJ, kterého si Ema vymyslela a nakreslila. Obrázek visí v jejím pokojíku. V nočních můrách je to jen převlek.
@@ -26,8 +26,8 @@ Tenhle dokument je hlavní zdroj pravdy pro příběh všech čtyř dílů. **Po
 | začátek 1997 | D. chce být spoluvlastníkem, pan Vojtěch odmítne. Vezme ho aspoň jako nočního hlídače. | 4 (minihra) |
 | březen–duben 1997 | D. si potají obléká Hollow Bunnyho a hraje si s Emou na schovávanou. Zvuk zapínání dělá sám. | 4 |
 | duben–květen 1997 | **Noční můry Emy**, 7 nocí. V poslední už ví, kdo je v obleku. | **4** |
-| začátek května 1997 | Den po sedmé noci zhasnou v herně světla. **D. zabije Emu.** Policie nic nenajde. | konec 4 |
-| květen 1997 | D. sestaví Cocou, pan Vojtěch se dívá („Ema by ji milovala. Kdyby tu byla.“). **Ema se uvnitř probudí.** Vojtěch si nahraje dvě kazety: Cocoa se dívá jejíma očima a D. se usmívá. | 4, 2 |
+| začátek května 1997 | Den po sedmé noci zhasnou v herně světla. D. v obleku Hollow Bunnyho vezme Emu do **míčkového bazénku**. Tam zemře (udusí se). D. ji schová v **trubkách prolézačky** nad bazénkem. Policie nic nenajde. | konec 4 |
+| květen 1997 | D. sestaví Cocou, pan Vojtěch se dívá („Ema by ji milovala. Kdyby tu byla.“). Emu předtím přenese z trubek do Cocoy. **Ema se uvnitř probudí.** Vojtěch si nahraje dvě kazety: Cocoa se dívá jejíma očima a D. se usmívá. | 4, 2 |
 | 14. 6. 1997 | Oslava Eminých narozenin, i když je nezvěstná. Pan Vojtěch vystupuje ve Voxiem. Zhasnou světla, zámky povolí a **D. ho nechá zemřít**. Cocoa schová Aničku v trubkách, tu najdou. | 1 |
 | 30. 6. 1997 | Policie ukončí pátrání po Emě. Herna se zavře. | 2 |
 | 8.–14. 7. 2023 | Nový hlídač, 7 nocí. D. je tu denní správce. Poslední noc D. hernu zapálí kvůli pojistce a důkazům. | **1** |
@@ -40,7 +40,7 @@ Herní pořadí: 1 → 2 → 3 → 4. Čtyřka je návrat do roku 1997, který v
 
 ## Proč to dřív nesedělo (opravené chyby)
 1. **Kdy zmizela Ema.** Někde na jaře, jinde na oslavě 14. 6. Platí **začátek května 1997**. Sedí na to namluvené věty ze čtyřky („Kdyby tu byla“) i Vojtěchovy kazety ze dvojky.
-2. **Holčička v trubkách** nebyla Ema, ale Anička. Proto Cocoa říká „Našli ji“.
+2. **Trubky a míčkový bazének.** Ema zemřela v bazénku a D. ji schoval v trubkách nad ním. Jednička má tedy pravdu, že byla v trubkách. O měsíc později tam Cocoa schovala Aničku, a tu našli.
 3. **Vojtěchovo tělo** neskončilo v popelnici. Zůstalo ve Voxiem, jak říkají díly 1–3.
 4. **D. jako „nový hlídač“** v roce 1997 a zároveň v obleku od roku 1980. V roce 1980 byl jen pomocník, vrátil se až v roce 1997.
 5. **Oslava v roce 1998** (Squirm) nemohla být, herna byla zavřená. Platí jaro 1997.
@@ -48,7 +48,7 @@ Herní pořadí: 1 → 2 → 3 → 4. Čtyřka je návrat do roku 1997, který v
 7. **Rok trojky.** Kamery tvrdily 2004, hasiči 2023. Platí 2024.
 
 ## Co ještě opravit v textech her
-**Díl 1:** „Cocoa hid Ema in the pipes“, „Ema never came home from the pipes“ a „Back then, I hid a little girl…“ → holčička je Anička. Minihra HIDE AND SEEK: hledá se Anička, datum 14. 6. 1997. Squirm a „OUR SONG“: 1998 → 1997.
+**Díl 1:** „Cocoa hid Ema in the pipes“ → Emu tam schoval D., Cocoa až Aničku. „Ema never came home from the pipes“ a „Back then, I hid a little girl…“ můžou zůstat. Minihra HIDE AND SEEK: hledá se Anička, datum 14. 6. 1997. Squirm a „OUR SONG“: 1998 → 1997.
 **Díl 2:** článek z 30. 6. 1997: Ema zmizela v květnu, ne na oslavě. Fotky „Ema with Cocoa at the party“ → Ema s plyšovou Cocou, duben 1997. Pryč se zbytky starých konců (druhý požár, zapalovač u hlídače).
 **Díl 3:** rok 2024, „zmizela na oslavě“ → „zmizela v květnu“ (1 věta k přemluvení), pryč s poznámkou, že herna nežije jen v jednom čase.
 **Díl 4:** minihry podle zadání, Pit a Shutdown podle téhle osy.
