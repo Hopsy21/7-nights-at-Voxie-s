@@ -13,7 +13,7 @@ var scene_t := 0.0
 var t_now := 0.0
 var G = null
 var L: Dictionary            # repliky (data/lines.json)
-var MAP: Dictionary          # místnosti a kamery (data/frights_hides_map.json)
+var MAP: Dictionary          # místnosti a kamery (data/budova.json)
 var store := {}
 var keys := {}
 var menu_night := 1
@@ -48,22 +48,26 @@ var sys
 
 # ------------------------------------------------------------------ graf místností pro zajíce
 const NODES := {
-	"BACK": Vector3(0, 0, -20), "ARCH": Vector3(0.5, 0, -11), "HALL": Vector3(-1.2, 0, -1.5), "WC": Vector3(-4.5, 0, 0),
-	"LOBBY": Vector3(-10, 0, 6), "ARC": Vector3(-10, 0, -3), "PIZ": Vector3(7, 0, -4.5), "COC": Vector3(5.5, 0, 3.8),
-	"VENT": Vector3(12.5, 0, -5), "DOOR": Vector3(-4.1, 0, 7.8), "VENTDOOR": Vector3(3.9, 0, 7.6), "VOXIE": Vector3(1.0, 0, -4.1),
+	"BACK": Vector3(0, 0, -20), "ARCH": Vector3(-0.9, 0, -11), "HALL": Vector3(0.6, 0, -2.6), "WC": Vector3(-4.5, 0, 0),
+	"LOBBY": Vector3(-10, 0, 6), "ARC": Vector3(-10, 0, -3), "PIZ": Vector3(6.9, 0, -4.4), "COC": Vector3(5.5, 0, 3.8),
+	"VENT": Vector3(21.5, 0, -5), "DOOR": Vector3(-4.1, 0, 7.8), "VENTDOOR": Vector3(3.9, 0, 7.6), "VOXIE": Vector3(-0.3, 0, 0.4),
+	"STG": Vector3(-20.6, 0, -3.6), "PIT": Vector3(12.2, 0, -0.6), "WORK": Vector3(-8.4, 0, -9.4),
 }
 const LINKS := {
-	"BACK": ["ARCH", "VENT"], "ARCH": ["BACK", "HALL"], "HALL": ["ARCH", "WC", "PIZ", "COC", "VOXIE"], "VOXIE": ["HALL"], "WC": ["HALL", "LOBBY", "ARC", "DOOR"],
-	"LOBBY": ["WC", "ARC"], "ARC": ["WC", "LOBBY"], "PIZ": ["HALL"], "COC": ["HALL"], "VENT": ["BACK", "VENTDOOR"],
+	"BACK": ["ARCH", "VENT", "WORK"], "ARCH": ["BACK", "HALL"], "HALL": ["ARCH", "WC", "PIZ", "COC", "VOXIE"], "VOXIE": ["HALL"], "WC": ["HALL", "LOBBY", "ARC", "DOOR"],
+	"LOBBY": ["WC", "ARC", "STG"], "ARC": ["WC", "LOBBY", "STG", "WORK"], "PIZ": ["HALL", "PIT"], "COC": ["HALL", "PIT"],
+	"STG": ["ARC", "LOBBY"], "PIT": ["PIZ", "COC"], "WORK": ["BACK", "ARC"], "VENT": ["BACK", "VENTDOOR"],
 	"DOOR": ["WC"], "VENTDOOR": ["VENT"],
 }
 # průchody mezi místnostmi (aby zajíc nechodil zdí)
 const VIA := {
 	"BACK-ARCH": [[0, -14]], "ARCH-HALL": [[0, -8]], "HALL-WC": [[-3, -2.8]], "HALL-PIZ": [[3, -4]], "HALL-COC": [[3, 3]],
 	"WC-LOBBY": [[-6, 6]], "WC-ARC": [[-6, -2]], "LOBBY-ARC": [[-10, 2]], "WC-DOOR": [[-4.5, 7.8]],
-	"BACK-VENT": [[2.2, -18.5], [12.5, -18.5]], "VENT-VENTDOOR": [[12.5, 7.6]],
+	"BACK-VENT": [[1.7, -18.5], [21.5, -18.5]], "VENT-VENTDOOR": [[21.5, 7.6]],
+	"LOBBY-STG": [[-10.4, 9.0], [-13, 6.9], [-14, 6.2], [-15.2, 6.0], [-15.2, -3.6]], "ARC-STG": [[-14, -2], [-15.2, -2], [-15.2, -3.6]], "ARC-WORK": [[-8.5, -8]], "BACK-WORK": [[-1.6, -15.6], [-3, -15.0], [-4.1, -14.6], [-4.1, -9.8]],
+	"PIZ-PIT": [[11, -4]], "COC-PIT": [[6.4, 3.9], [9.4, 3.4], [11, 3]],
 }
-const CAM_ROOM := {"01": "LOBBY", "02": "ARC", "03": "WC", "04": "HALL", "05": "PIZ", "06": "COC", "07": "ARCH", "08": "BACK", "09": "VENT"}
+const CAM_ROOM := {"01": "LOBBY", "02": "ARC", "03": "WC", "04": "HALL", "05": "PIZ", "06": "COC", "07": "ARCH", "08": "BACK", "09": "VENT", "10": "STG", "11": "PIT", "12": "WORK"}
 const REPORTS := {
 	1: "Hlášení noční směny, noc 1. Prohlídka s panem Kroupou proběhla. Exponáty jsou na místě: automaty, stoly, hlava Cocoy, zbytky Voxieho. Zajíc v zákulisí se nehýbe. Vše v pořádku.",
 	2: "Hlášení, noc 2. Ve 2:00 zajíc nebyl v zákulisí. Na kameře 4 stál u Voxieho. Netuším, kdo ho přenesl. Dveře kanceláře jsem musel zavřít. Je tu vedro a smrad.",
@@ -93,17 +97,11 @@ func _ready() -> void:
 		get_tree().root.call_deferred("add_child", vw)
 		queue_free()
 		return
-	if "--kroupa" in OS.get_cmdline_user_args():
-		var kc = Node3D.new()
-		kc.set_script(preload("res://scripts/kroupa_cut.gd"))
-		get_tree().root.call_deferred("add_child", kc)
-		queue_free()
-		return
 	# načítací obrazovka Voxie's (přidá se až po celé stavbě scény, ať je navrchu)
 	if OS.get_cmdline_user_args().is_empty():
 		call_deferred("add_child", preload("res://scripts/loading.gd").new())
 	L = JSON.parse_string(FileAccess.get_file_as_string("res://data/lines.json"))
-	MAP = JSON.parse_string(FileAccess.get_file_as_string("res://data/frights_hides_map.json"))
+	MAP = JSON.parse_string(FileAccess.get_file_as_string("res://data/budova.json"))
 	_load_store()
 	menu_night = st_get("v3_night", 1)
 	audio = preload("res://scripts/audio.gd").new()
@@ -132,22 +130,6 @@ func _ready() -> void:
 	hl.add_child(hud)
 	S = "menu"
 	audio.start_menu_song()
-	if "--burntglb" in OS.get_cmdline_user_args():
-		var hb = preload("res://scripts/hare.gd").make_hare()
-		add_child(hb)
-		var keep = hare
-		hare = hb
-		hare_mats = {}
-		seed(404)
-		hare_burnt(true)
-		hare = keep
-		var doc = GLTFDocument.new()
-		var st = GLTFState.new()
-		doc.append_from_scene(hb, st)
-		print("BURNT ", doc.write_to_filesystem(st, "res://models/hollow_hare_burnt.glb"))
-		hare_mats = {}
-		get_tree().quit()
-		return
 	if "--shots" in OS.get_cmdline_user_args():
 		preload("res://scripts/shots.gd").run(self)
 	if "--trailer" in OS.get_cmdline_user_args():
@@ -214,35 +196,33 @@ func _build() -> void:
 	var we = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	world = load("res://models/frights_hides_map.glb").instantiate()
+	world = preload("res://scripts/budova.gd").new()
 	add_child(world)
-	# původní provizorní kancelářské věci z mapy pryč – kancelář dostane nové vybavení
-	for nm in ["Monitor", "MonitorScreen", "ControlPanel", "OfficeWindow"]:
-		var n = world.find_child(nm, true, false)
-		if n:
-			n.visible = false
-	for l in world.find_children("*", "Light3D", true, false):
-		l.shadow_enabled = false
+	world.make(MAP, Vector3(2.2, 0, -21.0), 1.5)
+	var noise = world.mat.get_shader_parameter("noise_tex")
+	var vx = _relic("znicen_voxie", "voxie_rozpad", noise, Vector3(-1.95, 0.27, 0.4), 0.0, -0.25)
+	vx.rotation.y = PI / 2
+	_relic("CocoaHead", "hlava_cocoa", noise, Vector3(7.5, 0.93, 2.6), 0.72, -0.9)
+	_relic("SquirmHead", "hlava_squirm", noise, Vector3(9.2, 0.93, 2.6), 0.86, -0.9)
 	_build_office()
 	_build_outside()
-	hare = preload("res://scripts/hare.gd").make_hare()
+	hare = load("res://models/hollow_hare_nav3os.glb").instantiate()
 	add_child(hare)
-	for nm in ["leg_L", "leg_R", "chest", "head"]:
-		hare_parts[nm] = hare.get_node(nm)
-	hare_parts["arm_L"] = hare_parts.chest.get_node("arm_L")
-	hare_parts["arm_R"] = hare_parts.chest.get_node("arm_R")
-	hare_parts["jaw"] = hare_parts.head.get_node("jaw")
-	for k in hare_parts:
-		hare_base[k] = hare_parts[k].rotation
-	for mi in hare.find_children("*", "MeshInstance3D", true, false):
-		var m = mi.material_override
-		if m is StandardMaterial3D and m.emission_enabled:
-			hare_eyes.append(mi)
+	for nm in ["leg_L", "leg_R", "chest", "head", "arm_L", "arm_R", "jaw", "shin_L", "shin_R", "forearm_L", "forearm_R"]:
+		hare_parts[nm] = hare.find_child(nm, true, false)
+		hare_base[nm] = hare_parts[nm].rotation
+	hare_shell = load("res://models/hollow_hare_shoreny_nav3os.glb").instantiate()
+	hare.add_child(hare_shell)
+	burner = preload("res://scripts/horeni.gd").new()
+	hare.remove_child(hare_shell)
+	burner.setup(hare, hare_shell, world.mat.get_shader_parameter("noise_tex"))
+	hare.add_child(hare_shell)
 	var eye_l = OmniLight3D.new()
 	eye_l.light_color = Color("#60ff70")
 	eye_l.light_energy = 0.6
 	eye_l.omni_range = 2.2
 	eye_l.position = Vector3(0, 0.33, 0.6)
+	eye_l.name = "EyeLight"
 	hare_parts.head.add_child(eye_l)
 	hare.position = NODES.BACK
 	_make_portrait()
@@ -252,7 +232,7 @@ func _build() -> void:
 	cam = Camera3D.new()
 	cam.fov = 72
 	cam.near = 0.05
-	cam.far = 60
+	cam.far = 220
 	add_child(cam)
 	cam.current = true
 	feed_vp = SubViewport.new()
@@ -278,6 +258,8 @@ func _build() -> void:
 
 ## parkoviště před budovou + auto hlídače
 var car: Node3D
+var outside: Node3D
+var facade: Node3D
 var car_lights := []
 func _build_outside() -> void:
 	var o = Node3D.new()
@@ -288,32 +270,16 @@ func _build_outside() -> void:
 	_box(o, Vector3(30, 0.16, 2.2), Vector3(-2, 0.0, 11.3), _mat("#3a3836", 0.9))
 	for i in 8:
 		_box(o, Vector3(0.12, 0.012, 4.2), Vector3(-16 + i * 3.2, 0.0, 15.3), _mat("#d8d0b0", 0.8))
-	# fasáda s vchodem a neonem
-	var fac = _mat("#2a2230", 0.9)
-	_box(o, Vector3(17.0, 5.0, 0.3), Vector3(-19.5 + 17.0 / 2 + 0.0, 2.5, 10.25), fac)
-	_box(o, Vector3(23.0, 5.0, 0.3), Vector3(-9 + 23.0 / 2, 2.5, 10.25), fac)
-	_box(o, Vector3(2.0, 2.7, 0.3), Vector3(-10, 3.65, 10.25), fac)
-	_box(o, Vector3(42, 0.4, 0.5), Vector3(-1.5, 5.1, 10.3), _mat("#141018", 0.9))
-	var sign = Label3D.new()
-	sign.text = "FRIGHTS & HIDES"
-	sign.font_size = 150
-	sign.modulate = Color("#ff3030")
-	sign.outline_modulate = Color("#400000")
-	sign.position = Vector3(-10, 4.25, 10.45)
-	sign.rotation.y = PI
-	sign.rotation.y = 0
-	o.add_child(sign)
-	var sub = Label3D.new()
-	sub.text = "strašidelný dům · relikvie z herny Voxie's"
-	sub.font_size = 40
-	sub.modulate = Color("#7dff8a")
-	sub.position = Vector3(-10, 3.35, 10.45)
-	o.add_child(sub)
+	# moderní průčelí, které se v závěru zřítí
+	outside = o
+	facade = preload("res://scripts/fasada.gd").new()
+	o.add_child(facade)
+	facade.build()
 	var neon = OmniLight3D.new()
 	neon.light_color = Color("#ff3030")
 	neon.light_energy = 1.6
 	neon.omni_range = 7
-	neon.position = Vector3(-10, 4.2, 11.2)
+	neon.position = Vector3(-8, 5.6, 11.6)
 	o.add_child(neon)
 	for x in [-18.0, 4.0]:
 		_box(o, Vector3(0.12, 4.5, 0.12), Vector3(x, 2.25, 19.5), _mat("#3a3a40", 0.5, 0.6))
@@ -324,38 +290,12 @@ func _build_outside() -> void:
 		sl.omni_range = 11
 		sl.position = Vector3(x, 4.3, 19.2)
 		o.add_child(sl)
-	# auto: stará kostičková škodovka
-	car = Node3D.new()
+	# auto, kterým se jelo v předchozích dílech
+	var cd = preload("res://scripts/auto.gd").car()
+	car = cd.root
 	car.name = "Car"
 	o.add_child(car)
-	var paint = _mat("#2a4a6a", 0.35, 0.4)
-	var glass = _mat("#101820", 0.1, 0.3)
-	_box(car, Vector3(1.7, 0.55, 4.0), Vector3(0, 0.55, 0), paint)
-	_box(car, Vector3(1.5, 0.5, 2.1), Vector3(0, 1.08, 0.2), paint)
-	_box(car, Vector3(1.52, 0.38, 1.9), Vector3(0, 1.08, 0.2), glass)
-	_box(car, Vector3(1.72, 0.1, 4.04), Vector3(0, 0.36, 0), _mat("#151515", 0.6))
-	for sx in [-1, 1]:
-		for sz in [-1, 1]:
-			var wh = MeshInstance3D.new()
-			var cm = CylinderMesh.new()
-			cm.top_radius = 0.33
-			cm.bottom_radius = 0.33
-			cm.height = 0.24
-			wh.mesh = cm
-			wh.material_override = _mat("#0a0a0a", 0.8)
-			wh.rotation.z = PI / 2
-			wh.position = Vector3(0.82 * sx, 0.33, 1.3 * sz)
-			car.add_child(wh)
-		_box(car, Vector3(0.36, 0.14, 0.04), Vector3(0.55 * sx, 0.62, -2.01), _mat("#fff8e0", 0.3))
-		_box(car, Vector3(0.3, 0.12, 0.04), Vector3(0.55 * sx, 0.62, 2.01), _mat("#a01010", 0.4))
-		var hl = SpotLight3D.new()
-		hl.light_color = Color("#fff4d8")
-		hl.light_energy = 3.0
-		hl.spot_range = 16
-		hl.spot_angle = 26
-		hl.position = Vector3(0.55 * sx, 0.62, -2.1)
-		car.add_child(hl)
-		car_lights.append(hl)
+	car_lights = cd.lights
 	car.position = Vector3(-5.5, 0, 16.4)
 	car.rotation.y = 0.0
 
@@ -533,55 +473,7 @@ func _bliss_tex() -> ImageTexture:
 
 ## Pan Kroupa – majitel Frights & Hides (vylepšený kostičkový model z Voxie's 4)
 func make_kroupa() -> Dictionary:
-	var N = preload("res://scripts/people.gd").person("Kroupa", Color("#ece6da"), Color("#24242c"), Color("#e0b090"), Color("#2a2420"), 1.8, false)
-	var body: Node3D = N.parts.body
-	var head: Node3D = N.parts.head
-	var jacket = _mat("#5a1a4a", 0.75)
-	var jacket_d = _mat("#3e1032", 0.75)
-	# sako přes košili: dva díly s výstřihem, klopy, kapsička, knoflíky
-	for s in [-1, 1]:
-		_box(body, Vector3(0.2, 0.66, 0.31), Vector3(0.155 * s, 1.16, 0), jacket)
-		var lap = _box(body, Vector3(0.07, 0.3, 0.02), Vector3(0.085 * s, 1.34, 0.16), jacket_d)
-		lap.rotation.z = 0.35 * s
-	_box(body, Vector3(0.1, 0.07, 0.01), Vector3(-0.15, 1.3, 0.162), jacket_d)
-	_box(body, Vector3(0.06, 0.05, 0.012), Vector3(-0.15, 1.33, 0.164), _mat("#e8e0d0"))
-	for y in [1.08, 0.96]:
-		_box(body, Vector3(0.03, 0.03, 0.02), Vector3(0.08, y, 0.165), _mat("#c8a448", 0.3, 0.8))
-	# kravata a bříško
-	_box(body, Vector3(0.06, 0.34, 0.02), Vector3(0, 1.24, 0.15), _mat("#a01818", 0.6))
-	_box(body, Vector3(0.08, 0.05, 0.022), Vector3(0, 1.42, 0.152), _mat("#7a1010", 0.6))
-	_box(body, Vector3(0.44, 0.24, 0.12), Vector3(0, 0.98, 0.12), jacket)
-	# pásek s klíči a jmenovka
-	_box(body, Vector3(0.52, 0.05, 0.3), Vector3(0, 0.86, 0), _mat("#1a1210", 0.5))
-	_box(body, Vector3(0.05, 0.04, 0.02), Vector3(0, 0.86, 0.155), _mat("#c8a448", 0.3, 0.8))
-	for i in 3:
-		var k = _box(body, Vector3(0.015, 0.07, 0.01), Vector3(0.2 + i * 0.02, 0.8, 0.14), _mat("#b8b8c0", 0.3, 0.9))
-		k.rotation.z = (i - 1) * 0.3
-	_box(body, Vector3(0.12, 0.05, 0.012), Vector3(0.15, 1.28, 0.163), _mat("#ffe46b", 0.4, 0.5))
-	# rukávy saka
-	for s in [-1, 1]:
-		var arm: Node3D = N.parts["arm" + str(s)]
-		(arm.get_child(0) as MeshInstance3D).material_override = jacket
-		_box(arm, Vector3(0.15, 0.04, 0.17), Vector3(0, -0.6, 0), _mat("#ece6da"))
-	_box(N.parts["arm-1"], Vector3(0.06, 0.04, 0.17), Vector3(0, -0.56, 0.0), _mat("#c8a448", 0.3, 0.8))
-	# hlava: pleš, šedé boky, knír, brýle, tvářičky
-	var hr: MeshInstance3D = head.get_child(1)
-	hr.visible = false
-	for s in [-1, 1]:
-		_box(head, Vector3(0.05, 0.16, 0.3), Vector3(0.17 * s, 0.28, -0.02), _mat("#6a645c"))
-	_box(head, Vector3(0.34, 0.12, 0.06), Vector3(0, 0.3, -0.15), _mat("#6a645c"))
-	_box(head, Vector3(0.2, 0.05, 0.04), Vector3(0, 0.14, 0.17), _mat("#4a3a2a"))
-	_box(head, Vector3(0.06, 0.06, 0.04), Vector3(0, 0.19, 0.18), _mat("#d89a78"))
-	var gl = _mat("#1a1a1a", 0.3, 0.6)
-	for s in [-1, 1]:
-		_box(head, Vector3(0.1, 0.012, 0.012), Vector3(0.08 * s, 0.28, 0.172), gl)
-		_box(head, Vector3(0.1, 0.012, 0.012), Vector3(0.08 * s, 0.2, 0.172), gl)
-		_box(head, Vector3(0.012, 0.09, 0.012), Vector3(0.08 * s + 0.045 * s, 0.24, 0.172), gl)
-		_box(head, Vector3(0.012, 0.09, 0.012), Vector3(0.08 * s - 0.045 * s, 0.24, 0.172), gl)
-		_box(head, Vector3(0.012, 0.012, 0.18), Vector3(0.17 * s, 0.27, 0.08), gl)
-		_box(head, Vector3(0.05, 0.03, 0.01), Vector3(0.12 * s, 0.15, 0.162), _mat("#e89a88"))
-	_box(head, Vector3(0.04, 0.012, 0.012), Vector3(0, 0.27, 0.172), gl)
-	return N
+	return preload("res://scripts/people.gd").modern("pan_kroupa_nav3os", "Kroupa")
 
 # ------------------------------------------------------------------ dialogy
 func say(who: String, t: String) -> void:
@@ -611,9 +503,9 @@ func _hare_pan() -> float:
 const TOUR_SHOT := {
 	"LOBBY": [Vector3(-10, 0, 4.5), Vector3(-7.4, 1.6, 8.6), Vector3(-10, 1.4, 4.5)],
 	"ARC": [Vector3(-9, 0, -0.8), Vector3(-7.0, 1.6, 1.4), Vector3(-11, 1.0, -5)],
-	"HALL": [Vector3(1.4, 0, -3.6), Vector3(-0.6, 1.6, -0.8), Vector3(0, 1.2, -6)],
-	"COC": [Vector3(5.2, 0, 1.6), Vector3(4.6, 1.6, 4.8), Vector3(8, 1.2, 3)],
-	"PIZ": [Vector3(5.4, 0, -2.0), Vector3(4.0, 1.6, -0.4), Vector3(7, 0.8, -5)],
+	"HALL": [Vector3(0.7, 0, 0.6), Vector3(1.6, 1.6, 3.2), Vector3(-1.9, 1.2, 0.4)],
+	"COC": [Vector3(5.9, 0, 1.9), Vector3(5.0, 1.6, 4.8), Vector3(7.5, 1.2, 2.6)],
+	"PIZ": [Vector3(5.6, 0, -4.4), Vector3(3.8, 1.6, -2.4), Vector3(8, 0.8, -5)],
 	"ARCH": [Vector3(1.6, 0, -10.6), Vector3(-0.4, 1.6, -8.6), Vector3(0, 1.6, -13.8)],
 	"BACK": [Vector3(1.6, 0, -15.6), Vector3(-0.3, 1.6, -14.4), Vector3(0, 1.2, -20)],
 	"OFF": [Vector3(-1.7, 0, 8.4), Vector3(0.4, 1.4, 9.4), Vector3(-1.7, 1.5, 8.4)],
@@ -731,12 +623,8 @@ func _play_video(path: String, then: Callable) -> void:
 
 func start_night(n: int, skip_video := false) -> void:
 	audio.stop_menu_song()
-	if n == 3 and not skip_video:
-		# před 3. nocí: video – Tomáš (pan Kroupa) a jeho táta D., rok 1997
-		_play_video("res://video/tomas_a_tata.ogv", start_night.bind(3, true))
-		return
-	if n == 1:
-		start_arrive()
+	if n in MEM_SCENES and not skip_video:
+		start_scene(n)
 		return
 	new_night(n)
 	if n == 8:
@@ -749,6 +637,43 @@ func start_night(n: int, skip_video := false) -> void:
 		return
 	S = "intro"
 	scene_t = 0.0
+## hrané vzpomínky: 1 = jak vznikl požár, 3 = malý Tomáš a D., 4 = noc, kdy D. zničil animatroniky
+const MEM_SCENES := {1: "vzpominka_pozar", 3: "kroupa_cut", 4: "vzpominka_noc"}
+var fire_mem: Node3D
+var mem_n := 1
+func start_scene(n: int) -> void:
+	new_night(n)
+	mem_n = n
+	S = "firemem"
+	scene_t = -0.4        # první snímek je černý, mezitím se staví mapa
+	hare.visible = false
+	kroupa.root.visible = false
+func fire_memory_tick(dt: float) -> void:
+	tick_lines(dt)
+	if fire_mem == null:
+		if scene_t < 0.0:
+			return
+		fire_mem = load("res://scripts/%s.gd" % MEM_SCENES[mem_n]).new()
+		fire_mem.game = self
+		world.visible = false
+		add_child(fire_mem)
+		scene_t = 0.0
+	fire_mem.tick(scene_t, dt)
+	if fire_mem.done:
+		skip_scene()
+func skip_scene() -> void:
+	end_fire_memory()
+	if mem_n == 1:
+		start_arrive()
+	else:
+		start_night(mem_n, true)
+func end_fire_memory() -> void:
+	if fire_mem:
+		fire_mem.finish()
+		fire_mem = null
+		Q.clear()
+		line = null
+	world.visible = true
 const MEM_CAM := {
 	"2": [Vector3(-4.0, 1.7, 22.0), Vector3(-10, 3.0, 10.3), Vector3(-12.0, 1.7, 19.0)],
 	"3": [Vector3(5.4, 1.5, 4.9), Vector3(8, 1.2, 3), Vector3(6.5, 1.4, 1.2)],
@@ -878,7 +803,7 @@ func _bfs(from: String, to: String) -> Array:
 		out.push_front(c)
 		c = prev[c]
 	return out
-const ROOM_NODE := {"OFF": "DOOR", "HALL": "HALL", "WC": "WC", "LOBBY": "LOBBY", "ARC": "ARC", "PIZ": "PIZ", "COC": "COC", "ARCH": "ARCH", "BACK": "BACK"}
+const ROOM_NODE := {"OFF": "DOOR", "HALL": "HALL", "WC": "WC", "LOBBY": "LOBBY", "ARC": "ARC", "PIZ": "PIZ", "COC": "COC", "ARCH": "ARCH", "BACK": "BACK", "STG": "STG", "PIT": "PIT", "WORK": "WORK"}
 func room_at(x: float, z: float):
 	for id in MAP.rooms:
 		var r = MAP.rooms[id]
@@ -1023,7 +948,7 @@ func hare_ai(dt: float) -> void:
 					target = "BACK"
 			hare_go(target)
 	if H.node == "VOXIE" and H.path.is_empty() and G.vox.beat and not sys.vox_watched():
-		hare.rotation.y = lerp_angle(hare.rotation.y, atan2(-1.0, -1.9), dt * 5)
+		hare.rotation.y = lerp_angle(hare.rotation.y, atan2(-1.0, 0.0), dt * 5)
 		var cyc = fmod(t_now, 0.55) / 0.55
 		var a = -2.6 + ease_io(clampf(cyc / 0.35, 0, 1)) * 2.2
 		hare_parts.arm_R.rotation = hare_base.arm_R + Vector3(a, 0, 0)
@@ -1059,6 +984,8 @@ func hare_stare(dt: float) -> void:
 	head.rotation.x = hare_base.head.x - atan2(to.y - 1.9, Vector2(to.x, to.z).length()) * 0.8
 
 func _hare_pose(dt: float, walking: bool) -> void:
+	for nm in ["shin_L", "shin_R", "forearm_L", "forearm_R"]:
+		hare_parts[nm].rotation = hare_base[nm] + Vector3((maxf(0, sin((G.hare.ph if G else 0.0) + (0.0 if nm.ends_with("R") else PI))) * 0.7 if walking else 0.0) if nm.begins_with("shin") else -0.25, 0, 0)
 	var H = G.hare if G else {"ph": 0.0}
 	var ph: float = H.ph
 	var sw = sin(ph) * 0.5 if walking else 0.0
@@ -1300,7 +1227,7 @@ func start_extras() -> void:
 	scene_t = 0.0
 	ex_i = 0
 func extras_tick(dt: float) -> void:
-	var spot = Vector3(0, 1.2, -11.6)
+	var spot = Vector3(-0.9, 1.2, -11.6)
 	var r = 3.2
 	hare.visible = ex_i == 0 or ex_i == 5
 	hare_burnt(ex_i == 5)
@@ -1311,33 +1238,33 @@ func extras_tick(dt: float) -> void:
 	var rot = t_now * 0.4
 	match ex_i:
 		0:
-			hare.position = Vector3(0, 0, -11.6)
+			hare.position = Vector3(-0.9, 0, -11.6)
 			hare.rotation = Vector3(0, rot, 0)
 			_hare_pose(dt, fmod(t_now, 6.0) < 3.0)
-			spot = Vector3(0, 1.4, -11.6)
+			spot = Vector3(-0.9, 1.3, -11.6)
 		1:
-			kroupa.root.position = Vector3(0, 0, -11.6)
+			kroupa.root.position = Vector3(-0.9, 0, -11.6)
 			kroupa.root.rotation.y = rot
 			preload("res://scripts/people.gd").animate(kroupa, t_now, dt, false, fmod(t_now, 4.0) < 2.0)
-			spot = Vector3(0, 1.1, -11.6)
+			spot = Vector3(-0.9, 1.1, -11.6)
 		2:
-			spot = Vector3(0, 1.2, -6.0)
-			r = 3.6
+			spot = Vector3(-1.95, 1.3, 0.4)
+			r = 2.9
 		3:
-			sys.shadow_vox.position = Vector3(0, 0, -11.6)
+			sys.shadow_vox.position = Vector3(-0.9, 0, -11.6)
 			sys.shadow_vox.rotation.y = rot
-			spot = Vector3(0, 1.3, -11.6)
+			spot = Vector3(-0.9, 1.3, -11.6)
 		4:
-			sys.shadow_d.position = Vector3(0, 0, -11.6)
+			sys.shadow_d.position = Vector3(-0.9, 0, -11.6)
 			sys.shadow_d.rotation.y = rot
-			spot = Vector3(0, 1.1, -11.6)
+			spot = Vector3(-0.9, 1.1, -11.6)
 		5:
-			hare.position = Vector3(0, 0, -11.6)
+			hare.position = Vector3(-0.9, 0, -11.6)
 			hare.rotation = Vector3(0, rot, 0)
 			_hare_pose(dt, false)
-			spot = Vector3(0, 1.4, -11.6)
+			spot = Vector3(-0.9, 1.3, -11.6)
 		6:
-			spot = Vector3(8, 1.3, 3)
+			spot = Vector3(7.5, 1.25, 2.6)
 			r = 1.6
 	cam.position = spot + Vector3(sin(0.5) * r, 0.45, cos(0.5) * r)
 	cam.look_at(spot)
@@ -1355,6 +1282,10 @@ func start_custom() -> void:
 	scene_t = 0.0
 
 func to_menu() -> void:
+	end_fire_memory()
+	if end_out:
+		end_out.finish()
+	cam.fov = 72
 	S = "menu"
 	scene_t = 0.0
 	G = null
@@ -1395,11 +1326,53 @@ func _process(delta: float) -> void:
 		"scare", "collapse": tick_lines(dt)
 		"extras": extras_tick(dt)
 		"memory": memory_tick(dt)
+		"firemem": fire_memory_tick(dt)
 		"end7": end7_tick(dt)
 	render(dt)
 	hud.queue_redraw()
 
+## exponát, který se v požáru rozpadne; h = výsledná výška (0 = bez zvětšení), land = zem pod ním
+var relics := {}
+func _relic(nm: String, res: String, noise, pos: Vector3, h: float, land: float) -> Node3D:
+	var n = Node3D.new()
+	n.name = nm
+	var mi = MeshInstance3D.new()
+	mi.mesh = load("res://models/%s.res" % res)
+	n.add_child(mi)
+	world.add_child(n)
+	n.position = pos
+	var ab: AABB = mi.mesh.get_aabb()
+	var k = h / ab.size.y if h > 0 else 1.0
+	mi.scale = Vector3.ONE * k
+	if h > 0:
+		mi.position = -Vector3(ab.get_center().x, ab.position.y, ab.get_center().z) * k
+	mi.extra_cull_margin = 3.0
+	var ms = []
+	for i in mi.mesh.get_surface_count():
+		var m: ShaderMaterial = mi.mesh.surface_get_material(i).duplicate()
+		m.set_shader_parameter("nz", noise)
+		m.set_shader_parameter("sc", k)
+		m.set_shader_parameter("spread", 0.75 / k)
+		m.set_shader_parameter("top", ab.end.y)
+		m.set_shader_parameter("land", (land - mi.position.y) / k)
+		mi.set_surface_override_material(i, m)
+		ms.append(m)
+	relics[nm] = {"node": n, "mats": ms, "t0": world.ignite_at(pos) + 16.0, "def": world.ignite_at(pos) + 16.0, "last": -99.0}
+	return n
+func relics_tick() -> void:
+	for k in relics:
+		var e = relics[k]
+		var v = -99.0 if world.fire < 0 else world.fire - e.t0
+		if v == e.last:
+			continue
+		if e.last < 0.3 and v >= 0.3 and e.last > -5.0 and S != "extras":
+			audio.sfx("clunk", 0.8)
+		e.last = v
+		for m in e.mats:
+			m.set_shader_parameter("t", maxf(v, -89.0) if world.fire >= 0 else -99.0)
 func render(dt: float) -> void:
+	relics_tick()
+	world.tick(dt)
 	if not (S == "play" and G and G.roam):
 		sys.oc_hide()
 	var pm: ShaderMaterial = post.material
@@ -1415,7 +1388,7 @@ func render(dt: float) -> void:
 			# pomalý průlet atrakcí
 			var a = t_now * 0.05
 			cam.position = Vector3(sin(a) * 1.2, 1.7, -2.0 + cos(a) * 3.0)
-			cam.look_at(Vector3(0, 1.0, -6.0))
+			cam.look_at(Vector3(-0.4, 1.1, -7.0))
 			hare.visible = true
 			hare.position = NODES.BACK
 			hare.rotation = Vector3.ZERO
@@ -1562,141 +1535,93 @@ func _render_scare(dt: float) -> void:
 		scene_t = 0.0
 		hare.visible = false
 
+var hare_shell: Node3D
+var burner
 ## ohořelá verze Hollow Hare (uhel, popraskaná látka, zhaslé oči)
-var hare_mats := {}
-var burnt_extra: Node3D
-var burnt_hidden := []
-func _burnt_parts(h: Node3D) -> Node3D:
-	var root = Node3D.new()
-	root.name = "BurntExtras"
-	var bone = _mat("#b8ad90", 0.9)
-	var char_ = _mat("#120d0a", 1.0)
-	var metal = _mat("#2a2622", 0.6, 0.7)
-	var red = _mat("#3a0606", 0.6)
-	var head: Node3D = h.get_node("head")
-	var chest: Node3D = h.get_node("chest")
-	# odhořelá polovina obličeje: pod látkou vykukuje lebka D.
-	var hb = Node3D.new()
-	head.add_child(hb)
-	_box(hb, Vector3(0.2, 0.22, 0.04), Vector3(-0.14, 0.27, 0.315), bone)
-	_box(hb, Vector3(0.07, 0.07, 0.02), Vector3(-0.16, 0.31, 0.335), char_)
-	_box(hb, Vector3(0.03, 0.05, 0.02), Vector3(-0.1, 0.22, 0.335), char_)
-	for i in 4:
-		_box(hb, Vector3(0.025, 0.035, 0.02), Vector3(-0.2 + i * 0.03, 0.17, 0.335), bone)
-	# spálené ucho: jen kovový pahýl a dráty
-	_box(hb, Vector3(0.04, 0.3, 0.04), Vector3(-0.18, 0.72, -0.04), metal)
-	_box(hb, Vector3(0.015, 0.14, 0.015), Vector3(-0.16, 0.92, -0.02), metal)
-	# hrudník: propálená díra, žebra kostry springlocku a ostatky
-	_box(chest, Vector3(0.36, 0.34, 0.04), Vector3(0.0, 0.42, 0.27), char_)
-	for i in 4:
-		_box(chest, Vector3(0.32, 0.025, 0.03), Vector3(0, 0.3 + i * 0.07, 0.29), metal)
-	_box(chest, Vector3(0.05, 0.3, 0.035), Vector3(0, 0.42, 0.3), bone)
-	_box(chest, Vector3(0.12, 0.1, 0.02), Vector3(0.08, 0.5, 0.305), red)
-	# ruka spálená na kost: kovová předloktí, prsty
-	for nm in ["arm_L", "arm_R"]:
-		var arm: Node3D = chest.get_node(nm)
-		var fore: Node3D = arm.get_node("forearm")
-		var ab = Node3D.new()
-		fore.add_child(ab)
-		_box(ab, Vector3(0.05, 0.34, 0.05), Vector3(0, -0.17, 0), metal)
-		for f in 3:
-			_box(ab, Vector3(0.02, 0.12, 0.02), Vector3(-0.04 + f * 0.04, -0.4, 0.02), metal)
-	# nohy: ohořelé až na endoskeleton
-	for nm in ["leg_L", "leg_R"]:
-		var shin: Node3D = h.get_node(nm).get_node("shin")
-		_box(shin, Vector3(0.06, 0.32, 0.06), Vector3(0, -0.15, 0.0), metal)
-	return root
-func _burnt_toggle(h: Node3D, on: bool) -> void:
-	if burnt_extra == null:
-		burnt_extra = _burnt_parts(h)
-		burnt_extra.visible = false
-		h.add_child(burnt_extra)
-		# části, které shořely úplně (látka předloktí a lýtek, levé ucho)
-		var head: Node3D = h.get_node("head")
-		if head.has_node("ear_L"):
-			burnt_hidden.append(head.get_node("ear_L"))
-		for nm in ["arm_L", "arm_R"]:
-			var fore: Node3D = h.get_node("chest").get_node(nm).get_node("forearm")
-			for c in fore.get_children():
-				if c is MeshInstance3D:
-					burnt_hidden.append(c)
-		for nm in ["leg_L", "leg_R"]:
-			for c in h.get_node(nm).get_node("shin").get_children():
-				if c is MeshInstance3D and c.mesh is BoxMesh and c.mesh.size.y < 0.32:
-					burnt_hidden.append(c)
-	for n in _extras_of(h):
-		n.visible = on
-	for n in burnt_hidden:
-		n.visible = not on
-var _extras_cache := []
-func _extras_of(h: Node3D) -> Array:
-	return _extras_cache
-var _burn_last := [false, 0.0]
+var _burn_last := -1.0
 func hare_burnt(on: bool, k := 1.0) -> void:
-	if burnt_extra == null:
-		var before = hare.find_children("*", "MeshInstance3D", true, false)
-		_burnt_toggle(hare, false)
-		for mi in hare.find_children("*", "MeshInstance3D", true, false):
-			if not before.has(mi):
-				_extras_cache.append(mi)
-	if on == _burn_last[0] and absf(k - _burn_last[1]) < 0.05:
-		return
-	_burn_last = [on, k]
-	_burnt_toggle(hare, on and k > 0.4)
-	for l in hare.find_children("*", "OmniLight3D", true, false):
-		l.visible = not (on and k > 0.6)
-	for mi in hare.find_children("*", "MeshInstance3D", true, false):
-		if not hare_mats.has(mi):
-			hare_mats[mi] = mi.material_override
-		var orig: StandardMaterial3D = hare_mats[mi]
-		if not on:
-			mi.material_override = orig
-			continue
-		var m: StandardMaterial3D = orig.duplicate()
-		var c = orig.albedo_color
-		var burnt = Color("#080605").lerp(Color("#2a1e14"), randf() * 0.4)
-		if orig.metallic > 0.5:
-			burnt = Color("#2a2622")
-		m.albedo_color = c.lerp(burnt, k)
-		m.roughness = 1.0
-		m.metallic = orig.metallic * 0.3
-		if orig.emission_enabled:
-			m.emission = Color("#40ff60").lerp(Color("#000000"), k)
-			m.emission_energy_multiplier = orig.emission_energy_multiplier * (1.0 - k)
-		elif randf() < 0.12 * k:
-			# doutnající uhlíky
-			m.emission_enabled = true
-			m.emission = Color("#ff5010")
-			m.emission_energy_multiplier = 1.2
-		mi.material_override = m
+	var v = k if on else 0.0
+	if v != _burn_last:
+		_burn_last = v
+		burner.set_k(v)
+	burner.sync()
 
 ## 7. noc – konec: Voxie poděkuje a rozpadne se, Hollow Hare shoří, budova se hroutí
-var end_parts := []
-func _end7_fire_at(c: Vector3, ext: Vector3) -> void:
-	var f = sys._fire(ext, 90)
-	f.position = c
-	sys.fire_root.add_child(f)
-	var l = OmniLight3D.new()
-	l.light_color = Color("#ff6a1a")
-	l.light_energy = 3
-	l.omni_range = 10
-	l.position = c + Vector3(0, 1.5, 0)
-	sys.fire_root.add_child(l)
-	sys.fire_lights.append(l)
 func restore_voxie() -> void:
-	for ep in end_parts:
-		var part: Node3D = ep[0]
-		if is_instance_valid(part):
-			part.get_parent().remove_child(part)
-			ep[2].add_child(part)
-			part.transform = ep[3]
-	end_parts = []
+	for k in relics:
+		relics[k].t0 = relics[k].def
+	for n in [soul_v, soul_e, holo_s]:
+		if n:
+			n.scale = Vector3.ONE
+			n.show_a(0.0)
+	if sky:
+		sky.visible = false
+	env.fog_density = 0.035
+	env.fog_light_color = Color("#0a080c")
+	env.background_color = Color("#020102")
+	env.ambient_light_color = Color("#4a4458")
+	env.ambient_light_energy = 0.35
 	if sys.vox_node:
 		sys.vox_node.rotation = sys.vox_base
+var soul_v
+var soul_e
+var holo_s
+var sky: Node3D
+const E7 := [11.0, 20.0, 32.0, 41.0]     # konce scén: Voxie, zajíc, hlavy, nebe
+func _build_souls() -> void:
+	var D = preload("res://scripts/duse.gd")
+	soul_v = D.new()
+	add_child(soul_v)
+	soul_v.ghost("res://models/duch_vojtecha.glb", Color(0.55, 0.8, 1.0))
+	soul_e = D.new()
+	add_child(soul_e)
+	soul_e.ghost("res://models/duch_emy.glb", Color(1.0, 0.72, 0.9))
+	holo_s = D.new()
+	add_child(holo_s)
+	holo_s.hologram("res://models/squirm_hologram.res")
+	# hvězdná obloha s měsícem
+	sky = Node3D.new()
+	add_child(sky)
+	var q = QuadMesh.new()
+	q.size = Vector2(0.45, 0.45)
+	var sm = StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.disable_fog = true
+	sm.vertex_color_use_as_albedo = true
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	sm.billboard_keep_scale = true
+	q.material = sm
+	var mm = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = q
+	mm.instance_count = 420
+	var rg = RandomNumberGenerator.new()
+	rg.seed = 7
+	for i in 420:
+		var d = Vector3(rg.randf_range(-1, 1), rg.randf_range(0.05, 1), rg.randf_range(-1, 0.4)).normalized()
+		var z = rg.randf_range(0.3, 1.3)
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * z), d * 120.0))
+		mm.set_instance_color(i, Color(0.75, 0.82, 1.0) * rg.randf_range(0.3, 1.0))
+	var mi = MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	sky.add_child(mi)
+	var mo = MeshInstance3D.new()
+	var sp = SphereMesh.new()
+	sp.radius = 5
+	sp.height = 10
+	mo.mesh = sp
+	var mmat = StandardMaterial3D.new()
+	mmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mmat.disable_fog = true
+	mmat.albedo_color = Color("#dfe6ff")
+	mo.material_override = mmat
+	mo.position = Vector3(30, 62, -90)
+	sky.add_child(mo)
+	sky.visible = false
 func start_end7() -> void:
-	end_said = false
 	if end_out:
-		end_out.visible = false
+		end_out.finish()
 	S = "end7"
 	scene_t = 0.0
 	Q.clear()
@@ -1706,14 +1631,17 @@ func start_end7() -> void:
 	for c in sys.fire_root.get_children():
 		c.queue_free()
 	sys.fire_lights = []
-	_end7_fire_at(Vector3(-2.2, 0.3, -3.5), Vector3(0.6, 0.2, 2.0))
-	_end7_fire_at(Vector3(2.3, 0.3, -1.0), Vector3(0.5, 0.2, 2.0))
+	world.start_fire(26.0)
 	sys.hare_fire.emitting = true
+	world._fm.set_shader_parameter("clear", Vector4(0, 0, 999, 0))
 	hare.visible = true
-	hare.rotation = Vector3(0, PI * 0.85, 0)
-	hare.position = Vector3(-1.1, 0, -1.2)
+	hare.rotation = Vector3(0, 0.1, 0)
+	hare.position = Vector3(0.5, 0, -2.4)
 	hare_burnt(false)
-	end_parts = []
+	if soul_v == null:
+		_build_souls()
+	restore_voxie()
+	relics.znicen_voxie.t0 = 26.0 + 4.8
 	G.task.kind = ""
 func end7_tick(dt: float) -> void:
 	var t = scene_t
@@ -1721,133 +1649,160 @@ func end7_tick(dt: float) -> void:
 	for l in sys.fire_lights:
 		l.light_energy = 2.6 + sin(t_now * 17 + l.position.x) * 0.7 + randf() * 0.6
 	var vn: Node3D = sys.vox_node
-	if t < 9.0:
-		# Broken Voxie: duše pana Vojtěcha děkuje a oblek se rozpadá
-		cam.position = Vector3(1.7, 1.55, -1.9) + Vector3(sin(t * 0.3) * 0.1, 0, 0)
-		cam.look_at(Vector3(0, 1.3, -6.0))
+	if t < E7[0]:
+		# Burnt Voxie: duše pana Vojtěcha děkuje a oblek se rozpadá
+		cam.position = Vector3(1.6, 1.55, 1.3) + Vector3(sin(t * 0.3) * 0.1, 0, 0)
+		cam.look_at(Vector3(-1.95, 1.3, 0.4))
 		hare.visible = false
 		if t > 0.8 and t - dt <= 0.8:
 			say("V", "Děkuji, žes mě nenechal jako duši v tomhle obleku.")
 		if vn and t < 4.4:
 			vn.rotation = sys.vox_base + Vector3(sin(t * 13) * 0.02, sin(t * 7) * 0.05, 0)
-		if vn and t > 4.6 and t - dt <= 4.6:
-			var k = 0
-			for nm in ["head", "arm_upper_L", "arm_upper_R_stump", "jaw_hanging", "ear_L", "candle_bracket"]:
-				var part: Node3D = vn.find_child(nm, true, false)
-				if part == null:
-					continue
-				var gt = part.global_transform
-				var par = part.get_parent()
-				var lt = part.transform
-				par.remove_child(part)
-				add_child(part)
-				part.global_transform = gt
-				end_parts.append([part, gt, par, lt])
-				var tw = create_tween()
-				tw.tween_interval(k * 0.35)
-				var dest = part.global_position + Vector3(randf_range(-0.7, 0.7), 0, randf_range(0.3, 1.2))
-				dest.y = 0.36 if absf(dest.x) < 1.3 and dest.z < -5.0 else 0.08
-				tw.tween_property(part, "global_position", dest, 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-				tw.parallel().tween_property(part, "rotation", part.rotation + Vector3(randf_range(-1.5, 1.5), randf_range(-1, 1), randf_range(-1.5, 1.5)), 0.55)
-				tw.tween_callback(func(): audio.sfx("clunk", 0.6))
-				k += 1
+		if t > 4.8 and t - dt <= 4.8:
 			audio.sfx("servo", 0.8)
-		if vn and t > 7.0:
-			var e = ease_io(clampf((t - 7.0) / 1.2, 0, 1))
-			vn.rotation = sys.vox_base + Vector3(-e * 1.45, 0, e * 0.2)
-			if t - dt <= 8.2 and t > 8.2:
-				audio.sfx("clunk", 1.0)
-				G.shake = 0.8
-	elif t < 18.0:
+		if t > 6.4 and t - dt <= 6.4:
+			audio.sfx("clunk", 1.0)
+			G.shake = 0.6
+		# z popela vstane duše pana Vojtěcha
+		var g = clampf((t - 6.6) / 1.4, 0, 1)
+		soul_v.position = Vector3(-1.75, 0.2 + ease_io(clampf((t - 6.6) / 4.4, 0, 1)) * 1.1, 0.4)
+		soul_v.rotation = Vector3(-0.1 * g, PI / 2 - 0.25 + sin(t * 0.9) * 0.12, sin(t * 1.3) * 0.04)
+		soul_v.show_a(g)
+		if t > 7.4 and t - dt <= 7.4:
+			audio.sfx("whisper", 0.4)
+			say("V", "I am free.")
+	elif t < E7[1]:
 		# Hollow Hare hoří, potácí se, padá a umírá
-		var ht = t - 9.0
+		var ht = t - E7[0]
+		soul_v.show_a(0.0)
 		hare.visible = true
-		cam.position = Vector3(0.6, 1.5, 3.2)
-		cam.look_at(Vector3(-1.0, 1.1 - clampf((ht - 4.5) / 1.5, 0, 1) * 0.6, -1.4))
-		if ht < 4.5:
-			hare.position = Vector3(-1.1 + sin(ht * 2) * 0.25, 0, -1.2 + ht * 0.12)
-			hare.rotation = Vector3(sin(ht * 5) * 0.08, PI * 0.85 + sin(ht * 3) * 0.4, sin(ht * 4) * 0.1)
-			hare_parts.arm_L.rotation = hare_base.arm_L + Vector3(-1.6 + sin(ht * 9) * 0.8, 0, 0)
-			hare_parts.arm_R.rotation = hare_base.arm_R + Vector3(-1.8 + cos(ht * 8) * 0.8, 0, 0)
-			hare_parts.jaw.rotation = hare_base.jaw + Vector3(0.5 + sin(ht * 15) * 0.15, 0, 0)
-			hare_parts.head.rotation = hare_base.head + Vector3(-0.3 + sin(ht * 6) * 0.2, sin(ht * 4) * 0.4, 0)
-			if ht > 0.6 and ht - dt <= 0.6:
-				say("H", "Hoří to! Ne! Ne!")
-			if fmod(ht, 0.7) < dt:
-				audio.sfx("hurt", 0.5)
-		else:
-			var e = ease_io(clampf((ht - 4.5) / 1.3, 0, 1))
-			hare.rotation = Vector3(-e * PI / 2, PI * 0.85, 0)
-			hare.position.y = e * 0.3
-			if ht - dt < 5.8 and ht >= 5.8:
-				audio.sfx("clunk", 1.0)
-				audio.sfx("powerdown", 0.7)
-				G.shake = 0.9
-			hare_burnt(true, clampf((ht - 5.0) / 3.0, 0, 1))
-			if ht > 7.5:
-				sys.hare_fire.emitting = false
+		cam.position = Vector3(0.9, 1.4, 1.2).lerp(Vector3(-0.3, 1.1, 0.2), clampf(ht / 8.0, 0, 1))
+		cam.look_at(Vector3(0.4, 1.35 - clampf((ht - 5.5) / 1.5, 0, 1) * 0.4, -2.4))
+		var ag = smoothstep(0.2, 1.0, ht) * (1.0 - smoothstep(5.4, 6.4, ht))
+		var kn = pow(smoothstep(5.8, 6.7, ht), 2.0)
+		var s1 = sin(ht * 9.0)
+		var s2 = sin(ht * 11.7 + 1.0)
+		var s3 = sin(ht * 6.1)
+		hare.position = Vector3(0.5 + ag * 0.1 * s3, -0.4 * kn, -2.4)
+		hare.rotation = Vector3(0, 0.1 + ag * 0.28 * sin(ht * 2.7), ag * 0.05 * s2)
+		var ps = {
+			"chest": Vector3(-0.1 * ag + 0.16 * ag * s1 + 0.42 * kn, ag * 0.25 * s3, 0.1 * ag * s2), "head": Vector3(-0.38 * ag + 0.14 * ag * s2 + 0.5 * kn, 0.22 * ag * s3, 0.12 * ag * s1 - 0.12 * kn),
+			"jaw": Vector3(0.42 * ag + 0.08 * ag * s2 + 0.3 * kn, 0, 0), "arm_L": Vector3(-1.7 * ag + 0.5 * ag * s1 - 0.25 * kn, 0, -0.5 * ag + 0.25 * ag * s2), "arm_R": Vector3(-1.5 * ag + 0.5 * ag * s2 - 0.15 * kn, 0, 0.5 * ag - 0.25 * ag * s1),
+			"forearm_L": Vector3(-ag + 0.4 * ag * s2 - 0.2 * kn, 0, 0), "forearm_R": Vector3(-1.2 * ag + 0.4 * ag * s1, 0, 0), "leg_L": Vector3(-0.22 * ag * s3 - 0.12 * kn, 0, 0), "leg_R": Vector3(0.22 * ag * s3, 0, 0),
+			"shin_L": Vector3(0.28 * ag * maxf(0, s3) + 1.62 * kn, 0, 0), "shin_R": Vector3(0.28 * ag * maxf(0, -s3) + 1.45 * kn, 0, 0)}
+		for nm in ps:
+			hare_parts[nm].rotation = hare_base[nm] + ps[nm]
+		hare_burnt(true, clampf((ht - 0.4) / 5.6, 0.001, 1))
+		if ht > 0.6 and ht - dt <= 0.6:
+			say("H", "Hoří to! Ne! Ne!")
+		if fmod(ht, 0.9) < dt and ht < 5.5:
+			audio.sfx("hurt", 0.5)
+		if ht - dt < 6.6 and ht >= 6.6:
+			audio.sfx("clunk", 1.0)
+			audio.sfx("powerdown", 0.7)
+			G.shake = 0.6
+		if ht > 7.5:
+			sys.hare_fire.emitting = false
+	elif t < E7[2]:
+		_render_end7_heads(t - E7[1], dt)
+	elif t < E7[3]:
+		_render_end7_sky(t - E7[2], dt)
 	else:
-		if t - dt <= 18.0:
+		if t - dt <= E7[3]:
 			for c in sys.fire_root.get_children():
 				c.queue_free()
 			sys.fire_lights = []
 			hare.visible = false
-		_render_end7_out(t - 18.0)
+			restore_voxie()
+			relics.znicen_voxie.t0 = -50.0
+			relics.CocoaHead.t0 = -50.0
+			relics.SquirmHead.t0 = -50.0
+		_render_end7_out(t - E7[3], dt)
 	if G.shake > 0:
 		G.shake = maxf(0, G.shake - dt)
 		cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * G.shake * 0.1
+## vitríny: hlavy Cocoy a Squirma se rozpadnou, z Cocoy vyletí Ema, Squirm se ukáže jako hologram a zhasne
+func _render_end7_heads(t: float, dt: float) -> void:
+	if t - dt <= 0.0:
+		hare.visible = false
+		sys.hare_fire.emitting = false
+		world.start_fire(62.0)
+		relics.CocoaHead.t0 = 64.6
+		relics.SquirmHead.t0 = 65.8
+	var u = ease_io(clampf(t / 6.0, 0, 1))
+	world._fm.set_shader_parameter("clear", Vector4(8.35, 0, 4.2, 2.3))
+	cam.position = Vector3(8.35, 1.5, 5.3).lerp(Vector3(8.35, 1.45, 5.75), u)
+	cam.look_at(Vector3(8.35, lerpf(1.25, 1.5, u), 2.6))
+	for x in [3.6, 4.6]:
+		if t > x and t - dt <= x:
+			G.shake = 0.4
+	# Ema
+	var g = clampf((t - 4.4) / 1.5, 0, 1) * (1.0 - clampf((t - 10.6) / 1.2, 0, 1))
+	var up = clampf((t - 8.6) / 3.0, 0, 1)
+	soul_e.position = Vector3(7.5 + sin(t * 0.8) * 0.06, 0.75 + clampf((t - 4.4) / 4.0, 0, 1) * 0.3 + up * up * 2.6, 2.85)
+	soul_e.rotation = Vector3(-0.25 * up, 0.28 + sin(t * 1.1) * 0.15, sin(t * 1.4) * 0.05)
+	soul_e.show_a(g)
+	if t > 5.6 and t - dt <= 5.6:
+		audio.sfx("whisper", 0.45, -0.3)
+		say("E", "It is over. We can go home now.")
+	# Squirmův hologram: naskočí, poruší se a zhasne jako stará televize
+	var on = t > 6.0
+	var gl = 1.0 - clampf((t - 6.0) / 0.8, 0, 1) + clampf((t - 8.6) / 0.9, 0, 1)
+	var off = clampf((t - 9.6) / 0.7, 0, 1)
+	holo_s.position = Vector3(9.2, 0.92, 2.7)
+	holo_s.rotation.y = -0.3 + sin(t * 0.7) * 0.1
+	holo_s.holo(gl, off)
+	var a = 0.0
+	if on and off < 1.0:
+		a = 1.0 if t > 6.7 or fmod(t * 9.0, 1.0) < 0.55 else 0.15
+	holo_s.show_a(a)
+	if on and t - dt <= 6.0:
+		audio.sfx("servo", 0.5, 0.3)
+	if t > 9.6 and t - dt <= 9.6:
+		audio.sfx("powerdown", 0.8, 0.3)
+## duše Emy a Vojtěcha odlétají nad hořící střechou do nebe
+func _render_end7_sky(t: float, dt: float) -> void:
+	if t - dt <= 0.0:
+		world.start_fire(70.0)
+		world._fm.set_shader_parameter("clear", Vector4(0, 0, 999, 0))
+		sky.visible = true
+		env.fog_density = 0.002
+		holo_s.show_a(0.0)
+	var u = clampf(t / 9.0, 0, 1)
+	var h = 4.2 + 15.0 * u * u + 3.0 * u
+	cam.fov = 66
+	cam.position = Vector3(0, 7.5 + 5.0 * u, 23.0)
+	cam.look_at(Vector3(0, lerpf(4.0, h, 0.8), -2.0))
+	env.background_color = Color("#0a0c22")
+	env.fog_light_color = Color("#0a0c22")
+	env.ambient_light_color = Color("#6a6a9a")
+	env.ambient_light_energy = 0.7
+	var a = clampf(t / 1.2, 0, 1) * (1.0 - clampf((t - 7.6) / 1.2, 0, 1))
+	var w = t * 0.9
+	var r = 1.5 - 0.7 * u
+	soul_v.position = Vector3(cos(w) * r, h - 0.7, 2.0 + sin(w) * r)
+	soul_e.position = Vector3(-cos(w) * r, h - 0.2, 2.0 - sin(w) * r)
+	soul_v.scale = Vector3.ONE * 2.2
+	soul_e.scale = Vector3.ONE * 2.2
+	soul_v.rotation = Vector3(-0.35, 0.25 * cos(w), 0.12 * sin(w))
+	soul_e.rotation = Vector3(-0.35, -0.25 * cos(w), -0.12 * sin(w))
+	soul_v.show_a(a)
+	soul_e.show_a(a)
+	if t > 0.4 and t - dt <= 0.4:
+		audio.sfx("whisper", 0.35)
 var end_out: Node3D
-var hoses := []
-var end_said := false
-## venku po požáru: hasičské auto, hasiči hasí, z Frights & Hides zbydou trosky; u ruin pan Kroupa
-func _render_end7_out(t: float) -> void:
+## venku po požáru: budova se zřítí a pan Kroupa najde v Hollow Harovi kosti (scripts/zaver.gd)
+func _render_end7_out(t: float, dt: float) -> void:
 	if end_out == null:
-		_build_end_out()
-	end_out.visible = true
-	var fire_k = clampf(1.0 - (t - 5.0) / 7.0, 0.0, 1.0)
-	if sys.fire_root.get_child_count() < 8:
-		for i in 6:
-			var f = sys._fire(Vector3(2.5, 0.6, 0.4), 80)
-			f.position = Vector3(-16 + i * 5.0, 4.6, 10.4)
-			sys.fire_root.add_child(f)
-		var l = OmniLight3D.new()
-		l.light_color = Color("#ff6a1a")
-		l.light_energy = 4
-		l.omni_range = 22
-		l.position = Vector3(-6, 6, 13)
-		sys.fire_root.add_child(l)
-		sys.fire_lights.append(l)
-	for c in sys.fire_root.get_children():
-		if c is CPUParticles3D:
-			c.emitting = fire_k > 0.15
-	for l in sys.fire_lights:
-		l.light_energy = (3.0 + randf() * 1.5) * fire_k
-	var blink = fmod(t, 0.5) < 0.25
-	(end_out.get_node("BeaconR") as OmniLight3D).light_energy = 3.0 if blink else 0.0
-	(end_out.get_node("BeaconB") as OmniLight3D).light_energy = 0.0 if blink else 3.0
-	for hz in hoses:
-		hz.emitting = t < 13.0
-	var kr: Node3D = kroupa.root
-	if t < 12.0:
-		cam.position = Vector3(-4.0 + t * 0.08, 2.0, 25.5)
-		cam.look_at(Vector3(-8, 2.4, 9.5))
-		kr.visible = false
-	else:
-		# ruiny, kouř; přichází pan Kroupa
-		var k = clampf((t - 12.0) / 3.0, 0, 1)
-		kr.visible = true
-		cam.position = Vector3(-6.4, 1.7, 19.2)
-		kr.position = Vector3(-3.5, 0, 16.5).lerp(Vector3(-8.2, 0, 14.2), k)
-		if k < 1.0:
-			kr.rotation.y = atan2(-8.2 - kr.position.x, 14.2 - kr.position.z)
-		else:
-			kr.rotation.y = lerp_angle(kr.rotation.y, atan2(cam.position.x - kr.position.x, cam.position.z - kr.position.z), 0.05)
-		preload("res://scripts/people.gd").animate(kroupa, t_now, 0.016, k < 1.0, talking("O"))
-		cam.look_at(kr.position + Vector3(0, 1.4, -1.0))
-		if t > 15.2 and not end_said:
-			end_said = true
-			say("O", "D. byl můj otec.")
-			say("O", "Tohle ti neodpustím. Najdu tě.")
+		end_out = preload("res://scripts/zaver.gd").new()
+		end_out.game = self
+		add_child(end_out)
+	if t - dt <= 0.0 or not end_out.visible or end_out.cut < 0:
+		end_out.begin()
+	if t > end_out.END - 1.0 and (line != null or Q.size()):
+		scene_t = minf(scene_t, E7[3] + end_out.END - 1.0)      # počkej, až pan Kroupa domluví
+		t = end_out.END - 1.0
+	end_out.tick(minf(t, end_out.END), dt)
 
 func _water() -> CPUParticles3D:
 	var w = CPUParticles3D.new()
@@ -1870,79 +1825,3 @@ func _water() -> CPUParticles3D:
 	q.material = wm
 	w.mesh = q
 	return w
-
-func _build_end_out() -> void:
-	end_out = Node3D.new()
-	add_child(end_out)
-	var truck = Node3D.new()
-	truck.position = Vector3(7.0, 0, 18.5)
-	truck.rotation.y = 0.4
-	end_out.add_child(truck)
-	_box(truck, Vector3(2.3, 1.6, 6.0), Vector3(0, 1.2, 0), _mat("#b01010", 0.4, 0.3))
-	_box(truck, Vector3(2.3, 1.2, 1.6), Vector3(0, 2.4, -2.1), _mat("#b01010", 0.4, 0.3))
-	_box(truck, Vector3(2.2, 0.6, 1.5), Vector3(0, 2.5, -2.9), _mat("#203040", 0.1, 0.3))
-	_box(truck, Vector3(0.6, 0.2, 5.0), Vector3(0, 2.15, 0.6), _mat("#c0c0c0", 0.3, 0.8))
-	for sx in [-1, 1]:
-		for sz in [-2.0, 2.0]:
-			_box(truck, Vector3(0.3, 0.9, 0.9), Vector3(1.1 * sx, 0.45, sz), _mat("#101010"))
-		_box(truck, Vector3(0.02, 0.15, 5.6), Vector3(1.16 * sx, 1.0, 0), _mat("#ffe46b"))
-	var br = OmniLight3D.new()
-	br.name = "BeaconR"
-	br.light_color = Color("#ff2020")
-	br.omni_range = 14
-	br.position = Vector3(6.5, 3.3, 16.4)
-	end_out.add_child(br)
-	var bb = OmniLight3D.new()
-	bb.name = "BeaconB"
-	bb.light_color = Color("#2040ff")
-	bb.omni_range = 14
-	bb.position = Vector3(7.5, 3.3, 16.6)
-	end_out.add_child(bb)
-	var kl = OmniLight3D.new()
-	kl.light_color = Color("#ffb070")
-	kl.light_energy = 2.0
-	kl.omni_range = 6
-	kl.position = Vector3(-7.0, 2.6, 16.0)
-	end_out.add_child(kl)
-	var P = preload("res://scripts/people.gd")
-	hoses = []
-	for i in 3:
-		var f = P.person("Hasič", Color("#1a1e2a"), Color("#1a1e2a"), Color("#e0b090"), Color("#2a2420"), 1.82, false)
-		var hp: Node3D = f.parts.head
-		_box(hp, Vector3(0.4, 0.16, 0.42), Vector3(0, 0.42, 0), _mat("#e8c020", 0.4))
-		_box(f.parts.body, Vector3(0.52, 0.05, 0.3), Vector3(0, 1.0, 0.0), _mat("#e8e020", 0.5))
-		f.root.position = Vector3(-14.0 + i * 4.0, 0, 15.0 - i * 0.4)
-		f.root.rotation.y = PI
-		end_out.add_child(f.root)
-		f.parts["arm-1"].rotation.x = -1.3
-		f.parts["arm1"].rotation.x = -1.3
-		var w = _water()
-		w.position = Vector3(-14.0 + i * 4.0, 1.4, 14.5 - i * 0.4)
-		end_out.add_child(w)
-		hoses.append(w)
-	for i in 14:
-		_box(end_out, Vector3(randf_range(0.6, 2.0), randf_range(0.3, 1.2), randf_range(0.6, 2.0)), Vector3(randf_range(-17, 6), 0.3, randf_range(9.0, 11.6)), _mat(pick(["#1a1410", "#2a2420", "#100c0a"]), 0.95), Vector3(randf(), randf() * 3, randf()))
-	for i in 6:
-		_box(end_out, Vector3(0.25, 0.25, randf_range(2.5, 4.5)), Vector3(randf_range(-16, 4), 0.7, randf_range(9.5, 11.5)), _mat("#0c0806"), Vector3(randf_range(-0.5, 0.5), randf() * 3, randf_range(0.2, 0.6)))
-	var smoke = CPUParticles3D.new()
-	smoke.amount = 60
-	smoke.lifetime = 6
-	smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	smoke.emission_box_extents = Vector3(10, 1, 1.5)
-	smoke.direction = Vector3.UP
-	smoke.gravity = Vector3(0.3, 0.6, 0)
-	smoke.initial_velocity_min = 0.5
-	smoke.initial_velocity_max = 1.2
-	smoke.scale_amount_min = 2.0
-	smoke.scale_amount_max = 4.0
-	var sq = QuadMesh.new()
-	sq.size = Vector2(1, 1)
-	var sm = StandardMaterial3D.new()
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.albedo_color = Color(0.15, 0.14, 0.14, 0.35)
-	sq.material = sm
-	smoke.mesh = sq
-	smoke.position = Vector3(-6, 2.5, 10.5)
-	end_out.add_child(smoke)

@@ -1,9 +1,12 @@
 extends Node3D
-## Animovaná scéna (MP4): rok 1997, noc po incidentu. Mladý Kroupa (Tomáš) a jeho otec D. se hádají.
-## godot --path NaV3 --write-movie out.avi --fixed-fps 30 -- --kroupa
+## Vzpomínka před 3. nocí: rok 1997, noc po oslavě. Malý Tomáš (pan Kroupa) se ptá otce D., proč byl tak dlouho v práci.
 const P := preload("res://scripts/people.gd")
 const DUM := preload("res://scripts/dum_d.gd")
 
+var game
+var done := false
+var card_txt := ""
+var old_env := {}
 var T: Dictionary
 var D: Dictionary
 var cam: Camera3D
@@ -12,10 +15,6 @@ var steps := []
 var si := -1
 var st := 0.0
 var cur := {}
-var sub: Label
-var who_l: Label
-var card: Label
-var black: ColorRect
 var door_pivot: Node3D
 var door_k := 0.0
 var door_target := 0.0
@@ -41,30 +40,24 @@ func snd(n: String, v := 1.0) -> void:
 	p.finished.connect(p.queue_free)
 
 func _ready() -> void:
-	var env = WorldEnvironment.new()
-	var e = Environment.new()
-	e.background_mode = Environment.BG_COLOR
+	var e: Environment = game.env
+	old_env = {"fog": e.fog_density, "ac": e.ambient_light_color, "ae": e.ambient_light_energy, "bg": e.background_color}
+	e.fog_density = 0.0
 	e.background_color = Color.BLACK
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color("#c8c0b8")
-	e.ambient_light_energy = 0.45
-	e.tonemap_exposure = 1.0
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.glow_enabled = true
-	env.environment = e
-	add_child(env)
+	e.ambient_light_energy = 0.32
 	add_child(DUM.build())
 	var lamp = OmniLight3D.new()
 	lamp.position = Vector3(0.55, 1.5, 1.6)
 	lamp.light_color = Color("#ffc880")
-	lamp.light_energy = 1.5
+	lamp.light_energy = 0.8
 	lamp.omni_range = 6.5
 	lamp.shadow_enabled = true
 	add_child(lamp)
 	var top = OmniLight3D.new()
 	top.position = Vector3(0, 2.3, 0)
 	top.light_color = Color("#fff0d8")
-	top.light_energy = 1.1
+	top.light_energy = 0.45
 	top.omni_range = 7.0
 	top.shadow_enabled = true
 	add_child(top)
@@ -79,7 +72,7 @@ func _ready() -> void:
 	bolt.light_energy = 0
 	add_child(bolt)
 	# dveře do Tomášova pokoje: pant
-	var house = get_child(1)
+	var house = get_child(0)
 	var dv: Node3D = house.find_child("dvere", true, false)
 	door_pivot = Node3D.new()
 	door_pivot.position = Vector3(-3.42, 0, -1.33)
@@ -90,12 +83,10 @@ func _ready() -> void:
 		house.remove_child(m)
 		door_pivot.add_child(m)
 		m.position = gp - door_pivot.position
-	T = P.person("Tomáš", Color("#3a8ad0"), Color("#2a3a6a"), Color("#f0c8a0"), Color("#3a2416"), 1.35, false)
-	DUM.B(T.parts.body, "pruh", Vector3(0.51, 0.08, 0.29), Color("#f0f0f0"), Vector3(0, 1.22, 0))
-	for lg in [T.parts["leg-1"], T.parts["leg1"]]:
-		DUM.B(lg, "teniska", Vector3(0.2, 0.1, 0.28), Color("#f0f0f0"), Vector3(0, -0.8, 0.04))
-	T.parts.head.scale = Vector3.ONE * 1.12
-	D = P.person("D.", Color("#77777d"), Color("#26262a"), Color("#ecc4a0"), Color("#222226"), 1.82, false)
+	T = P.modern("tomas_nav3os", "Tomas")
+	T.root.scale = Vector3.ONE * 0.68
+	T.parts.head.scale = Vector3.ONE * 1.22
+	D = P.modern("D_nav3os", "D")
 	add_child(T.root)
 	add_child(D.root)
 	T.root.position = Vector3(-0.6, -0.1, 1.22)
@@ -114,100 +105,75 @@ func _ready() -> void:
 	rain.volume_db = -12
 	add_child(rain)
 	rain.play()
-	_ui()
 	_script()
 
-func _ui() -> void:
-	var cl = CanvasLayer.new()
-	add_child(cl)
-	var f = load("res://fonts/mono.ttf")
-	black = ColorRect.new()
-	black.color = Color.BLACK
-	black.set_anchors_preset(Control.PRESET_FULL_RECT)
-	cl.add_child(black)
-	who_l = Label.new()
-	who_l.add_theme_font_override("font", f)
-	who_l.add_theme_font_size_override("font_size", 22)
-	who_l.position = Vector2(0, 590)
-	who_l.size = Vector2(1280, 30)
-	who_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cl.add_child(who_l)
-	sub = Label.new()
-	sub.add_theme_font_override("font", f)
-	sub.add_theme_font_size_override("font_size", 30)
-	sub.add_theme_color_override("font_outline_color", Color.BLACK)
-	sub.add_theme_constant_override("outline_size", 8)
-	sub.position = Vector2(80, 618)
-	sub.size = Vector2(1120, 40)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cl.add_child(sub)
-	card = Label.new()
-	card.add_theme_font_override("font", f)
-	card.add_theme_font_size_override("font_size", 34)
-	card.set_anchors_preset(Control.PRESET_FULL_RECT)
-	card.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	card.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	card.autowrap_mode = TextServer.AUTOWRAP_WORD
-	cl.add_child(card)
+func finish() -> void:
+	var e: Environment = game.env
+	e.fog_density = old_env.fog
+	e.background_color = old_env.bg
+	e.ambient_light_color = old_env.ac
+	e.ambient_light_energy = old_env.ae
+	game.cam.current = true
+	queue_free()
 
 ## krok: [kdo, text, akce, minimální délka]
 func _script() -> void:
 	steps = [
-		["", "", "card:1997\nnoc po zhasnutí světel v herně Voxie's", 5.0],
-		["", "", "intro", 5.0],
+		["", "", "card:1997\nThe night after the lights went out at Voxie's.", 4.5],
+		["", "", "intro", 4.0],
 		["", "", "enter", 4.5],
-		["T", "Tati? Kde jsi byl? Je skoro jedna.", "", 0],
-		["D", "V práci. Běž spát, Tomáši.", "", 0],
-		["T", "V práci? Herna přece zavírá v deset.", "", 0],
-		["D", "Byla tam porucha. Zhasla světla. Musel jsem to opravit.", "", 0],
-		["T", "Já vím, že zhasla. Byl jsem tam.", "stand", 0],
-		["D", "...Cože?", "", 2.6],
-		["T", "Čekal jsem na tebe venku u zadních dveří. Chtěl jsem jet domů s tebou.", "", 0],
-		["T", "A pak jsem slyšel pana Vojtěcha. Křičel, tati. Strašně křičel.", "", 0],
-		["D", "To se ti zdálo. Venku pršelo, hřmělo, automaty...", "", 0],
-		["T", "Automaty byly vypnutý! Všechno bylo potmě!", "approach", 0],
-		["T", "A pak to přestalo. Úplně. A ty jsi vyšel ven až o hodinu později.", "", 0],
-		["D", "Tomáši. Dost.", "", 2.6],
-		["T", "Proč jsi byl tak dlouho v práci, tati? Co jsi tam dělal?", "", 0],
-		["D", "Pan Vojtěch šel domů. Rozumíš? Šel domů.", "", 0],
-		["T", "Tak proč se ten žlutý zajíc hýbal v okně, když tam nikdo nebyl?", "", 0],
-		["D", "Nikomu o tom neřekneš. Ani mámě. Ani policii.", "loom", 0],
-		["T", "Tati... ty jsi mu něco udělal?", "", 0],
-		["D", "DO POKOJE! HNED!", "shout", 2.8],
+		["T", "Dad? Where have you been? It's almost one.", "", 0, 3],
+		["D", "At work. Go to bed, Tomas.", "", 0, 4],
+		["T", "At work? But Voxie's closes at ten.", "", 0, 5],
+		["D", "Something broke. The lights went out. I had to fix it.", "", 0, 6],
+		["T", "I know they went out. I was there.", "stand", 0, 7],
+		["D", "...What?", "", 2.6, 8],
+		["T", "I waited for you outside, by the back door. I wanted to ride home with you.", "", 0, 9],
+		["T", "What happened at that party, Dad? Where is the birthday girl? Where is Ema?", "", 0],
+		["D", "There was... an accident. The lights went out and I...", "hesitate", 3.8],
+		["T", "And you what?", "", 2.2],
+		["D", "And nothing. Forget it. It's grown-up stuff.", "", 0],
+		["T", "And then I heard Mr. Vojtech. He was screaming, Dad. So loud.", "", 0, 10],
+		["D", "You were dreaming. It was raining, thunder, the arcade machines...", "", 0, 11],
+		["T", "The machines were off! Everything was dark!", "approach", 0, 12],
+		["T", "And then it stopped. Just like that. And you came out an hour later.", "", 0, 13],
+		["D", "Tomas. That's enough.", "", 2.6, 14],
+		["T", "Why were you at work so long, Dad? What were you doing there?", "", 0, 15],
+		["D", "Mr. Vojtech went home. Do you understand? He went home.", "", 0, 16],
+		["T", "Then why was the yellow rabbit moving in the window, when nobody was there?", "", 0, 17],
+		["D", "You will tell no one. Not Mom. Not the police.", "loom", 0, 18],
+		["T", "Dad... did you do something to him?", "", 0, 19],
+		["D", "TO YOUR ROOM! NOW!", "shout", 2.8, 20],
 		["", "", "toroom", 4.6],
-		["T", "Pan Vojtěch už nepřijde, že ne?", "atdoor", 0],
+		["T", "Mr. Vojtech isn't coming back, is he?", "atdoor", 0, 22],
 		["", "", "silence", 2.6],
-		["D", "...Jdi spát, Tomáši.", "window", 0],
-		["", "", "enterroom", 4.0],
-		["", "", "alone", 4.5],
-		["", "", "card:Za pár týdnů D. zmizel.\nTomášovi řekli, že otec utekl.", 5.0],
-		["", "", "card:Pravdu se dozvěděl až o mnoho let později.\n\n7 NIGHT'S AT VOXIE'S", 5.5],
-		["", "", "end", 1.0],
+		["D", "...Go to sleep, Tomas.", "window", 0, 24],
+		["", "", "enterroom", 3.6],
+		["", "", "alone", 4.0],
+		["", "", "card:A few weeks later D. disappeared.\nThey told Tomas that his father ran away.\n\nTomas Kroupa never believed it.", 6.0],
+		["", "", "end", 0.5],
 	]
 
 func _next() -> void:
 	si += 1
 	st = 0.0
 	if si >= steps.size():
-		get_tree().quit()
+		done = true
 		return
 	var s = steps[si]
 	var dur = maxf(s[3], clampf(s[1].length() * 0.065, 2.4, 5.5) + 0.6 if s[1] != "" else 0.0)
 	cur = {"who": s[0], "text": s[1], "act": s[2], "dur": dur}
-	sub.text = s[1]
-	if s[1] != "" and ResourceLoader.exists("res://sfx/kc_%d.wav" % si):
-		var vs: AudioStream = load("res://sfx/kc_%d.wav" % si)
-		cur.dur = maxf(cur.dur, vs.get_length() + 0.7)
-		snd("kc_%d" % si, 0.9)
-	who_l.text = {"T": "Tomáš", "D": "D."}.get(s[0], "")
-	who_l.add_theme_color_override("font_color", Color("#7fc0ff") if s[0] == "T" else Color("#c0c0c0"))
-	card.text = ""
+	if s[1] != "":
+		if s.size() > 4:
+			var vs: AudioStream = load("res://sfx/kc_%d.wav" % s[4])
+			cur.dur = maxf(cur.dur, vs.get_length() + 0.7)
+			snd("kc_%d" % s[4], 0.9)
+		game.line = {"who": {"T": "T", "D": "G"}[s[0]], "t": s[1], "dur": cur.dur - 0.1, "age": 0.0}
+	card_txt = ""
 	var a: String = s[2]
 	if a.begins_with("card:"):
-		card.text = a.substr(5)
-		black.color.a = 1.0
+		card_txt = a.substr(5)
 		return
-	black.color.a = 0.0
 	if a == "" and s[1] != "":
 		shot = "talk"
 	match a:
@@ -220,9 +186,13 @@ func _next() -> void:
 			snd("doorcreak", 0.6)
 			D.root.visible = true
 			mv["D"] = {"to": Vector3(1.1, 0, 0.55), "sp": 1.0}
+		"hesitate":
+			shot = "dface"
 		"stand":
 			sitting = false
 			T.root.position = Vector3(-0.5, 0, 0.78)
+			for lg in ["leg-1", "leg1", "shin-1", "shin1"]:
+				T.parts[lg].rotation.x = 0.0
 			snd("step", 0.3)
 		"approach":
 			mv["T"] = {"to": Vector3(-0.05, 0, 0.6), "sp": 1.2}
@@ -264,7 +234,9 @@ func _face(N: Dictionary, p: Vector3) -> void:
 func _head(N: Dictionary) -> Vector3:
 	return N.parts.head.global_position + Vector3(0, 0.2 * (0.74 if N == T else 1.0), 0)
 
-func _process(dt: float) -> void:
+func tick(_t: float, dt: float) -> void:
+	if done:
+		return
 	t += dt
 	st += dt
 	if si < 0 or st >= cur.get("dur", 0.0):
@@ -296,6 +268,8 @@ func _process(dt: float) -> void:
 	if sitting:
 		for lg in [T.parts["leg-1"], T.parts["leg1"]]:
 			lg.rotation.x = -PI / 2
+		for lg in [T.parts["shin-1"], T.parts.shin1]:
+			lg.rotation.x = PI / 2
 	if cur.act in ["window", "enterroom", "alone"] and not mv.has("D"):
 		D.root.rotation.y = lerp_angle(D.root.rotation.y, PI, 0.05)
 	if cur.act == "atdoor":
@@ -313,8 +287,6 @@ func _process(dt: float) -> void:
 		bolt_t = 0.25
 		snd("thunder", 0.35)
 	_camera(dt)
-	if OS.has_environment("KC_SHOT") and st >= 1.2 and st - dt < 1.2:
-		get_viewport().get_texture().get_image().save_png(OS.get_environment("KC_SHOT") + "/s_%02d.png" % si)
 
 func _camera(dt: float) -> void:
 	var tp = _head(T)
@@ -340,7 +312,7 @@ func _camera(dt: float) -> void:
 			look = Vector3(-1.6, 1.5, -2.7)
 		"shout":
 			var dir = (dp - tp).normalized()
-			pos = tp - dir * 1.2 + dir.cross(Vector3.UP) * 0.5 + Vector3(0, -0.1, 0)
+			pos = tp - dir * 0.75 - dir.cross(Vector3.UP) * 0.42 + Vector3(0, 0.12, 0)
 			look = dp
 		_:
 			# střídání záběrů přes rameno podle toho, kdo mluví

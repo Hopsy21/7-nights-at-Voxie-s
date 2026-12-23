@@ -223,6 +223,7 @@ func _draw() -> void:
 		"tour": draw_tour(t)
 		"extras": draw_extras(t)
 		"memory": draw_memory(t)
+		"firemem": draw_firemem(t)
 		"custom": draw_custom(t)
 		"end7": draw_end7(t)
 		"devmenu": draw_devmenu(t)
@@ -283,7 +284,7 @@ func subs() -> void:
 	var l = game.line
 	if l == null:
 		return
-	var who = {"V": ["Broken Voxie (Vojtěch)", "#9fd0ff"], "S": ["???", "#ffffff"], "P": ["Ty", "#bbbbbb"], "O": ["Pan Kroupa", "#ffb060"], "H": ["???", "#7dff8a"], "X": ["", "#ffffff"]}[l.who]
+	var who = {"V": ["Pan Vojtěch", "#9fd0ff"], "E": ["Ema", "#ffb8e6"], "S": ["???", "#ffffff"], "P": ["Ty", "#bbbbbb"], "O": ["Pan Kroupa", "#ffb060"], "H": ["???", "#7dff8a"], "G": ["D.", "#ff9a60"], "T": ["Tomas", "#7fc0ff"], "C": ["Ema", "#ffb8e6"], "X": ["", "#ffffff"]}[l.who]
 	var ls = wrapt(l.t, 760, 21)
 	var h = 30 + ls.size() * 28
 	var base = HH - (175 if game.S == "play" and not game.G.mon else 40)
@@ -297,7 +298,7 @@ func subs() -> void:
 func draw_tour(t: float) -> void:
 	vignette(0.75)
 	var st = game.L.tour[game.tour_i]
-	var names = {"LOBBY": "Vchod a pokladna", "ARC": "Expozice: herna", "HALL": "Hlavní chodba", "COC": "Expozice: Cocoa", "PIZ": "Expozice: pizzerie", "ARCH": "Archiv", "BACK": "Zákulisí", "OFF": "Kancelář hlídače"}
+	var names = {"LOBBY": "Vchod a pokladna", "ARC": "Expozice: herna", "HALL": "Hlavní chodba", "COC": "Expozice: Cocoa", "PIZ": "Expozice: pizzerie", "ARCH": "Archiv", "BACK": "Zákulisí", "STG": "Divadlo", "PIT": "Míčkový bazének", "WORK": "Dílna kostýmů", "OFF": "Kancelář hlídače"}
 	txt("NOC 1 · PROHLÍDKA", 24, 40, 18, "#9fffb0")
 	txt(names[st.at], 24, 66, 26, "#ffffff")
 	if game.G.tour_cut < 0.6:
@@ -338,6 +339,58 @@ func draw_memory(t: float) -> void:
 		game.Q.clear()
 		game.line = null
 		game.scene_t = 31.0, true, 16)
+
+func draw_firemem(t: float) -> void:
+	var st: float = game.scene_t
+	if st <= 0.05:
+		rect(0, 0, HW, HH, "#000000")
+		return
+	if game.mem_n != 1:
+		draw_scene(st)
+		return
+	vignette(0.7)
+	if st < 6.5:
+		rect(0, 0, HW, HH, Color(0.1, 0.35, 0.2, 0.10))
+		noise(0.10)
+		scanlines()
+		txt("CAM 7 · CORRIDOR", 40, 110, 24, "#ffffff")
+		txt("07-15-2023   06:01:%02d AM" % (12 + int(st)), 40, HH - 110, 20, "#ffffff")
+		if fmod(st, 1.0) < 0.6:
+			circle(HW - 130, 102, 8, "#ff2020")
+		txt("REC", HW - 112, 110, 22, "#ffffff")
+	else:
+		noise(0.035)
+	rect(0, 0, HW, 62, "#000000")
+	rect(0, HH - 62, HW, 62, "#000000")
+	var a = 1.0 - clampf(st / 1.0, 0, 1)
+	for f in [6.5, 13.5, 23.0, 29.0, 33.0]:
+		a = maxf(a, 1.0 - absf(st - f) / 0.22)
+	a = maxf(a, clampf((st - 36.6) / 1.2, 0, 1))
+	rect(0, 0, HW, HH, Color(0, 0, 0, clampf(a, 0, 1)))
+	subs()
+	btn(HW - 220, 10, 196, 42, "SKIP ▶", "fmskip", game.skip_scene, true, 16)
+## vzpomínky před 3. a 4. nocí
+func draw_scene(st: float) -> void:
+	var F = game.fire_mem
+	if F == null:
+		rect(0, 0, HW, HH, "#000000")
+		return
+	vignette(0.7)
+	noise(0.035)
+	rect(0, 0, HW, 62, "#000000")
+	rect(0, HH - 62, HW, 62, "#000000")
+	var a = 1.0 - clampf(st, 0, 1)
+	for f in F.get("cuts") if F.get("cuts") else []:
+		a = maxf(a, 1.0 - absf(st - f) / 0.2)
+	rect(0, 0, HW, HH, Color(0, 0, 0, clampf(a, 0, 1)))
+	if F.get("card_txt"):
+		rect(0, 0, HW, HH, "#000000")
+		var y = HH / 2 - 30.0
+		for l in F.card_txt.split("\n"):
+			txt(l, HW / 2, y, 28, "#d8e8d8", "center")
+			y += 44
+	subs()
+	btn(HW - 220, 10, 196, 42, "SKIP ▶", "fmskip", game.skip_scene, true, 16)
 
 func draw_intro() -> void:
 	var G = game.G
@@ -606,14 +659,14 @@ func cam_app(wx: float, wy: float, ww: float, wh: float, t: float) -> void:
 	if sin(t * 4) > 0:
 		circle(fx + fw - 70, fy + 20, 6, "#ff2020")
 	txt("REC", fx + fw - 56, fy + 26, 15, "#ffffff")
-	txt("2004-10-%02d  %s" % [11 + G.night, clock_s()], fx + 12, fy + fh - 12, 14, "#ffffff")
+	txt("2024-10-%02d  %s" % [11 + G.night, clock_s()], fx + 12, fy + fh - 12, 14, "#ffffff")
 	# mapa
 	var mx = fx + fw + 14
 	var my = fy
 	rect(mx, my, 344, 330, "#ffffff")
 	draw_rect(Rect2(mx, my, 344, 330), C("#7a96df"), false, 1)
-	var sc = 9.4
-	var ox = mx + 172 - 0.5 * sc
+	var sc = 7.0
+	var ox = mx + 172 + 1.9 * sc
 	var oy = my + 330 - 10.8 * sc
 	for id in game.MAP.rooms:
 		var r = game.MAP.rooms[id]
@@ -624,9 +677,9 @@ func cam_app(wx: float, wy: float, ww: float, wh: float, t: float) -> void:
 		rect(rx, ry, rw, rh, "#d8e4f8" if id != "OFF" else "#ffd0d0")
 		draw_rect(Rect2(rx, ry, rw, rh), C("#5a6a8a"), false, 1)
 	# šachta
-	line(ox + 3 * sc, oy - 18.5 * sc, ox + 12.5 * sc, oy - 18.5 * sc, "#a0a0a0", 5)
-	line(ox + 12.5 * sc, oy - 18.5 * sc, ox + 12.5 * sc, oy + 7.6 * sc, "#a0a0a0", 5)
-	line(ox + 12.5 * sc, oy + 7.6 * sc, ox + 3 * sc, oy + 7.6 * sc, "#a0a0a0", 5)
+	line(ox + 3 * sc, oy - 18.5 * sc, ox + 21.5 * sc, oy - 18.5 * sc, "#a0a0a0", 5)
+	line(ox + 21.5 * sc, oy - 18.5 * sc, ox + 21.5 * sc, oy + 7.6 * sc, "#a0a0a0", 5)
+	line(ox + 21.5 * sc, oy + 7.6 * sc, ox + 3 * sc, oy + 7.6 * sc, "#a0a0a0", 5)
 	txt("TY", ox, oy + 8.4 * sc, 12, "#a00000", "center")
 	for cid in game.MAP.cams:
 		var c = game.MAP.cams[cid]
@@ -646,11 +699,11 @@ func cam_app(wx: float, wy: float, ww: float, wh: float, t: float) -> void:
 	ids.sort()
 	for i in ids.size():
 		var cid2: String = ids[i]
-		var bx = mx + (i % 5) * 69
-		var byy = gy + int(i / 5) * 40
-		rr(bx, byy, 64, 34, 4, "#0a52dd" if cid2 == G.cam else "#f4f3ee", "#003c74", 1)
-		txt("CAM " + cid2, bx + 32, byy + 22, 12, "#ffffff" if cid2 == G.cam else "#000000", "center")
-		add_btn(bx, byy, 64, 34, "cb" + cid2, func():
+		var bx = mx + (i % 6) * 57.6
+		var byy = gy + int(i / 6) * 40
+		rr(bx, byy, 54, 34, 4, "#0a52dd" if cid2 == G.cam else "#f4f3ee", "#003c74", 1)
+		txt("CAM " + cid2, bx + 27, byy + 22, 12, "#ffffff" if cid2 == G.cam else "#000000", "center")
+		add_btn(bx, byy, 54, 34, "cb" + cid2, func():
 			if G.cam != cid2:
 				G.cam = cid2
 				G.staticT = 0.25
@@ -849,32 +902,30 @@ func draw_end7(t: float) -> void:
 	rect(0, 0, HW, HH, Color(0.5, 0.12, 0.0, 0.08 + 0.04 * sin(t * 11)))
 	if st0 < 1.5:
 		rect(0, 0, HW, HH, Color(0, 0, 0, 1 - st0 / 1.5))
-	for f in [8.6, 17.6]:
-		if absf(st0 - f - 0.4) < 0.4:
-			rect(0, 0, HW, HH, Color(0, 0, 0, 1 - absf(st0 - f - 0.4) / 0.4))
-	if st0 < 18.0:
-		subs()
-		btn(HW - 220, 24, 196, 44, "PŘESKOČIT ▶", "e7skip", func(): game.scene_t = 38.6, true, 16)
+	var Z = preload("res://scripts/zaver.gd")
+	var F = [11.0, 20.0, 32.0, 41.0]
+	for c in Z.CUT:
+		F.append(41.0 + c)
+	for f in F:
+		if absf(st0 - f) < 0.35:
+			rect(0, 0, HW, HH, Color(0, 0, 0, 1 - absf(st0 - f) / 0.35))
+	var st = st0 - 41.0
+	if st >= Z.END - 0.2:
+		rect(0, 0, HW, HH, Color(0, 0, 0, 0.62))
+		neon("THE END", HW / 2, 330, 90, "#5dff7a", 24)
+		txt("Tomas Kroupa found his father.", HW / 2, 400, 24, "#d8ffe0", "center")
+		btn(HW / 2 - 160, 480, 320, 56, "MAIN MENU", "menu", game.to_menu, true, 20)
 		return
-	var st = st0 - 18.0
-	var L = [[1.0, "6:00 AM. Frights & Hides hoří."], [3.5, "Přijeli hasiči. Strop se propadl, zbyly jen sutiny."], [6.5, "V popelu našli ohořelou kostru springlocku. A uvnitř… člověka."], [9.0, "D. konečně odpočívá."]]
-	var y = 120.0
-	if st > 11.5:
-		rect(0, 0, HW, HH, Color(0, 0, 0, clampf(1.0 - absf(st - 12.0) * 2.0, 0, 1)))
-		subs()
-		L = []
-	for l in L:
-		if st > l[0]:
-			save_()
-			alpha = clampf(st - l[0], 0, 1)
-			txt(l[1], HW / 2, y, 24, "#ffd0a0", "center")
-			restore_()
-		y += 46
-	if st > 20.5:
-		neon("KONEC", HW / 2, 480, 70, "#ff5020", 20)
-		btn(HW / 2 - 160, 560, 320, 56, "MENU", "menu", game.to_menu, true, 20)
-	else:
-		btn(HW - 220, 24, 196, 44, "PŘESKOČIT ▶", "e7skip", func(): game.scene_t = 38.6, true, 16)
+	if st > 0.6 and st < 10.0:
+		save_()
+		alpha = clampf(minf(st - 0.6, 10.0 - st), 0, 1)
+		txt("6:00 AM. FRIGHTS & HIDES IS GONE.", HW / 2, 110, 24, "#ffd0a0", "center")
+		restore_()
+	subs()
+	btn(HW - 220, 24, 196, 44, "SKIP ▶", "e7skip", func():
+		game.Q.clear()
+		game.line = null
+		game.scene_t = 41.0 + Z.END, true, 16)
 
 func draw_end(kind: String) -> void:
 	var G = game.G
@@ -893,7 +944,7 @@ func draw_end(kind: String) -> void:
 		var T = {"dead": ["KONEC", {"hare": "Hollow Hare tě srazil na zem a umlátil.", "sanity": "Zkolaboval jsi. Mysl to nevydržela.", "voxie": "Hollow Hare roztloukl Broken Voxieho na kusy. Duše pana Vojtěcha zmizela… a pak přišel pro tebe."}.get(G.dead_by, "Konec.")], "fired": ["6:00 AM", "Nesplnil jsi práci (hlášení nebo úkol). Pan Kroupa: „Bez toho žádná výplata. Jste propuštěn.“"]}[kind]
 		txt(T[0], HW / 2, 290, 90, "#ff3030" if kind == "dead" else "#ffb060", "center")
 		wrap_txt(T[1], HW / 2 - 380, 350, 760, 21, "#dddddd")
-		btn(HW / 2 - 160, 450, 320, 56, "↻ ZKUSIT ZNOVU", "retry", func(): game.start_night(G.night), true, 20)
+		btn(HW / 2 - 160, 450, 320, 56, "↻ ZKUSIT ZNOVU", "retry", func(): game.start_night(G.night, true), true, 20)
 		btn(HW / 2 - 160, 518, 320, 48, "MENU", "menu", game.to_menu, true, 18)
 
 # ---------------------------------------------------------------- vstup
