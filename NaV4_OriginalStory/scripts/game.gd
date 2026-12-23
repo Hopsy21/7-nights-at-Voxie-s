@@ -12,6 +12,7 @@ const VIEWS := {"closet": 0.0, "door": PI / 2, "back": PI, "window": -PI / 2}
 const ORDER := ["door", "closet", "window", "back"]
 
 var S := "loading"
+var msaa0 := 0
 var scene_t := 0.0
 var t_now := 0.0
 var G = null
@@ -62,6 +63,7 @@ var d7_bunny: Node3D
 var d7_light: OmniLight3D
 
 func _ready() -> void:
+	msaa0 = get_viewport().msaa_3d
 	# načítací obrazovka Voxie's (přidá se až po celé stavbě scény, ať je navrchu)
 	if OS.get_cmdline_user_args().is_empty():
 		call_deferred("add_child", preload("res://scripts/loading.gd").new())
@@ -94,8 +96,54 @@ func _ready() -> void:
 	hl.layer = 1
 	add_child(hl)
 	hl.add_child(hud)
+	var vl = CanvasLayer.new()
+	vl.layer = 50
+	add_child(vl)
+	vhs = ColorRect.new()
+	vhs.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vhs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vhs.material = ShaderMaterial.new()
+	vhs.material.shader = load("res://scripts/vhs.gdshader")
+	vl.add_child(vhs)
 	S = "menu"
+	apply_settings()
 	audio.start_menu_song()
+
+# ---------- nastavení ----------
+var vhs: ColorRect
+var vhs_glitch := 0.0
+var vhs_S := ""
+const SETTINGS := ["vhs_on", "vhs_amt", "vol_master", "vol_sfx", "vol_amb", "vol_voice", "vol_music", "gfx_q", "show_fps"]
+func apply_settings() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, st_get("vol_master", 1.0))))
+	var q: int = st_get("gfx_q", 2)
+	get_viewport().scaling_3d_scale = [0.5, 0.7, 1.0, 1.0][q]
+	get_viewport().msaa_3d = Viewport.MSAA_2X if q == 3 else msaa0
+	get_viewport().positional_shadow_atlas_size = [1024, 2048, 4096, 4096][q]
+	audio.apply_volumes()
+func reset_settings() -> void:
+	for k in SETTINGS:
+		store.erase(k)
+	st_set("vhs_on", true)
+	apply_settings()
+func reset_progress() -> void:
+	for k in store.keys():
+		if not k in SETTINGS:
+			store.erase(k)
+	for k in CUSTOM:
+		CUSTOM[k] = 5
+	menu_night = 1
+	st_set("v4_night", 1)
+## VHS páska přes celou obrazovku: menu a minihry (vzpomínky), nikdy během noci
+func _vhs_tick(dt: float) -> void:
+	if S != vhs_S:
+		vhs_S = S
+		vhs_glitch = 1.0
+	vhs_glitch = move_toward(vhs_glitch, 0.0, dt * 2.2)
+	vhs.visible = st_get("vhs_on", true) and S in ["menu", "custom", "settings", "extras", "devmenu", "dead", "win", "end", "mini"]
+	var amt: float = st_get("vhs_amt", 1.0) * (0.6 if S == "mini" else 1.0)
+	vhs.material.set_shader_parameter("amt", amt)
+	vhs.material.set_shader_parameter("glitch", (vhs_glitch * 0.8 + (0.35 if randf() < 0.01 else 0.0)) * minf(1.0, amt))
 
 func _loop(p: String, db: float) -> AudioStreamPlayer:
 	var a = AudioStreamPlayer.new()
@@ -198,6 +246,7 @@ func _build() -> void:
 	_build_ema()
 	torch.position = Vector3(0.2, -0.15, -0.6)
 	rain_player = AudioStreamPlayer.new()
+	rain_player.bus = "amb"
 	var rs: AudioStreamWAV = load("res://sfx/rain.wav").duplicate()
 	rs.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	rs.loop_end = int(rs.get_length() * rs.mix_rate)
@@ -1137,6 +1186,7 @@ func _process(delta: float) -> void:
 					d7_bunny.visible = false
 				begin_play()
 	render(dt)
+	_vhs_tick(dt)
 	hud.queue_redraw()
 
 func render(dt: float) -> void:
@@ -1146,7 +1196,7 @@ func render(dt: float) -> void:
 	var vig = 0.8
 	var glitch = 0.0
 	match S:
-		"menu", "custom", "loading":
+		"menu", "custom", "loading", "settings", "devmenu":
 			cam.position = Vector3(-1.75, 1.55, 1.75) + Vector3(sin(t_now * 0.23) * 0.10, sin(t_now * 0.31) * 0.04, 0)
 			cam.look_at(Vector3(0.45, 1.18, -1.0))
 			# bouřka i v menu: s bleskem je v rohu vidět Dark Nighttime
@@ -1294,12 +1344,14 @@ func d4_tick(dt: float) -> void:
 # ---------- Extras: postavy a přehrávání scén
 var ex_page := "chars"
 var ex_i := 0
+var ex_rot := 0.0
 var ex_nodes := []
 const EX := [["NIGHTMARE VOXIE", "nightmare · spring 1997", "Old brown Voxie with his top hat, the way Ema dreams of him. A second mouth in his belly, claws and red eyes. He opens the door or the window. Shine your flashlight at him until he backs off."], ["NIGHTMARE HOLLOW BUNNY", "nightmare · spring 1997", "The one who always found her. He hides in the closet, or suddenly stands right behind you. Light works on the closet. When he breathes behind you, only the space under the bed will help."], ["DARK NIGHTTIME", "nightmare · nobody knows since when", "What hides inside DJ Rewind. When the lullaby stops, he changes: a cracked mask, broken piano keys for fangs and a turntable full of teeth. Then he searches the whole room. Be under the bed before he changes, and keep the light off."], ["DJ REWIND", "Ema's drawing · his disguise", "The friendly puppet DJ from Ema's drawing. Four arms, a moon on his cap, piano keys for a smile. He climbs down from the ceiling, dances to the lullaby and pretends to be her friend. It is only a mask."], ["HOLLOW BUNNY", "springlock · 1980", "The yellow springlock rabbit from 1980. Retired because of his locks, but D. kept wearing him. To Ema he was a friend who played hide and seek with her."], ["PLUSH COCOA", "Ema's toy", "Plush Cocoa on Ema's pillow. Every night she lies a little differently."]]
 func start_extras() -> void:
 	S = "extras"
 	scene_t = 0.0
 	ex_page = "chars"
+	ex_rot = 0.0
 	if G == null:
 		new_night(1)
 func extras_tick(dt: float) -> void:
@@ -1313,12 +1365,12 @@ func extras_tick(dt: float) -> void:
 	if ex_i < 5:
 		var n: Node3D = all[ex_i]
 		n.position = spot
-		n.rotation = Vector3(0, sin(t_now * 0.45) * 0.9 - 0.25, 0)
+		n.rotation = Vector3(0, sin(t_now * 0.45) * 0.35 + 0.15 + ex_rot, 0)
 		if ex_i < 4:
 			_nm_pose(n, dt, 0.4 + 0.2 * sin(t_now))
 		n.scale = Vector3.ONE * 0.78
-		cam.position = Vector3(-0.75, 1.35, 1.75)
-		cam.look_at(spot + Vector3(-0.95, 1.05, 0))
+		cam.position = Vector3(0.55, 1.35, 1.75)
+		cam.look_at(spot + Vector3(0.95, 1.05, 0))
 	else:
 		cam.position = Vector3(0.35, 1.15, 1.15)
 		cam.look_at(plush.global_position + Vector3(0.42, 0.12, 0))

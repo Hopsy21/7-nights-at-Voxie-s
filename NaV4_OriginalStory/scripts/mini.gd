@@ -68,6 +68,7 @@ func start(k: String, _extras := false) -> void:
 	_clear()
 	if music == null:
 		music = AudioStreamPlayer.new()
+		music.bus = "music"
 		var w: AudioStreamWAV = load("res://sfx/lullaby.wav").duplicate()
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		w.loop_end = int(w.get_length() * w.mix_rate)
@@ -186,12 +187,15 @@ func _begin(c: Array) -> bool:
 			if key != "":
 				d = game.audio.voice(key, 0.85)
 			else:
-				game.audio.sfx("click", 0.12)
+				d = game.audio.mini_voice(c[1], c[2])
+				if d == 0.0:
+					game.audio.sfx("click", 0.12)
 			line = [c[1], c[2], maxf(d + 0.5, 1.3 + c[2].length() * 0.05)]
 			return true
 		"whisper":
 			whisper = [c[1], c[2]]
-			game.audio.sfx("whisper", c[2] / 45.0)
+			if game.audio.mini_voice("vojtech" if c[1] == "Ema?" else "hollow", c[1], c[2] / 40.0) == 0.0:
+				game.audio.sfx("whisper", c[2] / 45.0)
 			return true
 		"go":
 			target = c[1]

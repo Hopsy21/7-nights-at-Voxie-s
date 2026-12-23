@@ -18,6 +18,10 @@ func _ready() -> void:
 	for f in nv:
 		NV[nv[f][2]] = f
 		NVL.append(nv[f])
+	# věty z miniher: „kdo|text“ -> soubor
+	var mv = JSON.parse_string(FileAccess.get_file_as_string("res://data/mini_voices.json"))
+	for f in mv:
+		NV[mv[f][0] + "|" + mv[f][2]] = f
 	for p in PANS:
 		var i = AudioServer.bus_count
 		AudioServer.add_bus(i)
@@ -27,13 +31,20 @@ func _ready() -> void:
 			var e = AudioEffectPanner.new()
 			e.pan = p
 			AudioServer.add_bus_effect(i, e)
+	for b in ["amb", "music"]:
+		var i = AudioServer.bus_count
+		AudioServer.add_bus(i)
+		AudioServer.set_bus_name(i, b)
+		AudioServer.set_bus_send(i, "Master")
 	ambient = AudioStreamPlayer.new()
+	ambient.bus = "amb"
 	var s: AudioStreamWAV = _stream("res://sfx/ambient.wav").duplicate()
 	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	s.loop_end = int(s.get_length() * s.mix_rate)
 	ambient.stream = s
 	add_child(ambient)
 	menu = AudioStreamPlayer.new()
+	menu.bus = "music"
 	var ms = load("res://audio/menu.mp3")
 	if ms is AudioStreamMP3:
 		ms.loop = true
@@ -68,24 +79,44 @@ func _play(stream: AudioStream, vol: float, pan: float) -> AudioStreamPlayer:
 func sfx(name: String, vol := 1.0, pan := 0.0) -> void:
 	if not ResourceLoader.exists("res://sfx/" + name + ".wav"):
 		return
-	_play(_stream("res://sfx/" + name + ".wav"), clampf(vol, 0.02, 2.5), pan)
+	_play(_stream("res://sfx/" + name + ".wav"), clampf(vol, 0.02, 2.5) * float(game.st_get("vol_sfx", 1.0)), pan)
+
+## nahrávka ve voice/ podle názvu (wav, ogg nebo mp3), jinak ""
+func _file(f: String) -> String:
+	for e in [".wav", ".mp3", ".ogg"]:
+		if ResourceLoader.exists("res://voice/" + f.get_basename() + e):
+			return "res://voice/" + f.get_basename() + e
+	return ""
+func _say(path: String, vol: float, pan: float) -> float:
+	var st = _stream(path)
+	_play(st, vol / 0.9 * float(game.st_get("vol_voice", 1.0)), pan)
+	return st.get_length()
 
 ## hlas: vrací délku v sekundách
 func voice(text: String, vol := 0.55, pan := 0.0) -> float:
 	var v = AUD.voice.get(text)
 	if v == null and NV.has(text):
 		# hlasy nočních můr: stačí nahrát soubor do voice/, do té doby jen titulek
-		var p = "res://voice/" + NV[text]
-		if ResourceLoader.exists(p):
-			var st = _stream(p)
-			_play(st, vol / 0.9, pan)
-			return st.get_length()
-		return clampf(text.length() * 0.055, 1.8, 5.0)
+		var p = _file("en_" + NV[text])
+		if p == "":
+			p = _file(NV[text])
+		return _say(p, vol, pan) if p != "" else clampf(text.length() * 0.055, 1.8, 5.0)
 	if v == null:
 		sfx("click", 0.5)
 		return clampf(text.length() * 0.07, 2.0, 8.0)
-	_play(_stream("res://voice/" + v.f), vol / 0.9, pan)
-	return v.dur
+	# anglická verze má přednost před původní českou
+	var en = _file("en_" + v.f)
+	return _say(en if en != "" else "res://voice/" + v.f, vol, pan)
+
+const MINI_WHO := {"E": "ema", "F": "vojtech", "B": "hollow", "G": "d", "A": "anicka", "K": "dite", "C": "cocoa", "V": "voxie", "N": "kazeta"}
+## věta z minihry; 0.0 = zatím bez nahrávky
+func mini_voice(who: String, text: String, vol := 0.85) -> float:
+	var p = _file(NV.get(MINI_WHO.get(who, who) + "|" + text, "-"))
+	return _say(p, vol, 0.0) if p != "" else 0.0
+
+func apply_volumes() -> void:
+	for b in ["amb", "music"]:
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(b), linear_to_db(maxf(0.0001, game.st_get("vol_" + b, 1.0))))
 
 func start_ambient() -> void:
 	if not ambient.playing:

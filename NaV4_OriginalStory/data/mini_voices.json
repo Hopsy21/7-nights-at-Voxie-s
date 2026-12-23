@@ -1,0 +1,312 @@
+{
+"m_show_01_ema.wav": [
+"ema",
+"show",
+"Dad? The sign says he is out of order."
+],
+"m_show_02_vojtech.wav": [
+"vojtech",
+"show",
+"He is, sweetheart. Since 1980. Nobody can wear him."
+],
+"m_show_03_ema.wav": [
+"ema",
+"show",
+"Then who is singing?"
+],
+"m_hide_01_ema.wav": [
+"ema",
+"hide",
+"Let's play hide and seek!"
+],
+"m_hide_02_hollow.wav": [
+"hollow",
+"hide",
+"I'll count. You hide. Don't move, don't make a sound."
+],
+"m_hide_03_ema.wav": [
+"ema",
+"hide",
+"Hee hee. He walked right past me!"
+],
+"m_hide_04_hollow.wav": [
+"hollow",
+"hide",
+"Very good, Ema. One more round."
+],
+"m_hide_05_ema.wav": [
+"ema",
+"hide",
+"You cheated. You never counted to three."
+],
+"m_tubes_01_anicka.wav": [
+"anicka",
+"tubes",
+"Come on, Ema! The pipes are right above the ball pit!"
+],
+"m_tubes_02_anicka.wav": [
+"anicka",
+"tubes",
+"This is the best hiding place. Nobody is as small as we are."
+],
+"m_tubes_03_ema.wav": [
+"ema",
+"tubes",
+"Anicka? There is a yellow glove here."
+],
+"m_tubes_04_anicka.wav": [
+"anicka",
+"tubes",
+"That one is too big for a kid."
+],
+"m_tubes_05_ema.wav": [
+"ema",
+"tubes",
+"Did you write this? EMA. And lines. Somebody was counting."
+],
+"m_tubes_06_anicka.wav": [
+"anicka",
+"tubes",
+"I can't even reach that high."
+],
+"m_tubes_07_anicka.wav": [
+"anicka",
+"tubes",
+"Ema... I didn't knock."
+],
+"m_rewind_01_ema.wav": [
+"ema",
+"rewind",
+"He needs colours. He can't dance without colours."
+],
+"m_rewind_02_ema.wav": [
+"ema",
+"rewind",
+"There. Hello, DJ Rewind!"
+],
+"m_rewind_03_ema.wav": [
+"ema",
+"rewind",
+"Why is the music so slow?"
+],
+"m_rewind_04_ema.wav": [
+"ema",
+"rewind",
+"I didn't draw him that many teeth."
+],
+"m_shutdown_01_vojtech.wav": [
+"vojtech",
+"shutdown",
+"Lock the wardrobe and go home, D."
+],
+"m_shutdown_02_d.wav": [
+"d",
+"shutdown",
+"Of course, sir. I'll take care of him."
+],
+"m_car_01_ema.wav": [
+"ema",
+"car",
+"Dad? Let's go to the car. Now."
+],
+"m_car_02_vojtech.wav": [
+"vojtech",
+"car",
+"Slow down, Ema. It's just rain."
+],
+"m_car_03_ema.wav": [
+"ema",
+"car",
+"He is in the window."
+],
+"m_car_04_vojtech.wav": [
+"vojtech",
+"car",
+"Who, sweetheart? Everybody went home."
+],
+"m_car_05_ema.wav": [
+"ema",
+"car",
+"He is not in the window anymore."
+],
+"m_pit_01_ema.wav": [
+"ema",
+"pit",
+"Dad said I should wait for him."
+],
+"m_pit_02_hollow.wav": [
+"hollow",
+"pit",
+"He knows. He said it's all right."
+],
+"m_pit_03_vojtech.wav": [
+"vojtech",
+"pit",
+"Ema?"
+],
+"m_pit_04_vojtech.wav": [
+"vojtech",
+"pit",
+"Ema? This isn't funny anymore."
+],
+"m_tenth_01_vojtech.wav": [
+"vojtech",
+"tenth",
+"Ten candles. She would be ten today."
+],
+"m_tenth_02_ema.wav": [
+"ema",
+"tenth",
+"You remembered, Dad."
+],
+"m_tenth_03_dite.wav": [
+"dite",
+"tenth",
+"Who is he talking to?"
+],
+"m_tenth_04_ema.wav": [
+"ema",
+"tenth",
+"Over here."
+],
+"m_tenth_05_ema.wav": [
+"ema",
+"tenth",
+"Sing for me. Like Voxie. Please."
+],
+"m_tenth_06_cocoa.wav": [
+"cocoa",
+"tenth",
+"No. No. No."
+],
+"m_tenth_07_vojtech.wav": [
+"vojtech",
+"tenth",
+"Look, Ema. Even Cocoa is dancing."
+],
+"m_birthday_01_ema.wav": [
+"ema",
+"birthday",
+"I'm nine! Everybody gets cake!"
+],
+"m_birthday_02_dite.wav": [
+"dite",
+"birthday",
+"Thank you, Ema!"
+],
+"m_birthday_03_anicka.wav": [
+"anicka",
+"birthday",
+"Pink! My favourite."
+],
+"m_birthday_04_vojtech.wav": [
+"vojtech",
+"birthday",
+"Happy birthday, sweetheart. Now, a photo!"
+],
+"m_dollhouse_01_ema.wav": [
+"ema",
+"dollhouse",
+"Bedtime, little house. Lights out."
+],
+"m_dollhouse_02_ema.wav": [
+"ema",
+"dollhouse",
+"Cocoa wasn't sitting there before."
+],
+"m_dollhouse_03_ema.wav": [
+"ema",
+"dollhouse",
+"Cocoa? Who are you hiding from?"
+],
+"m_plush_01_vojtech.wav": [
+"vojtech",
+"plush",
+"Bring me the cloth, the thread and two buttons."
+],
+"m_plush_02_vojtech.wav": [
+"vojtech",
+"plush",
+"There. What will you call her?"
+],
+"m_plush_03_ema.wav": [
+"ema",
+"plush",
+"Cocoa. She will sleep next to me."
+],
+"m_plush_04_d.wav": [
+"d",
+"plush",
+"What a lovely rabbit, Mr. Vojtech. May I draw her?"
+],
+"m_partner_01_d.wav": [
+"d",
+"partner",
+"I built half of this place. Make me your partner."
+],
+"m_partner_02_vojtech.wav": [
+"vojtech",
+"partner",
+"No. I can give you a job as a night guard."
+],
+"m_partner_03_vojtech.wav": [
+"vojtech",
+"partner",
+"And the key from 1980. Do you still have it?"
+],
+"m_partner_04_d.wav": [
+"d",
+"partner",
+"What key?"
+],
+"m_partner_05_d.wav": [
+"d",
+"partner",
+"Fine. Then I'll take what I can wear."
+],
+"m_key_01_d.wav": [
+"d",
+"key",
+"Seventeen years. You still fit."
+],
+"m_tape_01_kazeta.wav": [
+"kazeta",
+"tape",
+"...eerht"
+],
+"m_tape_02_kazeta.wav": [
+"kazeta",
+"tape",
+"...owt"
+],
+"m_tape_03_kazeta.wav": [
+"kazeta",
+"tape",
+"...eno"
+],
+"m_tape_04_ema.wav": [
+"ema",
+"tape",
+"Somebody is counting. Backwards."
+],
+"m_tape_05_hollow.wav": [
+"hollow",
+"tape",
+"Found you."
+],
+"m_goodnight_01_ema.wav": [
+"ema",
+"goodnight",
+"It was never a robot. It was always him."
+],
+"m_goodnight_02_ema.wav": [
+"ema",
+"goodnight",
+"Good night, DJ Rewind."
+],
+"m_goodnight_03_ema.wav": [
+"ema",
+"goodnight",
+"Nobody came."
+]
+}
