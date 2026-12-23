@@ -531,13 +531,32 @@ const TOUR_SHOT := {
 	"LOBBY": [Vector3(-10, 0, 4.5), Vector3(-7.4, 1.6, 8.6), Vector3(-10, 1.4, 4.5)],
 	"ARC": [Vector3(-9, 0, -0.8), Vector3(-7.0, 1.6, 1.4), Vector3(-11, 1.0, -5)],
 	"HALL": [Vector3(0.7, 0, 0.6), Vector3(1.6, 1.6, 3.2), Vector3(-1.9, 1.2, 0.4)],
-	"COC": [Vector3(5.9, 0, 1.9), Vector3(5.0, 1.6, 4.8), Vector3(7.5, 1.2, 2.6)],
+	"COC": [Vector3(6.1, 0, 2.7), Vector3(6.9, 1.55, 5.6), Vector3(8.6, 1.1, 2.6)],
 	"PIZ": [Vector3(5.6, 0, -4.4), Vector3(3.8, 1.6, -2.4), Vector3(8, 0.8, -5)],
 	"ARCH": [Vector3(1.6, 0, -10.6), Vector3(-0.4, 1.6, -8.6), Vector3(0, 1.6, -13.8)],
 	"BACK": [Vector3(1.6, 0, -15.6), Vector3(-0.3, 1.6, -14.4), Vector3(0, 1.2, -20)],
 	"OFF": [Vector3(-1.7, 0, 8.4), Vector3(0.4, 1.4, 9.4), Vector3(-1.7, 1.5, 8.4)],
 }
 var tour_i := 0
+var tour_l: OmniLight3D
+## světlo prohlídky: svítí na Kroupu a exponát, vzdálená světla mapy zhasnou (limit světel v GLES)
+func _tour_light(on: bool) -> void:
+	_ex_lights(false)
+	if tour_l == null:
+		tour_l = OmniLight3D.new()
+		tour_l.light_color = Color("#ffe6c0")
+		tour_l.light_energy = 1.7
+		tour_l.omni_range = 7.5
+		add_child(tour_l)
+	tour_l.visible = on
+	if not on:
+		return
+	var sh = TOUR_SHOT[L.tour[tour_i].at]
+	tour_l.position = (sh[1] as Vector3).lerp(sh[2], 0.35) + Vector3(0, 0.75, 0)
+	for l in world.find_children("*", "OmniLight3D", true, false) + world.find_children("*", "SpotLight3D", true, false):
+		if l.visible and l != desk_lamp and l.global_position.distance_to(sh[2]) > 7.0:
+			l.visible = false
+			ex_off.append(l)
 func start_tour() -> void:
 	new_night(1)
 	S = "tour"
@@ -549,12 +568,14 @@ func _tour_next() -> void:
 	Q.clear()
 	line = null
 	if tour_i >= L.tour.size():
+		_tour_light(false)
 		kroupa.root.visible = false
 		S = "intro"
 		scene_t = 0.0
 		return
 	var st = L.tour[tour_i]
 	kroupa.root.visible = true
+	_tour_light(true)
 	var sh = TOUR_SHOT[st.at]
 	kroupa.root.position = sh[0] + Vector3(-0.8, 0, 0.6)
 	kroupa.walk_to = sh[0]
@@ -578,7 +599,7 @@ func tour_tick(dt: float) -> void:
 		kr.rotation.y = lerp_angle(kr.rotation.y, atan2(c.x - kr.position.x, c.z - kr.position.z), dt * 4)
 	preload("res://scripts/people.gd").animate(kroupa, t_now, dt, moving, talking("O"), "point" if st.at in ["HALL", "COC", "ARCH"] and talking("O") and G.tour_cut > 3 else "")
 	cam.position = sh[1] + Vector3(sin(t_now * 0.4) * 0.05, sin(t_now * 0.9) * 0.02, 0)
-	var look: Vector3 = (sh[2] as Vector3).lerp(kr.position + Vector3(0, 1.5, 0), 0.5 + 0.5 * sin(G.tour_cut * 0.3))
+	var look: Vector3 = (sh[2] as Vector3).lerp(kr.position + Vector3(0, 1.5, 0), 0.5 + (0.5 if st.at != "COC" else -0.2) * sin(G.tour_cut * 0.3))
 	cam.look_at(look)
 	tick_lines(dt)
 	if line == null and Q.is_empty() and G.tour_cut > 1.0:
@@ -1338,6 +1359,8 @@ func to_menu() -> void:
 	ex_key = ""
 	if moon and moon.visible:
 		_arrive_light(false)
+	if tour_l and tour_l.visible:
+		_tour_light(false)
 	_ex_lights(false)
 	hal.reset()
 	visit = null

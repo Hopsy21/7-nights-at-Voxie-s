@@ -313,6 +313,7 @@ func tick(t: float, dt: float) -> void:
 		_say("k2", CUT[1] + 4.3, t, "O", "You. You survived this?")
 	elif i == 3:
 		# zajíc naposledy zvedne hlavu, promluví a rozpadne se
+		kr.visible = false        # stál by přímo před kamerou
 		var hd = burnt.find_child("head", true, false)
 		var up = smoothstep(0.6, 1.8, u) * (1.0 - smoothstep(4.6, 5.0, u))
 		hd.rotation = Vector3(0.48 - 0.55 * up, 0.18 + 0.12 * up, 0.12 + sin(t * 21) * 0.02 * up)
