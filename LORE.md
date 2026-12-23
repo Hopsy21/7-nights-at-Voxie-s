@@ -5,37 +5,50 @@ Tenhle dokument je hlavní zdroj pravdy pro příběh všech čtyř dílů. **Po
 ## Postavy
 - **Pan Vojtěch** – majitel herny Voxie's Fun Factory, Emin táta.
 - **Ema** – jeho malá dcera (9 let v roce 1997). Její duše skončila v Cocoe.
-- **D.** – noční hlídač herny v roce 1997. **Vrah Emy.**
-- **Voxie Bear** – springlock maskot herny. V roce 1997 v něm zemřel pan Vojtěch.
+- **D.** – v roce 1980 pomocník v dílně, od jara 1997 noční hlídač herny, v roce 2023 denní správce. **Vrah Emy a žhář.** Chtěl být spoluvlastníkem, pan Vojtěch ho odmítl.
+- **Voxie Bear** – springlock maskot herny. 14. 6. 1997 v něm zemřel pan Vojtěch a **zůstal uvnitř i s duší**.
 - **Hollow Bunny** – žlutý springlock králík z roku 1980, odstavený kvůli nestabilním zámkům.
-- **Cocoa** – králičí maskotka z roku 1997, sestavená D. Je v ní duše Emy.
+- **Cocoa** – králičí robot z roku 1997 (VX84, bez springlocků), sestavená D. v květnu 1997. Je v ní duše Emy. Předtím existovala jen jako plyšák, kterého Emě ušil táta.
+- **Squirm** – kytarista z roku 1997 (VX84, bez springlocků).
+- **Anička** – holčička, kterou Cocoa na oslavě schovala v trubkách. **Tu našli. Není to Ema.**
+- **Hlídač (hráč)** – hraje v dílech 1, 2 a 3.
 - **Hollow Hare** – Hollow Bunny s D. uvnitř po selhání springlocků (NaV3).
 - **DJ Rewind** – hodný čtyřruký loutkový DJ, kterého si Ema vymyslela a nakreslila. Obrázek visí v jejím pokojíku. V nočních můrách je to jen převlek.
 - **Dark Nighttime** – skutečná podoba DJ Rewind v Eminých nočních můrách: prasklá maska, tesáky z klavírních kláves, zuby v gramofonu. Nejdřív se tváří jako DJ Rewind a tančí na ukolébavku. Když utichne, promění se, prochází pokojem a hledá Emu. Najde každého, kdo není schovaný pod postelí.
 - **Pan Kroupa** – majitel Frights & Hides. **Syn D.**
 
 ## Časová osa
-| Kdy | Co se stalo |
-|---|---|
-| 1979 | Starší verze Voxieho (původní kostičkový medvěd) je nahrazena zlatou verzí. |
-| 1980 | Voxie a Hollow Bunny odstaveni kvůli nestabilním springlockům. |
-| 1980–1997 | D. si i po odstavení obléká Hollow Bunnyho – pár zámků ještě drží. |
-| do 1997 | „Hollow Bunny“ chodí za Emou a hraje s ní na schovávanou. Je to D. Zvuk zapínání dělá taky D., aby Ema neměla podezření. |
-| do 1997 | D. se na Emu dívá podezřele dlouho. Ema řekne tátovi, ať jdou do auta. |
-| jaro 1997 | **Noční můry Emy** – Nightmare Voxie, Nightmare Hollow Bunny a Dark Nighttime (NaV4, 7 nocí, duben–květen 1997). |
-| jaro 1997 | Den po poslední noční můře je Ema v herně u Hollow Bunnyho. Najednou všechno zhasne – **D. zabije Emu**. |
-| jaro 1997 | Policie Emu hledá, pátrání po čase ukončí. |
-| 1997 | D. poprvé sestaví Cocou v dílně herny, pan Vojtěch se dívá („Ema by ji milovala. Kdyby tu byla.“). Kovová kostra, nohy, tělo, hlava. **Když Vojtěch odejde, Ema se uvnitř probudí** („Tati? Kde to jsem?“). |
-| 14. 6. 1997 | Oslava v herně. Pan Vojtěch v obleku Voxieho – **springlock ho nepustí a zabije**. D. vyhodí jeho tělo do popelnice. Vojtěch je od té doby nezvěstný. |
-| 2023 | NaV1: hlídač přežije 7 nocí, herna po jeho odchodu vyhoří. |
-| 2023 | NaV2: vyhořelá budova, Hollow Bunny ve skladu, zatčení. |
-| 6 týdnů před F&H | D. uteče z převozu, schová se do Hollow Bunnyho, springlocky povolí → **Hollow Hare**. |
-| F&H | NaV3: Frights & Hides pana Kroupy, 7. noc požár, Hollow Hare shoří. |
-| po požáru F&H | Hasiči hasí trosky. Pan Kroupa u ruin: **„D. byl můj otec. Tohle ti neodpustím.“** |
+| Kdy | Co se stalo | Díl |
+|---|---|---|
+| 1979 | Dílna VoxieWorks postaví springlock Voxieho. | |
+| 1980 | Přibude Hollow Bunny. Zámky povolují samy, pan Vojtěch oba obleky odstaví. Pomocník D. si nechá klíč. | 4 (minihra) |
+| 1993 | Pan Vojtěch otevře hernu Voxie's Fun Factory. Voxie se vrací jako kostým, prototyp Glitch zůstává ve skladu. | |
+| začátek 1997 | D. chce být spoluvlastníkem, pan Vojtěch odmítne. Vezme ho aspoň jako nočního hlídače. | 4 (minihra) |
+| březen–duben 1997 | D. si potají obléká Hollow Bunnyho a hraje si s Emou na schovávanou. Zvuk zapínání dělá sám. | 4 |
+| duben–květen 1997 | **Noční můry Emy**, 7 nocí. V poslední už ví, kdo je v obleku. | **4** |
+| začátek května 1997 | Den po sedmé noci zhasnou v herně světla. **D. zabije Emu.** Policie nic nenajde. | konec 4 |
+| květen 1997 | D. sestaví Cocou, pan Vojtěch se dívá („Ema by ji milovala. Kdyby tu byla.“). **Ema se uvnitř probudí.** Vojtěch si nahraje dvě kazety: Cocoa se dívá jejíma očima a D. se usmívá. | 4, 2 |
+| 14. 6. 1997 | Oslava Eminých narozenin, i když je nezvěstná. Pan Vojtěch vystupuje ve Voxiem. Zhasnou světla, zámky povolí a **D. ho nechá zemřít**. Cocoa schová Aničku v trubkách, tu najdou. | 1 |
+| 30. 6. 1997 | Policie ukončí pátrání po Emě. Herna se zavře. | 2 |
+| 8.–14. 7. 2023 | Nový hlídač, 7 nocí. D. je tu denní správce. Poslední noc D. hernu zapálí kvůli pojistce a důkazům. | **1** |
+| srpen 2023 | Vyhořelá budova, Burnt Voxie, Shadow Cocoa a Broken Squirm. D. láká hráče telefonem. Zatknou hráče, otisky na kanystru ale patří D. a hráče pustí. | **2** |
+| podzim 2023 | D. zatknou, uteče z převozu a schová se do Hollow Bunnyho. Zámky povolí → **Hollow Hare**. | konec 2 |
+| 2024 (6 týdnů po útěku) | Frights & Hides pana Kroupy. Sedmou noc požár, Hollow Hare shoří. | **3** |
+| po požáru 2024 | Pan Kroupa u ruin: **„D. byl můj otec.“** Konec příběhu. | 3 |
 
-## Ema a „divné věty“ ve starších dílech
-Co Ema říká ve starších dílech (schovávaná s Hollow Bunnym, zhasnutí, „táta“, kresba „TÁTA“) jsou její vzpomínky na to, co se jí stalo. Minihry v NaV4 tyto vzpomínky postupně odhalí.
+Herní pořadí: 1 → 2 → 3 → 4. Čtyřka je návrat do roku 1997, který všechno vysvětlí.
 
-## K vyřešení ve starších dílech
-- NaV2/NaV3 zatím říkají, že Ema zmizela **na oslavě 14. 6. 1997 u Cocoy**. Podle kánonu zmizela **na jaře 1997**, před oslavou. Texty (lore v Extras, e-maily, články) je potřeba upravit.
-- Oslava 14. 6. 1997 byla Eminy narozeniny, které pan Vojtěch uspořádal, i když byla Ema nezvěstná.
+## Proč to dřív nesedělo (opravené chyby)
+1. **Kdy zmizela Ema.** Někde na jaře, jinde na oslavě 14. 6. Platí **začátek května 1997**. Sedí na to namluvené věty ze čtyřky („Kdyby tu byla“) i Vojtěchovy kazety ze dvojky.
+2. **Holčička v trubkách** nebyla Ema, ale Anička. Proto Cocoa říká „Našli ji“.
+3. **Vojtěchovo tělo** neskončilo v popelnici. Zůstalo ve Voxiem, jak říkají díly 1–3.
+4. **D. jako „nový hlídač“** v roce 1997 a zároveň v obleku od roku 1980. V roce 1980 byl jen pomocník, vrátil se až v roce 1997.
+5. **Oslava v roce 1998** (Squirm) nemohla být, herna byla zavřená. Platí jaro 1997.
+6. **Kdo zapálil hernu v roce 2023.** D., ne hráč.
+7. **Rok trojky.** Kamery tvrdily 2004, hasiči 2023. Platí 2024.
+
+## Co ještě opravit v textech her
+**Díl 1:** „Cocoa hid Ema in the pipes“, „Ema never came home from the pipes“ a „Back then, I hid a little girl…“ → holčička je Anička. Minihra HIDE AND SEEK: hledá se Anička, datum 14. 6. 1997. Squirm a „OUR SONG“: 1998 → 1997.
+**Díl 2:** článek z 30. 6. 1997: Ema zmizela v květnu, ne na oslavě. Fotky „Ema with Cocoa at the party“ → Ema s plyšovou Cocou, duben 1997. Pryč se zbytky starých konců (druhý požár, zapalovač u hlídače).
+**Díl 3:** rok 2024, „zmizela na oslavě“ → „zmizela v květnu“ (1 věta k přemluvení), pryč s poznámkou, že herna nežije jen v jednom čase.
+**Díl 4:** minihry podle zadání, Pit a Shutdown podle téhle osy.
