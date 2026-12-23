@@ -34,7 +34,8 @@ var post: ColorRect
 var hud
 var audio
 var room
-var dark: Node3D
+var dark: Node3D      # Dark Nighttime – skutečná (nightmare) podoba
+var rewind: Node3D    # DJ Rewind – hodná podoba, za kterou se schovává
 var lullaby: AudioStreamPlayer
 var whine: AudioStreamPlayer
 var doors := {}        # "door"/"window"/"closet" -> [Node3D...] křídla
@@ -60,6 +61,9 @@ func _ready() -> void:
 		call_deferred("add_child", preload("res://scripts/loading.gd").new())
 	_load_store()
 	menu_night = st_get("v4_night", 1)
+	var cu = st_get("v4_custom", {})
+	for k in CUSTOM:
+		CUSTOM[k] = int(cu.get(k, CUSTOM[k]))
 	audio = preload("res://scripts/audio.gd").new()
 	audio.game = self
 	add_child(audio)
@@ -159,13 +163,14 @@ func _build() -> void:
 	vox = NM.make_voxie()
 	bun = NM.make_bunny()
 	dark = NM.make_dark()
-	for n in [vox, bun, dark]:
+	rewind = NM.make_rewind()
+	for n in [vox, bun, dark, rewind]:
 		add_child(n)
 		nm_parts[n] = NM.parts(n)
 		n.visible = false
 		var p = nm_parts[n][0]
 		var el = OmniLight3D.new()
-		el.light_color = Color({vox: "#ff2010", bun: "#ffe0a0", dark: "#a060ff"}[n])
+		el.light_color = Color({vox: "#ff2010", bun: "#ffe0a0", dark: "#ff7a60", rewind: "#a060ff"}[n])
 		el.light_energy = 1.0
 		el.omni_range = 1.5
 		p.head.add_child(el)
@@ -339,7 +344,7 @@ func nm_say(who: String, when: String, chance := 1.0) -> void:
 	if c.size():
 		Q.clear()
 		line = null
-		say({"vox": "NV", "bun": "NB", "dn": "DN"}[who], pick(c)[2])
+		say({"vox": "NV", "bun": "NB", "dn": "DN", "dj": "DJ"}[who], pick(c)[2])
 func tick_lines(dt: float) -> void:
 	if line:
 		line.age += dt
@@ -354,12 +359,32 @@ func talking(who: String) -> bool:
 	return line != null and line.who == who and line.age < line.dur - 0.4
 
 # ------------------------------------------------------------------ noc
+var CUSTOM := {"vox": 5, "bun": 5, "dn": 5}
+func lvl(who: String, per_hour := 0.0) -> float:
+	var h = hour() * per_hour
+	return (CUSTOM[who] - 4) * 0.35 + h if G.custom else (G.night - 1) * 0.7 + h
+func open_custom() -> void:
+	if S != "menu":
+		to_menu()
+	S = "custom"
+	scene_t = 0.0
+func start_custom() -> void:
+	audio.stop_menu_song()
+	st_set("v4_custom", CUSTOM)
+	new_night(5)
+	G.custom = true
+	var T = {"vox": [18.0, 5.0], "bun": [26.0, 7.0], "dn": [46.0, 22.0]}
+	for k in T:
+		G[k].t = 1e9 if CUSTOM[k] <= 0 else maxf(T[k][1], T[k][0] * randf_range(0.85, 1.15) - maxf(0.0, lvl(k)) * T[k][0] * 0.11)
+	scene_from_extras = false
+	S = "intro"
+	scene_t = 0.0
 func new_night(n: int) -> void:
 	ema_talk = {}
 	look_down = false
 	var lv = (n - 1) * 0.7
 	G = {
-		"night": n, "t": 0.0, "view": "closet", "yaw": 0.0, "light": false, "bat": 100.0, "batLock": false,
+		"night": n, "custom": false, "t": 0.0, "view": "closet", "yaw": 0.0, "light": false, "bat": 100.0, "batLock": false,
 		"fear": 0.0, "boltT": randf_range(6, 12), "flash": 0.0, "thunderT": -1.0,
 		# Nightmare Voxie: chodí mezi chodbami, u dveří otevírá
 		"vox": {"side": "door", "stage": 0, "t": maxf(5.0, randf_range(14, 22) - lv * 3), "open": 0.0, "lit": 0.0, "flinch": 0.0},
@@ -388,6 +413,7 @@ func _hide_all() -> void:
 	vox.visible = false
 	bun.visible = false
 	dark.visible = false
+	rewind.visible = false
 	if room:
 		room.dim = 1.0
 		room.reel_v = 1.0
@@ -457,7 +483,7 @@ func begin_play() -> void:
 	if G.night == 7:
 		say("E", "I know what you did.")
 		nm_say("bun", "n7")
-	if G.night == 1:
+	if G.night == 1 and not G.custom:
 		say("E", "They are scared of the light. Dad said so.")
 		say("E", "When the lullaby stops, I have to hide under the bed.")
 
@@ -549,11 +575,11 @@ func hunted() -> bool:
 
 # ---------- Dark Nighttime: prochází pokojem a hledá Emu; jediná záchrana je být pod postelí (a zhasnout baterku)
 const DN_S := 0.80
-const DN_IN := Vector3(1.2, 0, -1.45)
+const DN_IN := Vector3(0.66, 0, -1.95)
 const DN_WP := [[Vector3(0.05, 0, -1.45), PI, 1.7], [Vector3(-1.35, 0, -1.15), PI, 0.9], [Vector3(-1.35, 0, 0.95), 0.25, 1.3], [Vector3(-0.50, 0, 1.62), PI / 2, 3.0], [Vector3(0.45, 0, -0.35), PI / 2, 1.0]]
 func _dark_tick(dt: float) -> void:
 	var D = G.dn
-	var lv = (G.night - 1) * 0.7 + hour() * 0.25
+	var lv = lvl("dn", 0.25)
 	match D.stage:
 		0:
 			D.t -= dt
@@ -565,15 +591,26 @@ func _dark_tick(dt: float) -> void:
 				D.stage = 1
 				D.t = maxf(5.0, 9.0 - lv * 0.55)
 				D.t0 = D.t
-				say("E", "The lullaby... it's slowing down.")
-				nm_say("dn", "warn", 0.5)
+				D.k = 0.0
+				D.w = false
+				rewind.visible = true
+				rewind.position = DN_IN + Vector3(0, 2.6, 0)
+				rewind.rotation = Vector3(0, -0.6, 0)
+				audio.sfx("laugh_d", 0.35, 0.5)
+				say("E", "DJ Rewind? The lullaby... it's slowing down.")
+				nm_say("dj", "warn")
 		1:
+			# DJ Rewind: přetvařuje se, tančí a hraje, dokud ukolébavka neutichne
 			D.t -= dt
+			D.k = minf(1.0, D.k + dt / 1.3)
 			var k = clampf(D.t / D.t0, 0, 1)
 			room.reel_v = k
 			room.dim = 0.25 + 0.75 * k
 			lullaby.pitch_scale = 0.35 + 0.65 * k
-			if D.t < 2.2 and not D.get("w", false):
+			rewind.position = DN_IN + Vector3(0, 2.6 * (1.0 - ease_io(D.k)) + absf(sin(t_now * 5.0)) * 0.05 * k, 0)
+			rewind.rotation.y = -0.45 + sin(t_now * 2.5) * 0.22 * k
+			_dn_pose(dt, 0.0, 0.5 + 0.5 * k, 0.0, rewind)
+			if D.t < 2.2 and not D.w:
 				D.w = true
 				audio.sfx("scratch", 0.9, 0.5)
 			if D.t <= 0:
@@ -583,21 +620,24 @@ func _dark_tick(dt: float) -> void:
 				lullaby.stop()
 				whine.play()
 				audio.sfx("laugh_d", 0.9, 0.5)
+				audio.sfx("servo", 0.8, 0.5)
 				nm_say("dn", "enter")
-				dark.visible = true
-				dark.position = DN_IN + Vector3(0, 2.6, 0)
-				dark.rotation = Vector3(0, -0.6, 0)
 		2:
-			# spouští se na provázcích ze stropu
+			# proměna: škube sebou, obě podoby se střídají, nakonec zůstane nightmare
 			D.k = minf(1.0, D.k + dt / 2.4)
 			room.dim = 0.12
 			room.reel_v = -1.6
-			dark.position = DN_IN + Vector3(0, 2.6 * (1.0 - ease_io(D.k)), 0)
-			_dn_pose(dt, 0.0, 1.0 - D.k * 0.5, 0.0)
+			_morph(dt, D.k, DN_IN)
+			if D.k > 0.55 and not D.w:
+				D.w = true
+				audio.sfx("scratch", 1.0, 0.5)
 			if D.k >= 1.0:
+				rewind.visible = false
+				dark.visible = true
 				if not safe():
 					return jumpscare("dn")
 				D.stage = 3
+				D.w = false
 				D.wp = 0
 				D.t = 0.0
 				D.peek = 0.0
@@ -642,8 +682,12 @@ func _dark_tick(dt: float) -> void:
 						D.stage = 4
 						D.k = 0.0
 						D.off = dark.position
+						# zase se tváří jako hodný DJ Rewind a zamává
+						dark.visible = false
+						rewind.visible = true
+						rewind.rotation = dark.rotation
 						audio.sfx("scratch", 0.7)
-						nm_say("dn", "leave")
+						nm_say("dj", "leave")
 						return
 			_dn_pose(dt, 1.0 if moving else 0.0, 0.25, D.peek)
 			# vylezla dřív, nebo pod postelí svítí
@@ -651,20 +695,36 @@ func _dark_tick(dt: float) -> void:
 			if not safe() or D.lt > 0.6:
 				return jumpscare("dn")
 		4:
-			D.k += dt / 1.8
-			dark.position = D.off + Vector3(0, 2.7 * ease_io(clampf(D.k, 0, 1)), 0)
-			_dn_pose(dt, 0.0, 0.8, 0.0)
+			D.k += dt / 2.4
+			rewind.position = D.off + Vector3(0, 2.7 * ease_io(clampf(D.k * 1.5 - 0.5, 0, 1)), 0)
+			_dn_pose(dt, 0.0, 0.8, 0.0, rewind)
+			nm_parts[rewind][0].arm1_R.rotation = Vector3(-0.4, 0, 2.5 + sin(t_now * 9.0) * 0.35)
 			if D.k >= 1.0:
 				_dn_leave()
 				say("E", "He's gone. I can come out.")
+## proměna DJ Rewind -> Dark Nighttime (k 0..1)
+func _morph(dt: float, k: float, at: Vector3, yaw := -0.6) -> void:
+	var t = floorf(t_now * 16.0) / 16.0
+	var on: bool = k >= 0.98 or (k > 0.25 and fposmod(sin(t * 91.7) * 43.7, 1.0) < (k - 0.15) * 1.1)
+	var n: Node3D = dark if on else rewind
+	dark.visible = on
+	rewind.visible = not on
+	n.position = at + Vector3(sin(t * 71.0), 0, cos(t * 57.0)) * 0.05 * sin(k * PI)
+	n.rotation = Vector3(0, yaw + sin(t * 63.0) * 0.35 * sin(k * PI), 0)
+	_dn_pose(dt, 0.0, 0.4 + k, 0.0, n)
+	var p = nm_parts[n][0]
+	p.head.rotation += Vector3(sin(t * 47.0) * 0.4, 0, sin(t * 83.0) * 0.6) * sin(k * PI)
+	p.chest.scale = Vector3(1.0, 1.0 + 0.12 * sin(k * PI) * absf(sin(t * 39.0)), 1.0)
+	n.scale = Vector3.ONE * DN_S * lerpf(1.0, 1.05, k)
 func _dn_leave() -> void:
 	var D = G.dn
-	var lv = (G.night - 1) * 0.7 + hour() * 0.25
+	var lv = lvl("dn", 0.25)
 	D.stage = 0
 	D.w = false
 	D.peek = 0.0
 	D.t = maxf(26.0, randf_range(44, 60) - lv * 4)
 	dark.visible = false
+	rewind.visible = false
 	whine.stop()
 	_set_open("closet", 0.0)
 	room.reel_v = 0.3
@@ -672,11 +732,15 @@ func _dn_leave() -> void:
 	lullaby.play()
 
 ## loutka: trhavý pohyb (12 snímků/s), čtyři ruce hrají na neviditelné desky, uši-desky a gramofon se točí
-func _dn_pose(dt: float, walk: float, spread: float, peek := 0.0) -> void:
-	var pb = nm_parts[dark]
+func _dn_pose(dt: float, walk: float, spread: float, peek := 0.0, n: Node3D = null) -> void:
+	if n == null:
+		n = dark
+	var evil: bool = n == dark
+	var pb = nm_parts[n]
 	var p = pb[0]
 	var t = floorf(t_now * 12.0) / 12.0
-	dark.scale = Vector3.ONE * DN_S
+	n.scale = Vector3.ONE * DN_S
+	p.chest.scale = Vector3.ONE
 	p.disc.rotation.z -= dt * 5.0
 	p.ear_L.rotation.x += dt * 4.0
 	p.ear_R.rotation.x -= dt * 4.0
@@ -707,7 +771,15 @@ func _dn_pose(dt: float, walk: float, spread: float, peek := 0.0) -> void:
 		var fl = sin(t * 5.0) * 0.12
 		for q in [["arm1_L", Vector3(-3.40, 0.0, -0.42 + fl)], ["fore1_L", Vector3(-0.10 + fl, 0, 0)], ["hand1_L", Vector3(-0.25 + fl * 2.0, 0, 0)], ["arm1_R", Vector3(-2.9, 0, 0.75)], ["fore1_R", Vector3(-0.5, 0, 0)], ["arm2_L", Vector3(-2.6, 0, -0.7)], ["arm2_R", Vector3(-2.5, 0, 0.7)]]:
 			p[q[0]].rotation = p[q[0]].rotation.lerp(q[1], peek)
-	eye_nodes[dark][0].light_energy = 0.9 + 0.3 * sin(t * 9.0)
+	if evil:
+		# nightmare podoba: shrbená, otevřená tlama, cuká sebou
+		p.chest.rotation.x += 0.22 * (1.0 - peek)
+		p.head.rotation.x -= 0.16 * (1.0 - peek)
+		p.jaw.rotation.x += 0.34 * (1.0 - peek * 0.6)
+		p.disc.rotation.z -= dt * 4.0
+	else:
+		p.jaw.rotation.x *= 0.35
+	eye_nodes[n][0].light_energy = (0.55 if evil else 0.7) + 0.2 * sin(t * 9.0)
 
 # ---------- Voxie (dveře, okno), Hollow Bunny (skříň, nebo se objeví za Emou)
 func _place(n: Node3D, side: String, k: float) -> void:
@@ -737,7 +809,7 @@ func _pan(side: String) -> float:
 func _enemy_tick(who: String, dt: float) -> void:
 	var E = G[who]
 	var node: Node3D = vox if who == "vox" else bun
-	var lv = (G.night - 1) * 0.7 + hour() * 0.3
+	var lv = lvl(who, 0.3)
 	match E.stage:
 		0:
 			# dokud hledá Dark Nighttime, ostatní čekají
@@ -856,7 +928,7 @@ func _repel(who: String) -> void:
 	if who == "dn":
 		_dn_leave()
 		return
-	var lv = (G.night - 1) * 0.7
+	var lv = lvl(who)
 	var E = G[who]
 	var node: Node3D = vox if who == "vox" else bun
 	E.stage = 0
@@ -874,8 +946,8 @@ func _repel(who: String) -> void:
 
 ## dýchání, škubání, ruka sahá po dveřích; při světle si kryje oči (výchozí póza je v modelu)
 func _nm_pose(n: Node3D, dt: float, k: float, flinch := 0.0) -> void:
-	if n == dark:
-		_dn_pose(dt, 0.0, 0.7)
+	if n == dark or n == rewind:
+		_dn_pose(dt, 0.0, 0.7, 0.0, n)
 		return
 	var p = nm_parts[n][0]
 	var b = nm_parts[n][1]
@@ -912,6 +984,7 @@ func jumpscare(who: String) -> void:
 		if q[0] == who and q[1] == "scare":
 			audio.voice(q[2], 1.1)
 	var node: Node3D = {"vox": vox, "bun": bun, "dn": dark}[who]
+	rewind.visible = false
 	G.scareFrom = node.position
 	G.scareSide = "back" if who == "dn" or G[who].side == "behind" else G[who].side
 	if who == "dn":
@@ -929,6 +1002,12 @@ func jumpscare(who: String) -> void:
 func win_night() -> void:
 	rain_player.stop()
 	_hide_all()
+	if G.custom:
+		S = "win"
+		scene_t = 0.0
+		audio.sfx("chime", 1.0)
+		st_set("v4_cn_best", maxi(st_get("v4_cn_best", 0), int(CUSTOM.vox + CUSTOM.bun + CUSTOM.dn)))
+		return
 	if G.night == 7:
 		st_set("v4_night", 7)
 		st_set("v4_end", true)
@@ -1004,7 +1083,7 @@ func render(dt: float) -> void:
 	var vig = 0.8
 	var glitch = 0.0
 	match S:
-		"menu", "loading":
+		"menu", "custom", "loading":
 			cam.position = Vector3(-1.75, 1.55, 1.75) + Vector3(sin(t_now * 0.23) * 0.10, sin(t_now * 0.31) * 0.04, 0)
 			cam.look_at(Vector3(0.45, 1.18, -1.0))
 			# bouřka i v menu: s bleskem je v rohu vidět Dark Nighttime
@@ -1015,10 +1094,12 @@ func render(dt: float) -> void:
 				audio.sfx("thunder", 0.4, 0.5)
 			var mf = (1.0 if fmod(menu_f, 0.14) > 0.05 else 0.3) if menu_f > 0 else 0.0
 			room.set_flash(mf)
-			dark.visible = true
-			dark.position = Vector3(1.02, 0.18 + sin(t_now * 0.7) * 0.05, -1.75)
-			dark.rotation = Vector3(0, -0.75, 0)
-			_dn_pose(dt, 0.0, 0.35)
+			var dj: Node3D = dark if menu_f > 0 else rewind
+			dark.visible = menu_f > 0
+			rewind.visible = menu_f <= 0
+			dj.position = Vector3(1.02, 0.12 + sin(t_now * 0.7) * 0.05, -1.75)
+			dj.rotation = Vector3(0, -0.75, 0)
+			_dn_pose(dt, 0.0, 0.35, 0.0, dj)
 			vig = 0.9
 		"mini":
 			vig = 0.3
@@ -1042,7 +1123,7 @@ func render(dt: float) -> void:
 				var q0 = cam.quaternion
 				cam.position = EYE.lerp(mid, a).lerp(BED + Vector3(0, sin(t_now * 1.7) * 0.004, 0), b2)
 				cam.look_at_from_position(cam.position, BED_LOOK if b2 > 0.0 or a >= 1.0 else mid + Vector3(1.0, -0.1, 0.4))
-				if hunted() and dark.visible and G.dn.peek > 0.05:
+				if hunted() and G.dn.stage == 3 and dark.visible and G.dn.peek > 0.05:
 					cam.look_at(BED_LOOK.lerp(Vector3(0.0, 0.30, 1.60), G.dn.peek))
 				if G.hide < 0.5:
 					cam.quaternion = q0.slerp(cam.quaternion, a)
@@ -1086,7 +1167,7 @@ func _render_scare(dt: float) -> void:
 		p.head.rotation = b.head + Vector3(randf_range(-0.08, 0.08), randf_range(-0.12, 0.12), sin(t * 20) * 0.08)
 		p.arm_L.rotation = b.arm_L + Vector3(-1.9 + sin(t * 24) * 0.2, 0, 0.1)
 		p.arm_R.rotation = b.arm_R + Vector3(-1.7 - sin(t * 24) * 0.2, 0, -0.1)
-	eye_nodes[who][0].light_energy = 2.0
+	eye_nodes[who][0].light_energy = 0.8 if who == dark else 2.0
 	cam.position = EYE + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * (0.012 + 0.022 * k)
 	cam.rotation = Vector3(0.03, G.yaw, 0)
 	torch.light_energy = 1.7 if fmod(t, 0.16) > 0.07 else 0.8
@@ -1151,7 +1232,7 @@ func d4_tick(dt: float) -> void:
 var ex_page := "chars"
 var ex_i := 0
 var ex_nodes := []
-const EX := [["NIGHTMARE VOXIE", "nightmare · spring 1997", "Old brown Voxie with his top hat, the way Ema dreams of him. A second mouth in his belly, claws and red eyes. He opens the door or the window. Shine your flashlight at him until he backs off."], ["NIGHTMARE HOLLOW BUNNY", "nightmare · spring 1997", "The one who always found her. He hides in the closet, or suddenly stands right behind you. Light works on the closet. When he breathes behind you, only the space under the bed will help."], ["DARK NIGHTTIME", "nightmare · nobody knows since when", "Ema once drew her friend DJ Rewind. In her nightmares he came back as this: a puppet with four arms, piano keys for teeth and records for ears. When the lullaby on the cassette player slows down and stops, he climbs down from the ceiling and searches the whole room. Get under the bed in time, and keep the light off."], ["HOLLOW BUNNY", "springlock · 1980", "The yellow springlock rabbit from 1980. Retired because of his locks, but D. kept wearing him. To Ema he was a friend who played hide and seek with her."], ["PLUSH COCOA", "Ema's toy", "Plush Cocoa on Ema's pillow. Every night she lies a little differently."]]
+const EX := [["NIGHTMARE VOXIE", "nightmare · spring 1997", "Old brown Voxie with his top hat, the way Ema dreams of him. A second mouth in his belly, claws and red eyes. He opens the door or the window. Shine your flashlight at him until he backs off."], ["NIGHTMARE HOLLOW BUNNY", "nightmare · spring 1997", "The one who always found her. He hides in the closet, or suddenly stands right behind you. Light works on the closet. When he breathes behind you, only the space under the bed will help."], ["DARK NIGHTTIME", "nightmare · nobody knows since when", "What hides inside DJ Rewind. When the lullaby stops, he changes: a cracked mask, broken piano keys for fangs and a turntable full of teeth. Then he searches the whole room. Be under the bed before he changes, and keep the light off."], ["DJ REWIND", "Ema's drawing · his disguise", "The friendly puppet DJ from Ema's drawing. Four arms, a moon on his cap, piano keys for a smile. He climbs down from the ceiling, dances to the lullaby and pretends to be her friend. It is only a mask."], ["HOLLOW BUNNY", "springlock · 1980", "The yellow springlock rabbit from 1980. Retired because of his locks, but D. kept wearing him. To Ema he was a friend who played hide and seek with her."], ["PLUSH COCOA", "Ema's toy", "Plush Cocoa on Ema's pillow. Every night she lies a little differently."]]
 func start_extras() -> void:
 	S = "extras"
 	scene_t = 0.0
@@ -1163,14 +1244,14 @@ func extras_tick(dt: float) -> void:
 	if d7_bunny == null:
 		d7_bunny = preload("res://scripts/hollow.gd").make(false)
 		add_child(d7_bunny)
-	var all = [vox, bun, dark, d7_bunny]
-	for i in 4:
+	var all = [vox, bun, dark, rewind, d7_bunny]
+	for i in 5:
 		all[i].visible = ex_page == "chars" and ex_i == i
-	if ex_i < 4:
+	if ex_i < 5:
 		var n: Node3D = all[ex_i]
 		n.position = spot
 		n.rotation = Vector3(0, sin(t_now * 0.45) * 0.9 - 0.25, 0)
-		if ex_i < 3:
+		if ex_i < 4:
 			_nm_pose(n, dt, 0.4 + 0.2 * sin(t_now))
 		n.scale = Vector3.ONE * 0.78
 		cam.position = Vector3(-0.75, 1.35, 1.75)

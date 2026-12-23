@@ -10,8 +10,8 @@ Tenhle dokument je hlavní zdroj pravdy pro příběh všech čtyř dílů. **Po
 - **Hollow Bunny** – žlutý springlock králík z roku 1980, odstavený kvůli nestabilním zámkům.
 - **Cocoa** – králičí maskotka z roku 1997, sestavená D. Je v ní duše Emy.
 - **Hollow Hare** – Hollow Bunny s D. uvnitř po selhání springlocků (NaV3).
-- **DJ Rewind** – hodný čtyřruký loutkový DJ, kterého si Ema vymyslela a nakreslila. Obrázek visí v jejím pokojíku.
-- **Dark Nighttime** – DJ Rewind v Eminých nočních můrách: čtyřruká loutka z Eminých snů s vinylovými deskami místo uší. Když se ukolébavka v kazeťáku zpomalí a utichne, prochází pokojem a hledá Emu. Najde každého, kdo není schovaný pod postelí.
+- **DJ Rewind** – hodný čtyřruký loutkový DJ, kterého si Ema vymyslela a nakreslila. Obrázek visí v jejím pokojíku. V nočních můrách je to jen převlek.
+- **Dark Nighttime** – skutečná podoba DJ Rewind v Eminých nočních můrách: prasklá maska, tesáky z klavírních kláves, zuby v gramofonu. Nejdřív se tváří jako DJ Rewind a tančí na ukolébavku. Když utichne, promění se, prochází pokojem a hledá Emu. Najde každého, kdo není schovaný pod postelí.
 - **Pan Kroupa** – majitel Frights & Hides. **Syn D.**
 
 ## Časová osa

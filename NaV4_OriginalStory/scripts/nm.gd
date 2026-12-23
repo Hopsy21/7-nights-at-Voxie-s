@@ -10,6 +10,8 @@ static func make_bunny() -> Node3D:
 	return _load("res://models/nightmare_hollow_bunny.glb", "NightmareHollowBunny")
 static func make_dark() -> Node3D:
 	return _load("res://models/dark_nighttime.glb", "DarkNighttime")
+static func make_rewind() -> Node3D:
+	return _load("res://models/dj_rewind.glb", "DJRewind")
 ## [uzly, výchozí natočení]
 static func parts(n: Node3D) -> Array:
 	var p := {}

@@ -11,6 +11,7 @@ var hover_btn = null
 var alpha = 1.0
 var xf = Transform2D.IDENTITY
 var xf_stack = []
+var portraits := {"vox": preload("res://ui/cn_vox.png"), "bun": preload("res://ui/cn_bun.png"), "dn": preload("res://ui/cn_dn.png")}
 var noise_frames = []
 var scan_tex: ImageTexture
 var vig_tex: GradientTexture2D
@@ -194,6 +195,7 @@ func _draw() -> void:
 	match game.S:
 		"loading": rect(0, 0, HW, HH, "#000000")
 		"menu": draw_menu(t)
+		"custom": draw_custom(t)
 		"intro": draw_intro()
 		"mini": game.mini.draw(self)
 		"build": draw_build(t)
@@ -239,16 +241,20 @@ func draw_menu(t: float) -> void:
 		btn(60 + (i - 1) * 57.5, 372, 55, 46, (str(i) if i <= un else "🔒"), "n" + str(i), func():
 			game.menu_night = n
 			game.audio.sfx("click"), i <= un, 18, "#ffe46b" if i == game.menu_night else "#a878ff")
-	btn(60, 430, 195, 44, "★ EXTRAS", "ex", game.start_extras, true, 17)
-	btn(265, 430, 195, 44, "🛠 DEV", "dev", func():
+	var cn_on: bool = game.st_get("v4_end", false)
+	btn(60, 430, 400, 48, "CUSTOM NIGHT" if cn_on else "🔒 CUSTOM NIGHT (beat night 7)", "cn", func():
+		game.open_custom(), cn_on, 19, "#ff4a5a")
+	btn(60, 488, 195, 44, "★ EXTRAS", "ex", game.start_extras, true, 17)
+	btn(265, 488, 195, 44, "🛠 DEV", "dev", func():
 		game.S = "devmenu"
 		game.scene_t = 0.0, true, 17, "#ffb030")
 	if game.st_get("v4_end", false):
-		txt("★ All 7 nights survived", 64, 504, 16, "#ffe46b")
-	var L = ["🔦 Door, window, closet: shine your light at them until they back off.", "♪ Lullaby slowing down? Dark Nighttime is coming. Get under the bed!", "👂 Breathing behind you? Under the bed. Light off. Don't come out early.", "★ Survive until 6 AM."]
+		var cb: int = game.st_get("v4_cn_best", 0)
+		txt("★ All 7 nights survived" + (" · Custom Night best " + str(cb) + "/60" if cb > 0 else ""), 64, 556, 16, "#ffe46b")
+	var L = ["🔦 Door, window, closet: shine your light at them until they back off.", "♪ DJ Rewind is no friend. Get under the bed before the lullaby stops!", "👂 Breathing behind you? Under the bed. Light off. Don't come out early.", "★ Survive until 6 AM."]
 	for i in L.size():
-		txt(L[i], 64, 556 + i * 30, 16, "#e8def4")
-	txt("v2.0.0", HW - 24, 700, 14, "#8a80a0", "right")
+		txt(L[i], 64, 590 + i * 28, 16, "#e8def4")
+	txt("v2.1.0", HW - 24, 700, 14, "#8a80a0", "right")
 
 func draw_intro() -> void:
 	var st: float = game.scene_t
@@ -256,10 +262,10 @@ func draw_intro() -> void:
 	save_()
 	alpha = clampf(minf(st, 3.0 - st) * 1.6, 0, 1)
 	var T = ["", "April 1997. Ema wakes up in the middle of the night. Again.", "Second night. The storm won't stop.", "Third night. Dad is still not home.", "Fourth night. Plush Cocoa is not lying the way I left her.", "Fifth night. The closet smells like old fabric and oil.", "Sixth night. Hollow Bunny waved at me again today.", "May 1997. Now I know what he did. And he knows that I know."]
-	txt(T[game.G.night], HW / 2, 330, 24, "#e0b0ff", "center")
+	txt("Custom Night. She chose her own nightmares." if game.G.custom else T[game.G.night], HW / 2, 330, 24, "#e0b0ff", "center")
 	alpha = clampf(minf(st - 3.0, 6.0 - st) * 1.6, 0, 1)
 	txt("12:00 AM", HW / 2, 330, 90, "#ffffff", "center")
-	txt("Night " + str(game.G.night), HW / 2, 400, 40, "#b080ff", "center")
+	txt(nname(), HW / 2, 400, 40, "#b080ff", "center")
 	restore_()
 	noise(0.06)
 
@@ -277,7 +283,7 @@ func draw_play(t: float) -> void:
 	if D.stage in [2, 3]:
 		noise(0.03 + 0.05 * D.peek)
 	txt(clock_s(), HW - 24, 56, 44, "#ffffff", "right")
-	txt("Night " + str(G.night), HW - 24, 84, 18, "#b080ff", "right")
+	txt(nname(), HW - 24, 84, 18, "#b080ff", "right")
 	# baterka
 	rr(24, 24, 220, 24, 6, "#111111")
 	var bc = "#ff4040" if G.batLock else ("#ffe46b" if G.bat > 30 else "#ff9040")
@@ -293,7 +299,7 @@ func draw_play(t: float) -> void:
 	# co dělat
 	var warn = ""
 	if not under and (D.stage in [1, 2] or (G.bun.side == "behind" and G.bun.stage == 2)):
-		warn = "GET UNDER THE BED!"
+		warn = "HE IS CHANGING! GET UNDER THE BED!" if D.stage == 2 else "GET UNDER THE BED!"
 	elif under and (D.stage in [2, 3] or G.bun.stage == 3 and G.bun.side == "behind"):
 		warn = "STAY DOWN · LIGHT OFF"
 	if warn != "" and (under or fmod(t, 0.7) < 0.45):
@@ -320,7 +326,7 @@ func subs() -> void:
 		return
 	var h = 58
 	rr(HW / 2 - 360, HH - 190, 720, h, 10, Color(0.05, 0.0, 0.08, 0.75), Color(0.8, 0.5, 1.0, 0.5), 1)
-	var nm = {"E": ["Ema", "#ffb0d8"], "D": ["Hollow Bunny", "#ffe46b"], "H": ["???", "#ff4060"], "NV": ["Nightmare Voxie", "#ff5040"], "NB": ["Nightmare Hollow Bunny", "#ffe46b"], "DN": ["Dark Nighttime", "#b080ff"], "F": ["Mr. Vojtech", "#9fd0ff"], "G": ["D.", "#c0c0c0"], "K": ["Pan Kroupa", "#ffb060"]}.get(l.who, ["", "#ffffff"])
+	var nm = {"E": ["Ema", "#ffb0d8"], "D": ["Hollow Bunny", "#ffe46b"], "H": ["???", "#ff4060"], "NV": ["Nightmare Voxie", "#ff5040"], "NB": ["Nightmare Hollow Bunny", "#ffe46b"], "DN": ["Dark Nighttime", "#ff4030"], "DJ": ["DJ Rewind", "#c090ff"], "F": ["Mr. Vojtech", "#9fd0ff"], "G": ["D.", "#c0c0c0"], "K": ["Pan Kroupa", "#ffb060"]}.get(l.who, ["", "#ffffff"])
 	txt(nm[0], HW / 2 - 344, HH - 172, 14, nm[1])
 	var ls = wrapt(EN.t(l.t), 680, 20)
 	for i in ls.size():
@@ -342,18 +348,24 @@ func draw_end(kind: String) -> void:
 		txt("6:00 AM", HW / 2, 270, 96, "#ffffff", "center")
 		txt("The alarm clock rings. Ema wakes up in her bed.", HW / 2, 330, 22, "#ffb0d8", "center")
 		txt("\"It's morning. It was just a dream.\"", HW / 2, 366, 20, "#cccccc", "center")
-		if G.night < 7:
+		if G.custom:
+			var c = game.CUSTOM
+			txt("Voxie " + str(c.vox) + " · Hollow Bunny " + str(c.bun) + " · Dark Nighttime " + str(c.dn), HW / 2, 400, 18, "#ff8090", "center")
+			if c.vox + c.bun + c.dn >= 60:
+				txt("★ 20 / 20 / 20 ★", HW / 2, 160, 34, "#ffe46b", "center")
+			btn(HW / 2 - 160, 430, 320, 56, "CUSTOM NIGHT", "next", func(): game.open_custom(), true, 22)
+		elif G.night < 7:
 			btn(HW / 2 - 160, 430, 320, 56, "▶ NIGHT " + str(G.night + 1), "next", func(): game.start_night(G.night + 1), true, 22)
 		btn(HW / 2 - 160, 500, 320, 48, "MENU", "menu", game.to_menu, true, 18)
 	else:
 		scanlines()
 		neon("GAME OVER", HW / 2, 262, 76, "#ff2850", 16)
-		var why = {"vox": "Nightmare Voxie got in. Shine your light at the door and window.", "bun": "Nightmare Hollow Bunny found you.", "dn": "Dark Nighttime found you. Get under the bed before the song ends."}[G.dead_by]
+		var why = {"vox": "Nightmare Voxie got in. Shine your light at the door and window.", "bun": "Nightmare Hollow Bunny found you.", "dn": "Dark Nighttime found you. Get under the bed before DJ Rewind changes."}[G.dead_by]
 		if G.dead_by == "bun":
 			why += " Under the bed when he breathes behind you." if G.bun.side == "behind" else " Shine your light at him."
 		txt(why, HW / 2, 330, 21, "#dddddd", "center")
-		txt("Night " + str(G.night) + " · " + clock_s(), HW / 2, 366, 18, "#b080ff", "center")
-		btn(HW / 2 - 160, 420, 320, 56, "↻ TRY AGAIN", "retry", func(): game.start_night(G.night), true, 20)
+		txt(nname() + " · " + clock_s(), HW / 2, 366, 18, "#b080ff", "center")
+		btn(HW / 2 - 160, 420, 320, 56, "↻ TRY AGAIN", "retry", func(): game.start_custom() if G.custom else game.start_night(G.night), true, 20)
 		btn(HW / 2 - 160, 488, 320, 48, "MENU", "menu", game.to_menu, true, 18)
 
 ## konec celé série (čtyřka je poslední díl)
@@ -425,6 +437,47 @@ func draw_extras(t: float) -> void:
 		for i in L.size():
 			btn(40 + (i % 2) * 430, 150 + int(i / 2) * 84, 410, 66, L[i][0], "sc" + str(i), L[i][1], true, 17)
 	btn(40, 652, 200, 48, "◀ MENU", "back", game.to_menu, true, 16)
+
+func nname() -> String:
+	return "Custom Night" if game.G.custom else "Night " + str(game.G.night)
+const CN := [["vox", "NIGHTMARE VOXIE", "Door and window. Use your light.", "#ff5040"], ["bun", "NIGHTMARE HOLLOW BUNNY", "Closet, or right behind you.", "#ffe46b"], ["dn", "DARK NIGHTTIME", "Pretends to be DJ Rewind.", "#c090ff"]]
+func ai_name(v: int) -> String:
+	return "OFF" if v == 0 else ("EASY" if v < 6 else ("NORMAL" if v < 11 else ("HARD" if v < 16 else ("EXTREME" if v < 20 else "NIGHTMARE"))))
+func draw_custom(t: float) -> void:
+	var CU = game.CUSTOM
+	rect(0, 0, HW, HH, Color(0.03, 0.0, 0.06, 0.80))
+	noise(0.05)
+	scanlines()
+	neon("CUSTOM NIGHT", HW / 2, 74, 50, "#ff3050", 14)
+	for i in 3:
+		var c = CN[i]
+		var k: String = c[0]
+		var x = 100 + i * 370.0
+		var v: int = CU[k]
+		rr(x, 104, 340, 420, 16, Color(0.08, 0.03, 0.12, 0.92), c[3], 3)
+		draw_texture_rect(portraits[k], Rect2(x + 12, 116, 316, 224), false, Color(1, 1, 1, alpha) if v > 0 else Color(0.25, 0.25, 0.3, alpha))
+		txt(c[1], x + 170, 370, 19, "#ffffff", "center")
+		txt(c[2], x + 170, 394, 14, "#c8bcd8", "center")
+		btn(x + 14, 412, 76, 70, "◀", "cm" + k, func():
+			CU[k] = maxi(0, CU[k] - 1)
+			game.audio.sfx("click"), v > 0, 26, c[3])
+		txt(str(v), x + 170, 452, 46, c[3], "center")
+		txt(ai_name(v), x + 170, 480, 15, c[3], "center")
+		btn(x + 250, 412, 76, 70, "▶", "cp" + k, func():
+			CU[k] = mini(20, CU[k] + 1)
+			game.audio.sfx("click"), v < 20, 26, c[3])
+		rect(x + 20, 498, 300, 10, Color(1, 1, 1, 0.12))
+		rect(x + 20, 498, 15.0 * v, 10, c[3])
+	var P = [["ALL OFF", [0, 0, 0]], ["ALL 5", [5, 5, 5]], ["ALL 10", [10, 10, 10]], ["PUPPET SHOW", [0, 0, 20]], ["20 / 20 / 20", [20, 20, 20]]]
+	for i in P.size():
+		var q = P[i][1]
+		btn(100 + i * 218, 540, 208, 46, P[i][0], "pr" + str(i), func():
+			CU.vox = q[0]
+			CU.bun = q[1]
+			CU.dn = q[2]
+			game.audio.sfx("click"), true, 16, "#ffe46b" if CU.vox == q[0] and CU.bun == q[1] and CU.dn == q[2] else "#a878ff")
+	btn(100, 616, 220, 60, "◀ MENU", "back", game.to_menu, true, 20)
+	btn(HW - 460, 616, 360, 60, "▶ START", "go", game.start_custom, true, 26, "#ff4a5a")
 
 func draw_devmenu(t: float) -> void:
 	rect(0, 0, HW, HH, Color(0.03, 0.0, 0.06, 0.92))
