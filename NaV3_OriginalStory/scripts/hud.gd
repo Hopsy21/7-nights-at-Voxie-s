@@ -330,7 +330,7 @@ func draw_menu(t: float) -> void:
 		big_btn(280, y + 318, 200, 42, "QUIT", "quit", func(): get_tree().quit(), true, 18)
 	txt("★ Frights & Hides burned to the ground." if done else "★ Nights unlocked: " + str(un) + " / 7", 64, 632, 17, R_HOT)
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.1.1", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.1.2", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_settings(t: float) -> void:
 	var g = game

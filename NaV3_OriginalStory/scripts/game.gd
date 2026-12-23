@@ -540,21 +540,37 @@ const TOUR_SHOT := {
 var tour_i := 0
 var tour_l: OmniLight3D
 ## světlo prohlídky: svítí na Kroupu a exponát, vzdálená světla mapy zhasnou (limit světel v GLES)
-func _tour_light(on: bool) -> void:
-	_ex_lights(false)
+## doplňkové světlo u kamery pro jumpscare a krátké vzpomínky
+func _cam_light(e: float, col: String, ahead: float, up: float) -> void:
+	_tour_light_make()
+	if not tour_l.visible:      # GLES bere jen pár světel na předmět: vzdálená zhasnout
+		_far_lights_off(cam.position - cam.basis.z * 1.5, 3.5 if S == "scare" else 6.0)
+	tour_l.visible = true
+	tour_l.light_energy = e
+	tour_l.shadow_enabled = false
+	tour_l.light_color = Color(col)
+	tour_l.position = cam.position - cam.basis.z * ahead + Vector3(0, up, 0)
+func _tour_light_make() -> void:
 	if tour_l == null:
 		tour_l = OmniLight3D.new()
 		tour_l.light_color = Color("#ffe6c0")
 		tour_l.light_energy = 1.7
 		tour_l.omni_range = 7.5
 		add_child(tour_l)
+func _tour_light(on: bool) -> void:
+	_ex_lights(false)
+	_tour_light_make()
+	tour_l.light_color = Color("#ffe6c0")
+	tour_l.light_energy = 1.7
 	tour_l.visible = on
 	if not on:
 		return
 	var sh = TOUR_SHOT[L.tour[tour_i].at]
 	tour_l.position = (sh[1] as Vector3).lerp(sh[2], 0.35) + Vector3(0, 0.75, 0)
+	_far_lights_off(sh[2], 7.0)
+func _far_lights_off(at: Vector3, d: float) -> void:
 	for l in world.find_children("*", "OmniLight3D", true, false) + world.find_children("*", "SpotLight3D", true, false):
-		if l.visible and l != desk_lamp and l.global_position.distance_to(sh[2]) > 7.0:
+		if l.visible and l != desk_lamp and l.global_position.distance_to(at) > d:
 			l.visible = false
 			ex_off.append(l)
 func start_tour() -> void:
@@ -1562,6 +1578,7 @@ func render(dt: float) -> void:
 				screen_mat.emission_energy_multiplier = 0.0
 		"scare":
 			_render_scare(dt)
+			_cam_light(2.6, "#d8ffc0", 0.25 if scene_t < 0.9 else -0.25, 0.35 if scene_t < 0.9 else -0.05)
 			glitch = 0.4 if scene_t < 0.7 else 0.0
 			tint = 0.0
 			vig = 1.0 + minf(scene_t / 5, 0.8)
@@ -1574,6 +1591,13 @@ func render(dt: float) -> void:
 			dbl = 0.03
 			tint = 0.8
 			vig = 1.2 + k
+	if S == "memory":
+		_cam_light(5.0, "#e8e0ff", 1.6, 0.5)
+		env.ambient_light_energy = 1.5
+	elif tour_l and tour_l.visible and not S in ["tour", "scare"]:
+		tour_l.visible = false
+		_ex_lights(false)
+		env.ambient_light_energy = 0.35
 	pm.set_shader_parameter("uVig", vig)
 	pm.set_shader_parameter("uGlitch", glitch)
 	pm.set_shader_parameter("uSway", sway)
