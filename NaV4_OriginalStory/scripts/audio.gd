@@ -89,6 +89,9 @@ func _file(f: String) -> String:
 	return ""
 func _say(path: String, vol: float, pan: float) -> float:
 	var st = _stream(path)
+	# nové nahrávky (mp3) jsou o hodně hlasitější než původní wav, srovnané s bouřkou a ukolébavkou
+	if path.ends_with(".mp3"):
+		vol *= 0.6
 	_play(st, vol / 0.9 * float(game.st_get("vol_voice", 1.0)), pan)
 	return st.get_length()
 

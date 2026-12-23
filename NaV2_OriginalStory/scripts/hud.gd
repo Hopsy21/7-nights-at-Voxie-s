@@ -922,7 +922,7 @@ func draw_menu(t: float) -> void:
 	else:
 		txt("★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, "#ff8080")
 	vhs_osd(game.scene_t)
-	txt("Ver. 2.9.0", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 2.9.1", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_intro() -> void:
 	var G = game.G
