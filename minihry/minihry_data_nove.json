@@ -1,0 +1,80 @@
+{
+ "3": {
+  "title": "ARCHIVE 1997 · THE BALL PIT",
+  "hero": "kid",
+  "bg": "arcade",
+  "len": 2500,
+  "intro": "May 1997. You are Ema. The lights went out. Hollow Bunny is waving at you from the ball pit.",
+  "goals": [
+   {
+    "x": 520,
+    "kind": "hollow",
+    "text": "Hollow Bunny: \"Come on, Ema. I want to show you something.\""
+   },
+   {
+    "x": 1000,
+    "kind": "father",
+    "text": "Dad is on the phone. He does not look up. \"Just a minute, sweetheart.\""
+   },
+   {
+    "x": 1500,
+    "kind": "ballpit",
+    "shake": 0.4,
+    "dark": true,
+    "text": "Red, blue, yellow. Then all the balls are black. Then everything is quiet."
+   },
+   {
+    "x": 1900,
+    "kind": "bow",
+    "dark": true,
+    "text": "A pink bow on top of the balls. Dad walks past it. Twice."
+   },
+   {
+    "x": 2300,
+    "kind": "cocoa_off",
+    "dark": true,
+    "text": "New hands. New ears. Someone turns a key. \"Dad? Where am I?\""
+   }
+  ],
+  "end": [
+   "Ema never left the ball pit.",
+   "D. built Cocoa and put her inside. She woke up when nobody was looking.",
+   "That is why Cocoa hears two voices. One of them is still nine."
+  ]
+ },
+ "8": {
+  "title": "ARCHIVE 1997 · THE PIPES",
+  "hero": "bunny",
+  "bg": "party",
+  "len": 2300,
+  "intro": "June 14, 1997. You are Cocoa. The lights went out at the party. A little girl is crying. Find her before the yellow one does.",
+  "goals": [
+   {
+    "x": 520,
+    "kind": "cake",
+    "text": "Ten candles. The birthday girl's chair is empty."
+   },
+   {
+    "x": 1000,
+    "kind": "anicka",
+    "text": "\"Cocoa? I'm Anicka. I'm scared of the dark.\" - \"Hide in the pipes. He is too big for them.\""
+   },
+   {
+    "x": 1500,
+    "kind": "shadow",
+    "dark": true,
+    "text": "Hollow Bunny looks into the pipe. \"Ema?\" Cocoa: \"She is not here. You know where she is.\""
+   },
+   {
+    "x": 2050,
+    "kind": "tube",
+    "text": "Anicka's mom finds her in the morning. \"Who hid you here?\" - \"Ema did.\""
+   }
+  ],
+  "end": [
+   "They found the girl in the pipes. She was safe.",
+   "This time somebody was hidden in the right place.",
+   "But nobody heard Mr. Vojtech calling from the suit."
+  ]
+ }
+}

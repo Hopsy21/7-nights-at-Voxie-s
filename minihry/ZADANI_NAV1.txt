@@ -1,0 +1,31 @@
+7 NIGHT'S AT VOXIE'S 1 – DVĚ MINIHRY K PŘESTAVBĚ
+===============================================
+Texty jsou hotové v minihry_data_nove.json. Kód miniher je v nove_minihry.gd, zkouška pro telefon v index.html.
+Potřebuju dokreslit nové postavičky a pozadí a vložit obě minihry do kódu i do index.html.
+
+A) KLÍČ 3: "THE BALL PIT" – nahrazuje starou HIDE AND SEEK (Ema už NENÍ v trubkách)
+   Emina vzpomínka: jak zmizela v míčkovém bazénku a jak se probudila v Cocoe.
+   1. Hollow Bunny mává od bazénku.
+   2. Táta telefonuje a nepodívá se.
+   3. Bazének: barevné míčky postupně zčernají, zvuk utichne. NEUKAZOVAT dušení, boj ani tělo.
+   4. Růžová mašle na míčcích, táta projde kolem 2x.
+   5. Probuzení: černo, pak se otevřou dvě velké oči. Hráč se podívá dolů a má ruce Cocoy.
+      Od té chvíle hráč chodí jako Cocoa, ale stín na zemi má pořád tvar Emy.
+
+B) KLÍČ 8: "THE PIPES" – nová
+   Oslava 14. 6. 1997. Hráč je Cocoa a schová Aničku do trubek. Anička přežije.
+
+NOVÉ OBRÁZKY (kind): hollow (žlutý králík 1980), father (táta u telefonu), ballpit, bow (růžová mašle),
+   cocoa_off (Cocoa se zavřenýma očima), anicka (holčička, světlé vlasy, modré šaty, ať se neplete s Emou), tube.
+   "dark": true = ztmavit pozadí.
+
+CREEPY VĚCI
+- V bazénku se jeden míček pohne, i když je Ema daleko.
+- Tlačítko SKIP je u bazénku na vteřinu pryč a místo něj je STAY.
+- Hollow Bunny se neotáčí za Emou, ale za hráčem.
+- Po probuzení se text píše dvakrát přes sebe: jednou píše Cocoa, podruhé Ema.
+- Na oslavě sedí na prázdné židli na pár snímků Ema. Vidí ji jen pan Vojtěch v pozadí.
+- V trubkách je vyškrábané EMA WAS NOT HERE.
+
+NEMĚNIT: ostatní minihry (2, 4, 5, 6, 7), ovládání, SKIP, vzhled okna se zprávou. Vše anglicky.
+V minihře 2 jen přepsat rok 1998 na 1997.
