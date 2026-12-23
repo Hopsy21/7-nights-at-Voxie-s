@@ -188,17 +188,17 @@ func setup(n: int) -> void:
 func task_label() -> String:
 	var T = game.G.task
 	match T.kind:
-		"boxes": return "📦 Poskládej krabice v zákulisí (%d/%d)" % [T.done, T.need]
-		"mop": return "🧹 Vytři bláto z podlahy (%d/%d)" % [T.done, T.need]
-		"check": return "🔍 Zkontroluj exponáty (%d/%d)" % [T.done, T.need]
+		"boxes": return "📦 Stack the boxes backstage (%d/%d)" % [T.done, T.need]
+		"mop": return "🧹 Mop up the mud (%d/%d)" % [T.done, T.need]
+		"check": return "🔍 Check the exhibits (%d/%d)" % [T.done, T.need]
 		"fire":
 			if game.G.t < game.HOUR * 4:
-				return "⏳ Ve 4:00 to skončí."
+				return "⏳ It ends at 4 AM."
 			if T.done == 0:
-				return "⛽ Vezmi kanystr benzínu v zákulisí"
+				return "⛽ Take the gas can backstage"
 			if T.done == 1:
-				return "🔥 Polij exponáty u Burnt Voxieho a zapal to"
-			return "🔥 Přežij do 6:00"
+				return "🔥 Pour it on the exhibits near Voxie and light it"
+			return "🔥 Survive until 6 AM"
 	return ""
 func task_done() -> bool:
 	var T = game.G.task
@@ -341,11 +341,11 @@ func act_label() -> String:
 	if t == null:
 		return ""
 	if t.has("fire"):
-		return "⛽ VZÍT KANYSTR" if t.fire == 0 else "🔥 POLÍT A ZAPÁLIT"
+		return "⛽ TAKE THE CAN" if t.fire == 0 else "🔥 POUR AND LIGHT"
 	match game.G.task.kind:
-		"boxes": return "📦 ODNÉST KRABICI"
-		"mop": return "🧹 VYTŘÍT"
-		"check": return "🔍 ZKONTROLOVAT"
+		"boxes": return "📦 CARRY THE BOX"
+		"mop": return "🧹 MOP"
+		"check": return "🔍 CHECK"
 	return ""
 func act() -> void:
 	var G = game.G

@@ -136,6 +136,10 @@ static func animate(N: Dictionary, t: float, dt: float, moving: bool, talking: b
 			aR = -0.9
 		"point":
 			aR = -1.55
+		"phone":
+			aR = -1.15
+		"give":
+			aL = -1.35
 	P["arm-1"].rotation.x = aL
 	P["arm1"].rotation.x = aR
 	var open_k = absf(sin(t * 13.0)) * (0.6 + 0.4 * absf(sin(t * 5.3))) if talking else 0.0
@@ -147,6 +151,11 @@ static func animate(N: Dictionary, t: float, dt: float, moving: bool, talking: b
 		P["fore-1"].rotation.x = -0.25 - (0.6 + 0.3 * sin(t * 3.1) if talking and not moving else 0.0)
 		P.fore1.rotation.x = -0.25 - (0.3 + 0.3 * sin(t * 2.3) if talking and not moving and pose != "point" else 0.0)
 		P.head.rotation.y = sin(t * 0.7) * 0.12
+		if pose == "phone":          # telefon u ucha
+			P.fore1.rotation.x = -1.9
+			P.head.rotation.z = -0.12
+		else:
+			P.head.rotation.z = 0.0
 	if P.mouth:
 		P.mouth.scale = Vector3(1.0 - open_k * 0.2, 1.0 + open_k * 3.0, 1.0)
 		P.mouth.position.y = N.get("mouthY", 0.0) - open_k * (0.012 if N.has("mouthY") else 0.03)

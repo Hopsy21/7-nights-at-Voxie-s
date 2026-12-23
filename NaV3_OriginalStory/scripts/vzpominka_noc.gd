@@ -4,8 +4,8 @@ extends "res://scripts/vzpominka_pozar.gd"
 var cuts := [8.0, 13.5, 23.0, 33.0, 43.5]
 const END4 := 51.0
 const SAY := [[1.0, "G", "You're fired. You see too much, you ask too much."], [4.6, "G", "Leave the keys. Get out."],
-	[8.6, "P", "That night he locked the door behind me. And he stayed inside. Alone with them."],
-	[14.2, "G", "Look at me, Ema. Still smiling after all these years."], [17.6, "C", "Daddy! Daddy, help me!"], [21.2, "G", "Quiet now."],
+	[8.05, "P", "That night he locked the door behind me. And he stayed inside. Alone with them."],
+	[14.75, "G", "Look at me, Ema. Still smiling after all these years."], [17.95, "C", "Daddy! Daddy, help me!"], [21.2, "G", "Quiet now."],
 	[23.6, "V", "Let go of my daughter!"], [26.4, "G", "You should have stayed dead, Vojtech."],
 	[33.8, "G", "And you. You always played too loud."], [38.6, "G", "You won't be watching me anymore."],
 	[44.2, "P", "In the morning he said they broke down by themselves. A few days later he burned what was left."]]

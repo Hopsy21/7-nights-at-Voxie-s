@@ -60,48 +60,38 @@ const LINKS := {
 	"DOOR": ["WC"], "VENTDOOR": ["VENT"],
 }
 # průchody mezi místnostmi (aby zajíc nechodil zdí)
-const VIA := {
-	"BACK-ARCH": [[0, -14]], "ARCH-HALL": [[0, -8]], "HALL-WC": [[-3, -2.8]], "HALL-PIZ": [[3, -4]], "HALL-COC": [[3, 3]],
-	"WC-LOBBY": [[-6, 6]], "WC-ARC": [[-6, -2]], "LOBBY-ARC": [[-10, 2]], "WC-DOOR": [[-4.5, 7.8]],
-	"BACK-VENT": [[1.7, -18.5], [21.5, -18.5]], "VENT-VENTDOOR": [[21.5, 7.6]],
-	"LOBBY-STG": [[-10.4, 9.0], [-13, 6.9], [-14, 6.2], [-15.2, 6.0], [-15.2, -3.6]], "ARC-STG": [[-14, -2], [-15.2, -2], [-15.2, -3.6]], "ARC-WORK": [[-8.5, -8]], "BACK-WORK": [[-1.6, -15.6], [-3, -15.0], [-4.1, -14.6], [-4.1, -9.8]],
-	"PIZ-PIT": [[11, -4]], "COC-PIT": [[6.4, 3.9], [9.4, 3.4], [11, 3]],
-}
+var VIA := {"BACK-VENT": [[1.7, -18.5], [21.5, -18.5]], "VENT-VENTDOOR": [[21.5, 7.6]]}   # zbytek počítá tools/cesty.gd -> data/cesty.json
 const CAM_ROOM := {"01": "LOBBY", "02": "ARC", "03": "WC", "04": "HALL", "05": "PIZ", "06": "COC", "07": "ARCH", "08": "BACK", "09": "VENT", "10": "STG", "11": "PIT", "12": "WORK"}
 const REPORTS := {
-	1: "Hlášení noční směny, noc 1. Prohlídka s panem Kroupou proběhla. Exponáty jsou na místě: automaty, stoly, hlava Cocoy, zbytky Voxieho. Zajíc v zákulisí se nehýbe. Vše v pořádku.",
-	2: "Hlášení, noc 2. Ve 2:00 zajíc nebyl v zákulisí. Na kameře 4 stál u Voxieho. Netuším, kdo ho přenesl. Dveře kanceláře jsem musel zavřít. Je tu vedro a smrad.",
-	3: "Hlášení, noc 3. Zajíc chodí. Ne, nikdo ho nepřenáší, CHODÍ. Slyšel jsem, jak cvakají zámky. Z šachty šel hlas. Říkal, že ho to bolí. Prosím, pošlete sem někoho.",
-	4: "Hlášení, noc 4. Točí se mi hlava, kdykoliv se na něj podívám na kameře. Ten hlas zná moje jméno. Uvnitř obleku je člověk. Vidím mu oči. Muzeum ho nesmí dostat.",
-	6: "Hlášení, noc 6. Zkontroloval jsem exponáty. Všechny jsou na místě. Kromě zajíce, ten nikdy není tam, kde ho nechám. Zítra ho odvezou. To nedovolím.",
-	7: "Hlášení, noc 7. Nebude žádné ráno pro tohle místo.",
-	8: "Custom Night. Žádné hlášení, jen přežít.",
-	5: "Hlášení, noc 5. Předposlední noc. Pokud tohle čtete, tak víte, že v tom zajíci je D. Springlocky ho tam zavřely navždy. Neprodávejte ho. Spalte ho. A mě už nehledejte.",
+	1: "Night shift report, night 1. Toured the building with Mr. Kroupa. All exhibits in place: arcade machines, tables, Cocoa's head, the remains of Voxie. The rabbit backstage is not moving. Everything in order.",
+	2: "Report, night 2. At 2:00 the rabbit was not backstage. On camera 4 he was standing next to Voxie. I have no idea who carried him there. I had to close the office door. It is hot in here and it stinks.",
+	3: "Report, night 3. The rabbit walks. No, nobody is carrying him, he WALKS. I heard the locks clicking. A voice came out of the vent. It said it hurts. Please send somebody.",
+	4: "Report, night 4. My head spins every time I look at him on camera. That voice knows my name. There is a person inside the suit. I can see his eyes. The museum must not get him.",
+	5: "Report, night 5. If you are reading this, then you know D. is inside that rabbit. The springlocks closed on him forever. Do not sell it. Burn it. And stop looking for me.",
+	6: "Report, night 6. I checked the exhibits. All of them are in place. Except the rabbit, he is never where I leave him. Tomorrow they take him away. I will not allow it.",
+	7: "Report, night 7. There will be no morning for this place.",
+	8: "Custom Night. No report. Just survive.",
 }
 const MAILS := {
-	1: [["Kroupa", "Vítejte!", "Vítejte ve Frights & Hides. Hlášení pište do Hlášení.doc na ploše. Kamery najdete v aplikaci F&H Kamery. Dveře zavírejte jen v nouzi, klimatizace nefunguje. — K."]],
-	2: [["Kroupa", "Stížnosti", "Návštěvníci psali, že je zajíc sledoval očima. Svítí mu oči zeleně, to je skvělý efekt, zapomněl jsem, že jsme ho tam dali. Asi. — K."], ["neznámý", "(bez předmětu)", "nedívej se na něj dlouho"]],
-	3: [["Kroupa", "MUZEUM!", "Muzeum nabízí za zajíce víc než za celou budovu. Hlavně ať se nic nerozbije. A jestli vám je zle, je to únava. — K."], ["Policie ČR – náčelník Král", "Pátrání", "Hledáme bývalého hlídače D., který před šesti týdny zmizel z převozu. Pokud uvidíte cokoliv podezřelého, volejte 158."]],
-	4: [["Kroupa", "Prášky", "Brigádník omdlel. V šuplíku stolu máte prášky na uklidnění. Nepřehánějte to. — K."], ["neznámý", "otevři", "otevři dveře otevři dveře otevři dveře otevři"]],
-	6: [["Kroupa", "Exponáty", "Projděte všechny exponáty, muzeum chce seznam. A nesahejte na Voxieho, prý se hýbe. Haha. — K."], ["D.", "...", "nedovol jim aby mě odvezli. spal to. spal mě."]],
-	7: [["Kroupa", "Poslední noc", "Ráno přijede muzeum. Je to poslední noc, pak máte volno. — K."], ["neznámý", "benzín", "ve skladu za zákulisím stojí kanystr. ve 4 hodiny."]],
+	1: [["Mr. Kroupa", "Welcome!", "Welcome to Frights & Hides. Write your report in Report.doc on the desktop. The cameras are in the F&H Cameras app. Close the doors only in an emergency, the air conditioning is broken. - T. K."]],
+	2: [["Mr. Kroupa", "Complaints", "Visitors wrote that the rabbit was following them with his eyes. The eyes glow green, great effect, I forgot we put it in there. I think. - T. K."], ["unknown", "(no subject)", "do not look at him for long"]],
+	3: [["Mr. Kroupa", "MUSEUM!", "The museum is offering more for the rabbit than the whole building is worth. Just make sure nothing gets broken. And if you feel sick, you are only tired. - T. K."], ["Police - Chief Kral", "Wanted", "We are looking for the former night guard D., who vanished from a prison transport six weeks ago. If you see anything suspicious, call 158."]],
+	4: [["Mr. Kroupa", "Pills", "One of the temps fainted. There are pills in the desk drawer to calm you down. Do not overdo it. - T. K."], ["unknown", "open", "open the door open the door open the door open"]],
+	5: [["Mr. Kroupa", "Bad dreams", "I dreamed about my father last night. He was standing in your doorway and he would not turn around. Funny, right? Write your reports carefully. - T. K."], ["D.", "...", "the locks gave way while i was running. i am still in here. it hurts. do not let them near me"]],
+	6: [["Mr. Kroupa", "Exhibits", "Check every exhibit, the museum wants a list. And do not touch Voxie, people say he moves. Haha. - T. K."], ["D.", "...", "do not let them take me away. burn it. burn me."]],
+	7: [["Mr. Kroupa", "Last night", "The museum arrives in the morning. This is the last night, then you are free. - T. K."], ["unknown", "gasoline", "there is a can in the storage behind the backstage. at 4 o'clock."], ["D.", "tomas", "does he still have the drawing i never came home to see"]],
 	8: [],
-	5: [["Kroupa", "Zítra", "Ráno si zajíce odvezou. Budete mít volno. Hlášení prosím pečlivě, muzeum ho bude chtít vidět. — K."], ["D.", "...", "zámky povolily když jsem utíkal. jsem tu pořád. bolí to. nepouštěj je ke mně"]],
 }
 
 # ==================================================================
 func _ready() -> void:
-	if "--voxieworks" in OS.get_cmdline_user_args():
-		var vw = Node3D.new()
-		vw.set_script(preload("res://scripts/voxieworks_cut.gd"))
-		get_tree().root.call_deferred("add_child", vw)
-		queue_free()
-		return
+	msaa0 = get_viewport().msaa_3d
 	# načítací obrazovka Voxie's (přidá se až po celé stavbě scény, ať je navrchu)
 	if OS.get_cmdline_user_args().is_empty():
-		call_deferred("add_child", preload("res://scripts/loading.gd").new())
+		call_deferred("add_child", preload("res://scripts/studio.gd").new())
 	L = JSON.parse_string(FileAccess.get_file_as_string("res://data/lines.json"))
 	MAP = JSON.parse_string(FileAccess.get_file_as_string("res://data/budova.json"))
+	VIA.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/cesty.json")).via)
 	_load_store()
 	menu_night = st_get("v3_night", 1)
 	audio = preload("res://scripts/audio.gd").new()
@@ -128,12 +118,61 @@ func _ready() -> void:
 	hl.layer = 1
 	add_child(hl)
 	hl.add_child(hud)
+	var vl = CanvasLayer.new()
+	vl.layer = 50
+	add_child(vl)
+	vhs = ColorRect.new()
+	vhs.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vhs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vhs.material = ShaderMaterial.new()
+	vhs.material.shader = load("res://scripts/vhs.gdshader")
+	vl.add_child(vhs)
+	hal = preload("res://scripts/halucinace.gd").new()
+	hal.game = self
+	add_child(hal)
+	for n in [kroupa.root, sys.shadow_vox, sys.shadow_d]:
+		Look.apply(n, Color("#40ff70"), Color("#ffb43c"))
 	S = "menu"
+	apply_settings()
 	audio.start_menu_song()
-	if "--shots" in OS.get_cmdline_user_args():
-		preload("res://scripts/shots.gd").run(self)
-	if "--trailer" in OS.get_cmdline_user_args():
-		preload("res://scripts/trailer.gd").run(self)
+
+# ---------- nastavení ----------
+var msaa0 := 0
+var hal
+var visit
+var vhs: ColorRect
+var vhs_glitch := 0.0
+var vhs_S := ""
+const SETTINGS := ["vhs_on", "vhs_amt", "vol_master", "vol_sfx", "vol_amb", "vol_voice", "vol_music", "gfx_q", "show_fps", "sick", "vol_scare", "look_sens", "cam_vfx"]
+func apply_settings() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, st_get("vol_master", 1.0))))
+	var q: int = st_get("gfx_q", 2)
+	get_viewport().scaling_3d_scale = [0.5, 0.7, 1.0, 1.0][q]
+	get_viewport().msaa_3d = Viewport.MSAA_2X if q == 3 else msaa0
+	get_viewport().positional_shadow_atlas_size = [1024, 2048, 4096, 4096][q]
+	audio.apply_volumes()
+func reset_settings() -> void:
+	for k in SETTINGS:
+		store.erase(k)
+	st_set("vhs_on", true)
+	apply_settings()
+func reset_progress() -> void:
+	for k in store.keys():
+		if not k in SETTINGS:
+			store.erase(k)
+	CUST = {"hare": 10, "sv": 5, "sd": 5, "vx": 5}
+	menu_night = 1
+	st_set("v3_night", 1)
+## VHS páska: menu, vzpomínky a konce, nikdy během noci
+func _vhs_tick(dt: float) -> void:
+	if S != vhs_S:
+		vhs_S = S
+		vhs_glitch = 1.0
+	vhs_glitch = move_toward(vhs_glitch, 0.0, dt * 2.2)
+	vhs.visible = st_get("vhs_on", true) and S in ["menu", "custom", "settings", "extras", "devmenu", "dead", "win", "fired", "firemem", "memory"]
+	var amt: float = st_get("vhs_amt", 1.0) * (0.6 if S in ["firemem", "memory"] else 1.0)
+	vhs.material.set_shader_parameter("amt", amt)
+	vhs.material.set_shader_parameter("glitch", (vhs_glitch * 0.8 + (0.35 if randf() < 0.01 else 0.0)) * minf(1.0, amt))
 
 func make_font() -> Font:
 	var f: FontFile = load("res://fonts/mono.ttf")
@@ -225,7 +264,6 @@ func _build() -> void:
 	eye_l.name = "EyeLight"
 	hare_parts.head.add_child(eye_l)
 	hare.position = NODES.BACK
-	_make_portrait()
 	kroupa = make_kroupa()
 	add_child(kroupa.root)
 	kroupa.root.visible = false
@@ -305,7 +343,23 @@ func start_arrive() -> void:
 	S = "arrive"
 	scene_t = 0.0
 	audio.sfx("whoosh", 0.4)
+var moon: DirectionalLight3D
+func _arrive_light(on: bool) -> void:
+	_ex_lights(on)
+	if moon == null:
+		moon = DirectionalLight3D.new()
+		moon.light_color = Color("#9db8ff")
+		moon.light_energy = 0.55
+		moon.rotation_degrees = Vector3(-38, 28, 0)
+		add_child(moon)
+	moon.visible = on
+	env.fog_density = 0.006 if on else 0.035
+	env.background_color = Color("#070b18") if on else Color("#020102")
+	env.ambient_light_color = Color("#5a6a98") if on else Color("#4a4458")
+	env.ambient_light_energy = 0.75 if on else 0.35
 func arrive_tick(dt: float) -> void:
+	if moon == null or not moon.visible:
+		_arrive_light(true)
 	var t = scene_t
 	tick_lines(dt)
 	# auto přijede z ulice a zaparkuje čelem k budově
@@ -335,41 +389,11 @@ func arrive_tick(dt: float) -> void:
 	if t > 8.5 and (line != null or Q.size()):
 		scene_t = minf(scene_t, 12.9)
 	if t > 14.0:
+		_arrive_light(false)
 		S = "tour"
 		scene_t = 0.0
 		tour_i = -1
 		_tour_next()
-
-var portrait_vp: SubViewport
-func _make_portrait() -> void:
-	portrait_vp = SubViewport.new()
-	portrait_vp.size = Vector2i(256, 256)
-	portrait_vp.own_world_3d = true
-	portrait_vp.transparent_bg = true
-	portrait_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(portrait_vp)
-	var h = preload("res://scripts/hare.gd").make_hare()
-	portrait_vp.add_child(h)
-	var e = Environment.new()
-	e.background_mode = Environment.BG_CLEAR_COLOR
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("#304a30")
-	e.ambient_light_energy = 0.8
-	e.glow_enabled = true
-	var we = WorldEnvironment.new()
-	we.environment = e
-	portrait_vp.add_child(we)
-	var key = OmniLight3D.new()
-	key.light_color = Color("#a0ffb0")
-	key.light_energy = 2.0
-	key.omni_range = 4
-	key.position = Vector3(0.8, 2.6, 1.4)
-	portrait_vp.add_child(key)
-	var c = Camera3D.new()
-	c.fov = 34
-	portrait_vp.add_child(c)
-	c.look_at_from_position(Vector3(0.35, 2.0, 1.5), Vector3(0.05, 1.95, 0))
-	c.current = true
 
 func _build_office() -> void:
 	var o = Node3D.new()
@@ -487,7 +511,10 @@ func tick_lines(dt: float) -> void:
 		var n = Q.pop_front()
 		var who: String = n[0]
 		var d: float
-		if who in ["O", "H", "P", "V", "S"] and audio.AUD.voice.has(n[1]):
+		var pan0 = _hare_pan() if who == "H" else (-0.1 if who == "V" else 0.0)
+		d = audio.voice_en(who, n[1], 0.8, pan0)
+		if d > 0.0: pass
+		elif who in ["O", "H", "P", "V", "S"] and audio.AUD.voice.has(n[1]):
 			d = audio.voice(n[1], {"O": 0.85, "H": 0.75, "P": 0.8, "V": 0.7, "S": 0.8}[who], _hare_pan() if who == "H" else (-0.1 if who == "V" else 0.0))
 		else:
 			d = clampf(n[1].length() * 0.06, 2.0, 6.0)
@@ -584,43 +611,9 @@ func new_night(n: int) -> void:
 	if end_out:
 		end_out.visible = false
 	G.kroupa = n > 1 and n < 8
+	hal.reset()
+	visit = null
 	sys.setup(n)
-var vid_layer: CanvasLayer
-func _play_video(path: String, then: Callable) -> void:
-	S = "video"
-	vid_layer = CanvasLayer.new()
-	vid_layer.layer = 50
-	add_child(vid_layer)
-	var bg = ColorRect.new()
-	bg.color = Color.BLACK
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vid_layer.add_child(bg)
-	var vp = VideoStreamPlayer.new()
-	vp.stream = load(path)
-	vp.expand = true
-	vp.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vid_layer.add_child(vp)
-	var skip = Button.new()
-	skip.text = "PŘESKOČIT ▶"
-	skip.add_theme_font_size_override("font_size", 26)
-	skip.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	skip.position = Vector2(-260, -90)
-	skip.size = Vector2(230, 64)
-	skip.modulate.a = 0.75
-	vid_layer.add_child(skip)
-	var done := [false]
-	var fin = func():
-		if done[0]:
-			return
-		done[0] = true
-		vid_layer.queue_free()
-		vid_layer = null
-		then.call()
-	vp.finished.connect(fin)
-	skip.pressed.connect(fin)
-	vp.play()
-
 func start_night(n: int, skip_video := false) -> void:
 	audio.stop_menu_song()
 	if n in MEM_SCENES and not skip_video:
@@ -663,6 +656,9 @@ func fire_memory_tick(dt: float) -> void:
 		skip_scene()
 func skip_scene() -> void:
 	end_fire_memory()
+	if from_extras:
+		back_to_extras()
+		return
 	if mem_n == 1:
 		start_arrive()
 	else:
@@ -701,13 +697,8 @@ func begin_play() -> void:
 	scene_t = 0.0
 	audio.start_ambient()
 	if G.kroupa:
-		kroupa.root.visible = true
-		kroupa.root.position = Vector3(-1.7, 0, 8.3)
-		kroupa.walk_to = kroupa.root.position
-		for l in L.nights[str(G.night)]:
-			say("O", l)
-		for l in L.talk.get(str(G.night), []):
-			say(l[0], l[1])
+		visit = preload("res://scripts/navsteva.gd").new()
+		visit.start(self, G.night)
 	else:
 		kroupa.root.visible = false
 
@@ -726,23 +717,9 @@ func play_tick(dt: float) -> void:
 	if G.task.kind == "fire" and G.t >= HOUR * 4 and G.task.done < 2:
 		G.t = minf(G.t, HOUR * 4 + 0.5)
 	tick_lines(dt)
-	# Kroupa na začátku noci mluví ve dveřích, pak odejde
-	if G.kroupa:
-		var kr: Node3D = kroupa.root
-		if line == null and Q.is_empty():
-			kroupa.walk_to = Vector3(-4.6, 0, 7.8) if kr.position.x > -3.2 else Vector3(-4.6, 0, 3.0)
-		var to: Vector3 = kroupa.walk_to
-		var moving = kr.position.distance_to(to) > 0.05
-		if moving:
-			kr.position = kr.position.move_toward(to, dt * 1.3)
-			kr.rotation.y = atan2(to.x - kr.position.x, to.z - kr.position.z)
-		else:
-			kr.rotation.y = lerp_angle(kr.rotation.y, atan2(EYE.x - kr.position.x, EYE.z - kr.position.z), dt * 4)
-		preload("res://scripts/people.gd").animate(kroupa, t_now, dt, moving, talking("O"))
-		if kr.position.z < 3.2:
-			G.kroupa = false
-			kr.visible = false
-			audio.sfx("doorcreak", 0.4, -0.8)
+	# Kroupa na začátku noci zaklepe a přijde
+	if G.kroupa and visit:
+		visit.tick(dt)
 		G.t = minf(G.t, 2.0)
 	if G.roam:
 		sys.roam_tick(dt)
@@ -773,6 +750,7 @@ func play_tick(dt: float) -> void:
 	elif hare_off:
 		_hare_pose(dt, false)
 	sanity_tick(dt)
+	hal.tick(dt)
 	if DEV.god:
 		G.san = 100.0
 		G.pow = 100.0
@@ -1119,6 +1097,9 @@ func make_coffee() -> void:
 	if G.brew > 0 or G.coffeeCd > 0:
 		return
 	G.brew = 6.0
+	if G.get("free_coffee", false):
+		G.free_coffee = false
+		G.brew = 0.4
 	audio.sfx("drain", 0.6, 0.6)
 func coffee_tick(dt: float) -> void:
 	if G.brew > 0:
@@ -1177,6 +1158,7 @@ func win_night() -> void:
 		start_end7()
 		return
 	if G.night == 8:
+		st_set("v3_cn_best", maxi(int(st_get("v3_cn_best", 0)), int(CUST.hare + CUST.sv + CUST.sd + CUST.vx)))
 		S = "win"
 		scene_t = 0.0
 		audio.sfx("chime")
@@ -1193,95 +1175,172 @@ func win_night() -> void:
 	st_set("v3_night", maxi(st_get("v3_night", 1), mini(7, n + 1)))
 	menu_night = mini(7, n + 1)
 var ex_i := 0
-const EXTRAS := [
-	["HOLLOW HARE", "springlock · 1980 / 2004", "Žlutý Hollow Bunny z roku 1980, Voxieho první parťák. Odstaven kvůli nestabilním pružinovým zámkům. Šest týdnů před otevřením Frights & Hides se do něj schoval bývalý hlídač D., když utekl policii. Zámky povolily. D. je uvnitř dodnes – a oblek chodí. Vždycky se dívá přímo do kamery."],
-	["PAN KROUPA", "majitel Frights & Hides", "Podnikatel, který skoupil všechno, co přežilo požár herny Voxie's, a udělal z toho strašidelný dům. Fialové sako, zlatý knoflík, svazek klíčů. Na zajíce dostal nabídku od muzea. Na všechno, co mu řekneš, odpoví: haha, myslete si svoje."],
-	["BROKEN VOXIE", "exponát · hlavní chodba", "Co zbylo z Voxieho po požáru v roce 2023. V sedmé noci se v něm pohne duše pana Vojtěcha a zavolá. Hollow Hare to slyší a jde do něj mlátit. Nedovol mu Voxieho zničit."],
-	["SHADOW VOXIE", "duše, která není Vojtěch", "Černý opravený klasický Voxie z kostiček. Objevuje se v kanceláři nebo na kamerách. Nedívej se na něj dlouho – vyděsí tě a sebere ti kus příčetnosti."],
-	["SHADOW D.", "duch bývalého hlídače", "Černá postava s bílýma očima. Duch D., který zemřel uvnitř Hollow Bunnyho. Stojí v rohu kanceláře nebo na kameře a dívá se na tebe."],
-	["HOLLOW HARE (SHOŘELÝ)", "po požáru 7. noci", "Co zbylo z Hollow Hare, když Frights & Hides lehlo popelem. Zuhelnatělá látka, zčernalá kostra springlocku, zhaslé zelené oči. Uvnitř hasiči našli ostatky člověka. D. konečně odpočívá."],
-	["COCOA", "exponát · vitrína", "Ohořelá hlava Cocoy ve skleněné vitríně. V roce 1997 v ní byla uvězněná duše malé Emy. Hlídač ji tehdy viděl."],
+## [klíč, jméno, podtitul, text, výška pohledu, vzdálenost]
+const EX := [
+	["hare", "HOLLOW HARE", "springlock suit · built 1980", "The yellow Hollow Bunny from 1980, Voxie's first partner. Shut down because of unstable springlocks. Six weeks before Frights & Hides opened, the former guard D. hid inside it while running from the police. The locks gave way. D. is still in there, and the suit walks. He always looks straight into the camera.", 1.3, 3.3],
+	["kroupa", "TOMAS KROUPA", "owner of Frights & Hides", "Bought everything that survived the fire at Voxie's and turned it into a haunted house. Whatever you tell him, he answers: haha, think what you like. His father was a night guard who did not come home one night in 1997.", 1.1, 3.0],
+	["tomas", "LITTLE TOMAS", "1997 · eight years old", "A curious boy who kept asking his dad why he had to stay at work so long. He never got an answer. They fought, the door closed, and the next time he saw his father was in the ashes.", 0.75, 2.4],
+	["d", "D.", "night guard at Voxie's", "He had the key to the office on the night of the party in '97. He did not open the door. He broke the animatronics, he fired the only guard who noticed, and he lit the match. And he had a son.", 1.1, 3.0],
+	["vox", "BROKEN VOXIE", "exhibit · main hall", "What was left of Voxie after the fire of 2023. On the seventh night the soul of Mr. Vojtech stirs inside him and calls out. Hollow Hare hears it and comes to smash him. Do not let him.", 1.3, 2.9],
+	["svox", "SHADOW VOXIE", "a soul that is not Vojtech", "A black classic Voxie, cracked with violet light. Appears in the office or on the cameras. Do not look at him for long. He scares you and takes a piece of your sanity.", 1.3, 3.2],
+	["sd", "SHADOW D.", "guilt that stayed behind", "A black figure with white eyes, crying red. Everything D. never said out loud. It stands in the corner of the office or on camera and watches you.", 1.1, 3.0],
+	["burnt", "HOLLOW HARE (BURNT)", "after the fire of night 7", "What was left when Frights & Hides burned to the ground. Charred cloth, a black springlock skeleton, half of the head gone. When it fell apart, there was a man inside. D. can finally rest.", 1.3, 3.3],
+	["cocoa", "COCOA'S HEAD", "exhibit · glass case", "The burnt head of Cocoa. In 1997 the soul of little Ema was trapped inside her. The guard saw her that night.", 1.25, 1.6],
+	["squirm", "SQUIRM'S HEAD", "exhibit · glass case", "The burnt head of Squirm, with the hole where D. drove the guitar in. When the head burns, his old stage hologram plays one last time.", 1.25, 1.6],
+	["ema", "EMA", "the girl from the party", "She disappeared on her birthday, June 14, 1997. Sometimes she runs past the office door. She is not trying to scare you. She is looking for the way out.", 0.9, 2.6],
+	["vojtech", "MR. VOJTECH", "founder of Voxie's Fun Factory", "Ema's father. He put on the Voxie suit to save her party and the springlocks closed. He waited in there for twenty-six years for somebody to let him go.", 1.2, 3.0],
 ]
 var ex_light: OmniLight3D
 var ex_lore := false
 const LORE := [
-	["1980", "VoxieWorks postaví první springlocky: Voxie Bear a žlutý Hollow Bunny. Pružinové zámky povolují samy od sebe. Oba jsou odstaveni a zavřeni do skladu."],
-	["1993", "Pan Vojtěch otevírá hernu Voxie's Fun Factory. Voxie se vrací jako kostým se springlocky, prototyp s přezdívkou Glitch zůstává ve skladu."],
-	["14. 6. 1997", "Oslava Eminých narozenin. Ema zmizí u Cocoy. Pan Vojtěch se oblékne do Voxieho a zámky povolí. Hlídač D. má klíč od kanceláře – a neotevře."],
-	["1997–2023", "Herna je zavřená. Duše Emy zůstává v Cocoe, duše pana Vojtěcha ve Voxiem. Zvláštní tma v kanceláři – Shadow Voxie – není ani jeden z nich."],
-	["2023", "Nový hlídač přežije sedm nocí. V 6:00 odejde a herna lehne popelem. Policie (náčelník Král) hledá žháře."],
-	["srpen 2004*", "D. je zatčen a uteče z převozu. Schová se ve skladu pana Vojtěcha do Hollow Bunnyho. Zámky povolí, jeden po druhém. Z D. se stane Hollow Hare."],
-	["říjen 2004*", "Pan Kroupa skoupí relikvie a otevře Frights & Hides. Hlídač se vrací – tentokrát jen na „normální práci“. Ve 4:00 7. noci škrtne zápalkou."],
-	["", "* Data Frights & Hides jsou podle kamer a e-mailů v počítači. Kamery tvrdí rok 2004, hasiči rok 2023. Herna Voxie's nikdy nežije jen v jednom čase."],
+	["1980", "VoxieWorks builds the first springlock suits: Voxie Bear and the yellow Hollow Bunny. The locks give way on their own. Both are shut down and locked in storage."],
+	["1993", "Mr. Vojtech opens Voxie's Fun Factory. Voxie returns as a springlock suit."],
+	["June 14, 1997", "Ema's birthday party. Ema disappears. Mr. Vojtech puts on the Voxie suit and the locks close. The guard D. has the key to the office, and does not open it."],
+	["1997", "At home, little Tomas asks his father why he stays at work so long. D. tries to tell him. He can't. They fight, and D. leaves for good."],
+	["2023", "A new guard survives seven nights. D. tears the animatronics apart and fires him. On July 15 at 6:01 AM the building goes up in flames. The guard gets the blame."],
+	["August 2024", "D. is finally arrested and escapes from the transport. He hides in Mr. Vojtech's storage, inside the Hollow Bunny. The locks give way, one after another."],
+	["October 2024", "Tomas Kroupa buys the relics and opens Frights & Hides. The guard is back, for a normal job this time. At 4:00 on the seventh night he strikes a match."],
 ]
 const DOCS := [
-	["kupni_smlouva_kroupa.txt", "Kupní smlouva. Prodávající: Pozůstalost Voxie's Fun Factory. Kupující: J. Kroupa. Předmět: veškerý movitý majetek po požáru – automaty, stoly, pódium, maskoti (Voxie Bear – poškozen, Cocoa – hlava), 1× oblek Hollow Bunny (sklad, NEOTVÍRAT – poznámka hasičů)."],
-	["policie_D_spis.txt", "Spis: D., bývalý noční hlídač herny Voxie's (1997). Podezřelý ze zatajení zmizení dítěte a majitele. Při převozu k soudu utekl. Naposledy viděn u skladu pana Vojtěcha. Na místě nalezen jen jeho batoh a klíč od kanceláře z roku 1997."],
-	["hasici_protokol.txt", "Protokol hasičů: ve skladu nalezen žlutý kostým králíka. Zámky č. 3 a 7 uvolněné. Z kostýmu vychází silný zápach. Doporučeno předat k ohledání. Majitel Kroupa odmítl: „Je to exponát.“"],
-	["ema_kresba.txt", "Popis exponátu č. 14: Dětská kresba nalezená v bludišti herny. Postavy: medvěd, králice, holčička a velký pán. Nápis: TÁTA. Spodní roh ohořelý. Návštěvníci tvrdí, že se kresba v noci mění."],
-	["muzeum_nabidka.txt", "Muzeum herní historie nabízí za exponát Hollow Bunny (1980) částku, která převyšuje hodnotu celé budovy. Převoz domluven na ráno po 7. noci. Požadavek: exponát nesmí být poškozen."],
-	["hlidac_denik.txt", "Můj deník. Ve Voxie's jsem viděl věci, které nikdo neuvěří. Cocoa mluvila Eminým hlasem. Voxie měl v očích pana Vojtěcha. A teď tenhle zajíc. Má zelené oči. A dívá se do každé kamery, na kterou se podívám."],
+	["purchase_contract_kroupa.txt", "Contract of sale. Seller: Estate of Voxie's Fun Factory. Buyer: T. Kroupa. Subject: all property left after the fire: arcade machines, tables, stage, mascots (Voxie Bear, damaged; Cocoa, head; Squirm, head), 1x Hollow Bunny suit (storage, DO NOT OPEN - note by the fire department)."],
+	["police_file_D.txt", "File: D., former night guard at Voxie's (1997). Suspected of covering up the disappearance of a child and the owner. Escaped on the way to court. Last seen near Mr. Vojtech's storage. Only his backpack and an office key from 1997 were found. Family: one son, no contact since 1997. Name of the son: [page torn]"],
+	["fire_department.txt", "Fire department report: a yellow rabbit suit was found in the storage. Locks no. 3 and 7 released. A strong smell is coming from the suit. We recommend an examination. The owner, Mr. Kroupa, refused: \"It is an exhibit.\""],
+	["drawing_exhibit_14.txt", "Exhibit no. 14: a child's drawing found in the ball pit of Voxie's. Figures: a bear, a rabbit, a little girl and a big man. The word DAD. The bottom corner is burnt. Visitors claim the drawing changes at night."],
+	["museum_offer.txt", "The Museum of Arcade History offers a sum higher than the value of the whole building for the exhibit Hollow Bunny (1980). Transport is arranged for the morning after night 7. Condition: the exhibit must not be damaged."],
+	["guard_diary.txt", "My diary. At Voxie's I saw things nobody will believe. Cocoa spoke with Ema's voice. Voxie had the eyes of Mr. Vojtech. And now this rabbit. He has green eyes. And he looks into every camera that I look into."],
 ]
+var ex_page := "chars"
+var ex_rot := 0.4
+var ex_node: Node3D
+var ex_key := ""
+var from_extras := false
+const EX_AT := Vector3(0.4, 0, -4.6)
 func start_extras() -> void:
 	S = "extras"
 	scene_t = 0.0
 	ex_i = 0
+	ex_page = "chars"
+	ex_key = ""
+## postavy, které ve scéně nejsou pořád: nahrají se, až když je na ně řada
+func _ex_load(k: String) -> void:
+	if ex_node:
+		ex_node.queue_free()
+		ex_node = null
+	var P = preload("res://scripts/people.gd")
+	match k:
+		"tomas", "d":
+			var m = P.modern("tomas_nav3os" if k == "tomas" else "D_nav3os", k)
+			ex_node = m.root
+			ex_node.set_meta("m", m)
+			ex_node.scale = Vector3.ONE * (0.68 if k == "tomas" else 1.0)
+			if k == "tomas": m.parts.head.scale = Vector3.ONE * 1.22
+		"ema", "vojtech":
+			ex_node = preload("res://scripts/duse.gd").new()
+			add_child(ex_node)
+			ex_node.ghost("res://models/%s.glb" % ("duch_emy" if k == "ema" else "duch_vojtecha"), Color(1.0, 0.72, 0.9) if k == "ema" else Color(0.55, 0.8, 1.0))
+			ex_node.show_a(1.0)
+			return
+		_: return
+	add_child(ex_node)
+## hlavy ve vitríně: zhasnout světla mapy, ať na ně zbyde světlo z extras (GLES má limit světel na předmět)
+var ex_off := []
+func _ex_lights(off: bool) -> void:
+	for l in ex_off:
+		if is_instance_valid(l): l.visible = true
+	ex_off = []
+	if off:
+		for l in world.find_children("*", "OmniLight3D", true, false) + world.find_children("*", "SpotLight3D", true, false):
+			if l.visible:
+				l.visible = false
+				ex_off.append(l)
 func extras_tick(dt: float) -> void:
-	var spot = Vector3(-0.9, 1.2, -11.6)
-	var r = 3.2
-	hare.visible = ex_i == 0 or ex_i == 5
-	hare_burnt(ex_i == 5)
+	var e = EX[ex_i]
+	var k: String = e[0]
+	if k != ex_key:
+		ex_key = k
+		ex_rot = -0.5
+		_ex_load(k)
+		_ex_lights(k in ["cocoa", "squirm"])
+	hare.visible = k in ["hare", "burnt"]
+	hare_burnt(k == "burnt")
 	sys.hare_fire.emitting = false
-	kroupa.root.visible = ex_i == 1
-	sys.shadow_vox.visible = ex_i == 3
-	sys.shadow_d.visible = ex_i == 4
-	var rot = t_now * 0.4
-	match ex_i:
-		0:
-			hare.position = Vector3(-0.9, 0, -11.6)
-			hare.rotation = Vector3(0, rot, 0)
-			_hare_pose(dt, fmod(t_now, 6.0) < 3.0)
-			spot = Vector3(-0.9, 1.3, -11.6)
-		1:
-			kroupa.root.position = Vector3(-0.9, 0, -11.6)
-			kroupa.root.rotation.y = rot
-			preload("res://scripts/people.gd").animate(kroupa, t_now, dt, false, fmod(t_now, 4.0) < 2.0)
-			spot = Vector3(-0.9, 1.1, -11.6)
-		2:
-			spot = Vector3(-1.95, 1.3, 0.4)
-			r = 2.9
-		3:
-			sys.shadow_vox.position = Vector3(-0.9, 0, -11.6)
-			sys.shadow_vox.rotation.y = rot
-			spot = Vector3(-0.9, 1.3, -11.6)
-		4:
-			sys.shadow_d.position = Vector3(-0.9, 0, -11.6)
-			sys.shadow_d.rotation.y = rot
-			spot = Vector3(-0.9, 1.1, -11.6)
-		5:
-			hare.position = Vector3(-0.9, 0, -11.6)
-			hare.rotation = Vector3(0, rot, 0)
-			_hare_pose(dt, false)
-			spot = Vector3(-0.9, 1.3, -11.6)
-		6:
-			spot = Vector3(7.5, 1.25, 2.6)
-			r = 1.6
-	cam.position = spot + Vector3(sin(0.5) * r, 0.45, cos(0.5) * r)
-	cam.look_at(spot)
+	kroupa.root.visible = k == "kroupa"
+	sys.shadow_vox.visible = k == "svox"
+	sys.shadow_d.visible = k == "sd"
+	var P = preload("res://scripts/people.gd")
+	if hud.drag == null:
+		ex_rot += dt * 0.35
+	var n: Node3D = {"hare": hare, "burnt": hare, "kroupa": kroupa.root, "svox": sys.shadow_vox, "sd": sys.shadow_d}.get(k, ex_node)
+	var spot: Vector3 = EX_AT
+	var r: float = e[5]
+	var ang := 0.0
+	if k == "vox":
+		spot = Vector3(-1.95, 0, 0.4)
+		ang = PI / 2 + sin(ex_rot) * 0.5
+	elif k in ["cocoa", "squirm"]:
+		spot = Vector3(7.5 if k == "cocoa" else 9.2, 0, 2.6)
+		ang = sin(ex_rot) * 0.7
+	elif n:
+		n.position = EX_AT + (Vector3(0, 0.06 + sin(t_now * 1.4) * 0.05, 0) if k in ["ema", "vojtech"] else Vector3.ZERO)
+		n.rotation = Vector3(0, ex_rot, 0)
+	if hare.visible:
+		_hare_pose(dt, k == "hare" and fmod(t_now, 9.0) < 3.0)
+		if k == "hare": G_ph += dt
+	if k == "kroupa":
+		P.animate(kroupa, t_now, dt, false, fmod(t_now, 6.0) < 2.5)
+	elif ex_node and ex_node.has_meta("m"):
+		P.animate(ex_node.get_meta("m"), t_now, dt, false, fmod(t_now, 6.0) < 2.0)
+	spot.y = e[4]
+	# postava stojí v levé půlce, panel je vpravo
+	var dir := Vector3(sin(ang), 0, cos(ang))
+	var side := Vector3(dir.z, 0, -dir.x)
+	cam.position = spot + dir * r + Vector3(0, 0.25, 0) + side * r * 0.32
+	cam.look_at(spot + side * r * 0.32)
 	if ex_light == null:
 		ex_light = OmniLight3D.new()
-		ex_light.light_color = Color("#d0ffd8")
-		ex_light.omni_range = 6
+		ex_light.light_color = Color("#d8ffd8")
+		ex_light.omni_range = 7
 		add_child(ex_light)
 	ex_light.visible = true
-	ex_light.light_energy = 2.2
-	ex_light.position = cam.position + Vector3(0.3, 0.8, -0.4)
+	ex_light.light_energy = 7.0 if k in ["cocoa", "squirm"] else 3.6
+	ex_light.position = cam.position + Vector3(0.3, 0.9, 0) - dir * 0.4
+var G_ph := 0.0
+## scény z extras: po skončení zpátky do extras
+func play_scene(k: String) -> void:
+	audio.stop_menu_song()
+	if ex_node:
+		ex_node.queue_free()
+		ex_node = null
+	if ex_light:
+		ex_light.visible = false
+	from_extras = true
+	_ex_lights(false)
+	if k == "end":
+		new_night(7)
+		kroupa.root.visible = false
+		start_end7()
+	else:
+		start_scene(int(k))
+func back_to_extras() -> void:
+	to_menu()
+	start_extras()
+	ex_page = "scenes"
 
 func start_custom() -> void:
 	S = "custom"
 	scene_t = 0.0
 
 func to_menu() -> void:
+	from_extras = false
+	if ex_node:
+		ex_node.queue_free()
+		ex_node = null
+	ex_key = ""
+	if moon and moon.visible:
+		_arrive_light(false)
+	_ex_lights(false)
+	hal.reset()
+	visit = null
 	end_fire_memory()
 	if end_out:
 		end_out.finish()
@@ -1314,7 +1373,7 @@ func to_menu() -> void:
 
 # ==================================================================
 func _process(delta: float) -> void:
-	if S != "menu" and S != "extras" and S != "custom" and audio.menu.playing:
+	if not S in ["menu", "extras", "custom", "settings", "devmenu"] and audio.menu.playing:
 		audio.stop_menu_song()   # pojistka: písnička z menu nikdy nehraje ve hře
 	var dt = minf(delta, 0.1)
 	t_now += dt
@@ -1329,6 +1388,8 @@ func _process(delta: float) -> void:
 		"firemem": fire_memory_tick(dt)
 		"end7": end7_tick(dt)
 	render(dt)
+	Look.stage(0.55 if S in ["menu", "extras", "custom"] else 0.0)
+	_vhs_tick(dt)
 	hud.queue_redraw()
 
 ## exponát, který se v požáru rozpadne; h = výsledná výška (0 = bez zvětšení), land = zem pod ním
@@ -1370,7 +1431,39 @@ func relics_tick() -> void:
 		e.last = v
 		for m in e.mats:
 			m.set_shader_parameter("t", maxf(v, -89.0) if world.fire >= 0 else -99.0)
+## menu: Hollow Hare stojí v zákulisí a dívá se na hráče, občas zhasne a je blíž
+var menu_l: SpotLight3D
+var menu_dark := 0.0
+var menu_near := false
+var menu_cd := 7.0
+func menu_scene(dt: float) -> void:
+	if menu_l == null:
+		menu_l = SpotLight3D.new()
+		menu_l.light_color = Color("#b8ffb0")
+		menu_l.spot_range = 9
+		menu_l.spot_angle = 34
+		add_child(menu_l)
+		menu_l.look_at_from_position(Vector3(1.6, 2.9, -16.2), Vector3(0.0, 1.2, -18.9))
+	menu_cd -= dt
+	menu_dark = maxf(0, menu_dark - dt)
+	if menu_cd <= 0:
+		menu_dark = 0.5
+		menu_near = not menu_near
+		menu_cd = 2.6 if menu_near else randf_range(8, 15)
+		audio.sfx("servo", 0.25)
+	menu_l.light_energy = 0.0 if menu_dark > 0 or randf() < 0.015 else 7.0 + sin(t_now * 9) * 0.4
+	hare.visible = true
+	hare.position = Vector3(0.45, 0, -17.6) if menu_near else Vector3(0.5, 0, -18.9)
+	cam.position = Vector3(-0.75 + sin(t_now * 0.2) * 0.06, 1.55, -15.2)
+	var fwd := Vector3(-0.35, 1.25, -18.9)
+	cam.look_at(fwd)
+	hare.rotation = Vector3(0, atan2(cam.position.x - hare.position.x, cam.position.z - hare.position.z), 0)
+	_hare_pose(dt, false)
+	hare_parts.head.rotation = hare_base.head + Vector3(0.12 if menu_near else 0.0, sin(t_now * 0.3) * 0.05, 0.22 * sin(t_now * 0.23) + (randf_range(-0.2, 0.2) if fmod(t_now, 5.0) < 0.1 else 0.0))
+	hare_parts.jaw.rotation = hare_base.jaw + Vector3(0.35 if menu_near else 0.05, 0, 0)
 func render(dt: float) -> void:
+	if menu_l:
+		menu_l.visible = S in ["menu", "settings", "devmenu", "custom"]
 	relics_tick()
 	world.tick(dt)
 	if not (S == "play" and G and G.roam):
@@ -1383,16 +1476,16 @@ func render(dt: float) -> void:
 	var vig = 0.75
 	var glitch = 0.0
 	feed_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	pm.set_shader_parameter("uWarp", 0.0)
+	pm.set_shader_parameter("uBeat", 0.0)
+	if S != "play" and cam.has_meta("sf"):
+		cam.remove_meta("sf")
+		cam.fov = 72
 	match S:
-		"menu", "loading":
-			# pomalý průlet atrakcí
-			var a = t_now * 0.05
-			cam.position = Vector3(sin(a) * 1.2, 1.7, -2.0 + cos(a) * 3.0)
-			cam.look_at(Vector3(-0.4, 1.1, -7.0))
-			hare.visible = true
-			hare.position = NODES.BACK
-			hare.rotation = Vector3.ZERO
+		"menu", "loading", "settings", "devmenu", "custom":
+			menu_scene(dt)
 			glitch = 0.08 if randf() < 0.03 else 0.0
+			vig = 0.9
 		"tour", "arrive":
 			hare.visible = true
 			hare.position = NODES.BACK
@@ -1406,8 +1499,9 @@ func render(dt: float) -> void:
 		"play" when G.roam:
 			sys.roam_cam(dt)
 			var s2: float = G.nausea
-			sway = pow(s2, 2.0) * 0.012
-			dbl = maxf(0, s2 - 0.45) * 0.03
+			_sick(s2, pm)
+			sway = pow(s2, 1.8) * 0.014 * sick_k()
+			dbl = maxf(0, s2 - 0.4) * 0.035 * sick_k()
 			tint = maxf(0, s2 - 0.55) * 0.9
 			vig = 0.85 + s2 * 0.5
 			glitch = G.hall * 0.6
@@ -1421,8 +1515,9 @@ func render(dt: float) -> void:
 			cam.rotation = Vector3(-0.08 * G.monA + sin(t_now * 0.6) * 0.03 * s * s, G.look * (1 - G.monA), sin(t_now * 0.7) * 0.09 * pow(s, 1.5))
 			if G.monA > 0:
 				cam.position = cam.position.lerp(Vector3(0, 1.19, 7.7), ease_io(G.monA))
-			sway = pow(s, 2.0) * 0.012
-			dbl = maxf(0, s - 0.45) * 0.03
+			_sick(s, pm)
+			sway = pow(s, 1.8) * 0.014 * sick_k()
+			dbl = maxf(0, s - 0.4) * 0.035 * sick_k()
 			tint = maxf(0, s - 0.55) * 0.9
 			vig = 0.75 + s * 0.5
 			glitch = G.hall * 0.6 + (0.3 if G.staticT > 0 else 0.0)
@@ -1435,6 +1530,7 @@ func render(dt: float) -> void:
 				feed_cam.global_position = cp + (lk - cp).normalized() * 0.3
 				feed_cam.look_at(lk)
 				feed_cam.rotate_y(sin(t_now * 0.25) * 0.12)
+				hal.cam_pose(feed_cam)
 				feed_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 			red_light.light_energy = 0.0
 			if G.shake > 0:
@@ -1461,6 +1557,17 @@ func render(dt: float) -> void:
 	pm.set_shader_parameter("uDouble", dbl)
 	pm.set_shader_parameter("uSick", tint)
 	pm.set_shader_parameter("uGrain", 0.05)
+
+## nevolnost: dýchající zorné pole, vír, náklony a tep v očích (sílu jde snížit v nastavení)
+func sick_k() -> float:
+	return st_get("sick", 1.0)
+func _sick(s: float, pm: ShaderMaterial) -> void:
+	var k := sick_k()
+	pm.set_shader_parameter("uWarp", maxf(0.0, s - 0.3) * 0.55 * k)
+	var b := fmod(t_now, lerpf(1.1, 0.5, s)) / lerpf(1.1, 0.5, s)
+	pm.set_shader_parameter("uBeat", maxf(0.0, s - 0.5) * exp(-b * 5.0) * 1.4)
+	cam.fov = 72.0 + (sin(t_now * 0.83) * 5.0 + sin(t_now * 1.9) * 2.0) * s * s * k
+	cam.set_meta("sf", 1)
 
 ## zajíc vyrazí, srazí hlídače na zem a mlátí ho (v kanceláři i při chůzi po budově)
 var SO := Vector3.ZERO

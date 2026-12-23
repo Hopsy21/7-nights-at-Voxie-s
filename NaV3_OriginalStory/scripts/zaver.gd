@@ -310,7 +310,7 @@ func tick(t: float, dt: float) -> void:
 		key_l.position = kr.position + Vector3(-1.2, 2.4, 0.6)
 		key_l.light_energy = 1.6
 		_say("k1", CUT[1] + 0.6, t, "O", "My house... my exhibits. Everything is gone.")
-		_say("k2", CUT[1] + 3.6, t, "O", "You. You survived this?")
+		_say("k2", CUT[1] + 4.3, t, "O", "You. You survived this?")
 	elif i == 3:
 		# zajíc naposledy zvedne hlavu, promluví a rozpadne se
 		var hd = burnt.find_child("head", true, false)

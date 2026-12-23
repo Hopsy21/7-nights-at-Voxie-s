@@ -164,7 +164,10 @@ func _next() -> void:
 	var dur = maxf(s[3], clampf(s[1].length() * 0.065, 2.4, 5.5) + 0.6 if s[1] != "" else 0.0)
 	cur = {"who": s[0], "text": s[1], "act": s[2], "dur": dur}
 	if s[1] != "":
-		if s.size() > 4:
+		var en: float = game.audio.voice_en({"T": "T", "D": "G"}[s[0]], s[1], 0.9)
+		if en > 0.0:
+			cur.dur = maxf(cur.dur, en + 0.7)
+		elif s.size() > 4:
 			var vs: AudioStream = load("res://sfx/kc_%d.wav" % s[4])
 			cur.dur = maxf(cur.dur, vs.get_length() + 0.7)
 			snd("kc_%d" % s[4], 0.9)

@@ -18,7 +18,7 @@ var shot := -1
 var shake := 0.0
 var old_env := {}
 const SHOTS := [6.5, 13.5, 18.5, 23.0, 29.0, 33.0, 38.0]
-const TXT := [[0.9, "P", "July fifteenth, 2023. Six in the morning. My last shift at Voxie's was over."], [7.2, "P", "I was already on my way home. But somebody was still inside."], [14.3, "G", "No evidence. No witnesses."], [19.6, "P", "It was D. He burned down everything that could talk about him."], [24.6, "P", "Voxie. Cocoa. Squirm. All of it, in a few minutes."], [30.0, "P", "And then the police came for me."]]
+const TXT := [[0.9, "P", "July fifteenth, 2023. Six in the morning. My last shift at Voxie's was over."], [7.75, "P", "I was already on my way home. But somebody was still inside."], [14.3, "G", "No evidence. No witnesses."], [19.6, "P", "It was D. He burned down everything that could talk about him."], [24.6, "P", "Voxie. Cocoa. Squirm. All of it, in a few minutes."], [30.0, "P", "And then the police came for me."]]
 
 func _ready() -> void:
 	build_base()

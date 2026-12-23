@@ -4,12 +4,15 @@ extends Node
 var game
 var AUD: Dictionary
 var cache = {}
+var EV := {}            # "mluvčí|anglická věta" -> soubor ve voice/en/
+const EW := {"O": "kroupa", "P": "hrac", "H": "hare", "G": "d", "T": "tomas", "V": "vojtech", "E": "ema", "C": "ema", "S": "shadow"}
 var ambient: AudioStreamPlayer
 var menu: AudioStreamPlayer
 const PANS = [-1.0, -0.6, -0.3, 0.0, 0.3, 0.6, 1.0]
 
 func _ready() -> void:
 	AUD = JSON.parse_string(FileAccess.get_file_as_string("res://data/audio.json"))
+	EV = JSON.parse_string(FileAccess.get_file_as_string("res://data/voices_en.json"))
 	for p in PANS:
 		var i = AudioServer.bus_count
 		AudioServer.add_bus(i)
@@ -19,13 +22,20 @@ func _ready() -> void:
 			var e = AudioEffectPanner.new()
 			e.pan = p
 			AudioServer.add_bus_effect(i, e)
+	for b in ["amb", "music"]:
+		var i = AudioServer.bus_count
+		AudioServer.add_bus(i)
+		AudioServer.set_bus_name(i, b)
+		AudioServer.set_bus_send(i, "Master")
 	ambient = AudioStreamPlayer.new()
+	ambient.bus = "amb"
 	var s: AudioStreamWAV = _stream("res://sfx/ambient.wav").duplicate()
 	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	s.loop_end = int(s.get_length() * s.mix_rate)
 	ambient.stream = s
 	add_child(ambient)
 	menu = AudioStreamPlayer.new()
+	menu.bus = "music"
 	var ms = load("res://audio/menu.mp3")
 	if ms is AudioStreamMP3:
 		ms.loop = true
@@ -60,7 +70,7 @@ func _play(stream: AudioStream, vol: float, pan: float) -> AudioStreamPlayer:
 func sfx(name: String, vol := 1.0, pan := 0.0) -> void:
 	if not ResourceLoader.exists("res://sfx/" + name + ".wav"):
 		return
-	_play(_stream("res://sfx/" + name + ".wav"), clampf(vol, 0.02, 2.5), pan)
+	_play(_stream("res://sfx/" + name + ".wav"), clampf(vol, 0.02, 2.5) * float(game.st_get("vol_scare" if name.begins_with("scare") else "vol_sfx", 1.0)), pan)
 
 ## hlas: vrací délku v sekundách
 func voice(text: String, vol := 0.55, pan := 0.0) -> float:
@@ -68,8 +78,23 @@ func voice(text: String, vol := 0.55, pan := 0.0) -> float:
 	if v == null:
 		sfx("click", 0.5)
 		return clampf(text.length() * 0.07, 2.0, 8.0)
-	_play(_stream("res://voice/" + v.f), vol / 0.9, pan)
+	_play(_stream("res://voice/" + v.f), vol / 0.9 * float(game.st_get("vol_voice", 1.0)), pan)
 	return v.dur
+func apply_volumes() -> void:
+	for b in ["amb", "music"]:
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(b), linear_to_db(maxf(0.0001, game.st_get("vol_" + b, 1.0))))
+
+## nová anglická nahrávka (voice/en/kroupa_01.mp3 …); 0.0 = ještě není
+func voice_en(who: String, text: String, vol := 0.8, pan := 0.0) -> float:
+	var f = EV.get(str(EW.get(who, "-")) + "|" + preload("res://scripts/en.gd").t(text))
+	if f == null: return 0.0
+	for e in [".mp3", ".wav", ".ogg"]:
+		var p: String = "res://voice/en/" + f + e
+		if ResourceLoader.exists(p):
+			var st = _stream(p)
+			_play(st, vol / 0.9 * float(game.st_get("vol_voice", 1.0)), pan)
+			return st.get_length()
+	return 0.0
 
 func start_ambient() -> void:
 	if not ambient.playing:

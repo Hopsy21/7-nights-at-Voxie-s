@@ -7,7 +7,7 @@ const T := {
 "A tohle je naše hvězda. Voxie Bear. Teda, co z něj zbylo. Nesahat!": "And this is our star. Voxie Bear. Well, what's left of him. Don't touch!",
 "Hlava Cocoy. Je ve vitríně, protože ji lidi chtěli odnášet domů.": "Cocoa's head. It's in a case because people kept trying to take it home.",
 "Pizzerie. Stoly jsou originál, i ty kloboučky.": "The pizzeria. The tables are original. Even the party hats.",
-"Archiv. Tahle kresba se našla v bludišti. Někdo na ni napsal táta.": "The archive. This drawing was found in the maze. Somebody wrote DAD on it.",
+"Archiv. Tahle kresba se našla v bludišti. Někdo na ni napsal táta.": "The archive. This drawing was found in the ball pit. Somebody wrote DAD on it.",
 "A vzadu je zákulisí. Včera sem přivezli toho zajíce.": "And back here is the backstage. They brought in that rabbit yesterday.",
 "Říkáme mu Hollow Hare. Ten smrad jsou prý efekty. Nechoďte k němu.": "We call him Hollow Hare. The smell is a special effect, they say. Stay away from him.",
 "Tohle je vaše kancelář. Počítač je nový, Windows XP.": "This is your office. The computer is new. Windows XP.",
