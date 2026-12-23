@@ -317,16 +317,20 @@ func _draw() -> void:
 	if game.st_get("show_fps", false):
 		txt(str(int(Engine.get_frames_per_second())) + " FPS", 10, HH - 8, 14, R_HOT)
 
+## nové 3D logo (loga/): na střed mezi x a x+w, jemně dýchá a občas mu blikne neon
+var logo3d: Texture2D
+func draw_title(x: float, y: float, w: float) -> void:
+	if logo3d == null: logo3d = load("res://loading/logo.png")
+	var h: float = w * logo3d.get_height() / logo3d.get_width()
+	draw_texture_rect(logo3d, Rect2(x, y, w, h), false, Color(1, 1, 1, alpha * (0.6 if randf() < 0.012 else 1.0)))
+
 func draw_menu(t: float) -> void:
 	# tmavý přechod vlevo, pokoj zůstane vidět
 	for i in 40:
 		rect(i * 16, 0, 16, HH, Color(0.02, 0.0, 0.05, 0.88 * (1.0 - i / 40.0)))
 	noise(0.05 + (0.18 if randf() < 0.04 else 0.0))
 	vignette(0.7)
-	draw_logo(60, 22, 104)
-	vhs_title("7 NIGHTS AT", 180, 66, 30, "left", R_SOFT)
-	vhs_title("VOXIE'S #4", 180, 122, 58)
-	txt("NIGHTMARE · SPRING 1997", 184, 150, 16, R_MAIN)
+	draw_title(44, 4, 452)
 	var un: int = game.st_get("v4_night", 1)
 	game.menu_night = mini(game.menu_night, un)
 	var y = 186.0
@@ -350,7 +354,7 @@ func draw_menu(t: float) -> void:
 	txt("★ All 7 nights survived" + (" · Custom Night best " + str(cb) + " / 60" if cb > 0 else "") if done else "★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, R_HOT)
 	txt("Secrets " + str(game.st_get("v4_pieces", []).size()) + " / 5", 64, 666, 15, R_SOFT)
 	vhs_osd(game.scene_t)
-	txt("Ver. 2.4.0", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 2.5.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_settings(t: float) -> void:
 	var g = game

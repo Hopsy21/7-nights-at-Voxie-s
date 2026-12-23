@@ -878,6 +878,13 @@ func vhs_line(x: float, y: float, w: float) -> void:
 	rect(x + 4, y + 4, w, 2, R_DARK)
 
 var menu_bg := []
+## nové 3D logo (loga/): na střed mezi x a x+w, jemně dýchá a občas mu blikne neon
+var logo3d: Texture2D
+func draw_title(x: float, y: float, w: float) -> void:
+	if logo3d == null: logo3d = load("res://loading/logo.png")
+	var h: float = w * logo3d.get_height() / logo3d.get_width()
+	draw_texture_rect(logo3d, Rect2(x, y, w, h), false, Color(1, 1, 1, alpha * (0.6 if randf() < 0.012 else 1.0)))
+
 func draw_menu(t: float) -> void:
 	if menu_bg.is_empty():
 		for i in 4: menu_bg.append(load("res://ui/menu_bg_%d.png" % i))
@@ -891,9 +898,7 @@ func draw_menu(t: float) -> void:
 		rect(i * 14, 0, 14, HH, Color(0, 0, 0, 0.8 * (1 - i / 40.0)))
 	noise(0.05 + (0.18 if randf() < 0.04 else 0.0))
 	vignette(0.7)
-	draw_logo(60, 22, 104)
-	vhs_title("7 NIGHTS AT", 180, 66, 30, "left", "#ff8080")
-	vhs_title("VOXIE'S #2", 180, 122, 58)
+	draw_title(44, 4, 452)
 	var un: int = game.st_get("v2_night", 1)
 	if game.menu_night > un:
 		game.menu_night = un
@@ -922,7 +927,7 @@ func draw_menu(t: float) -> void:
 	else:
 		txt("★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, "#ff8080")
 	vhs_osd(game.scene_t)
-	txt("Ver. 2.9.1", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.0.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_intro() -> void:
 	var G = game.G

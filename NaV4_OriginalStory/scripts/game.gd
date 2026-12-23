@@ -66,7 +66,7 @@ func _ready() -> void:
 	msaa0 = get_viewport().msaa_3d
 	# načítací obrazovka Voxie's (přidá se až po celé stavbě scény, ať je navrchu)
 	if OS.get_cmdline_user_args().is_empty():
-		call_deferred("add_child", preload("res://scripts/loading.gd").new())
+		call_deferred("add_child", preload("res://scripts/studio.gd").new())
 	_load_store()
 	menu_night = st_get("v4_night", 1)
 	var cu = st_get("v4_custom", {})
@@ -106,6 +106,9 @@ func _ready() -> void:
 	vhs.material.shader = load("res://scripts/vhs.gdshader")
 	vl.add_child(vhs)
 	S = "menu"
+	# filmový vzhled nočních můr (scripts/look.gd): fialové světlo zleva, žluté zprava
+	for n in ["NightmareVoxie", "NightmareHollowBunny", "DarkNighttime", "DJRewind"]:
+		Look.apply(find_child(n, true, false), Color("#9a3cff"), Color("#ffb43c"))
 	apply_settings()
 	audio.start_menu_song()
 
@@ -1155,6 +1158,7 @@ func turn(dir: int) -> void:
 
 # ==================================================================
 func _process(delta: float) -> void:
+	Look.stage(0.55 if S in ["menu", "extras", "custom"] else 0.0)
 	var dt = minf(delta, 0.1)
 	t_now += dt
 	scene_t += dt

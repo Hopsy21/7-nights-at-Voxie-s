@@ -140,9 +140,13 @@ func _ready() -> void:
 	add_child(layer)
 	layer.add_child(hud)
 	menu_spots()
-	scene_ = "studio"
+	_apply_look()
+	scene_ = "warning"
 	scene_t = 0.0
 	audio.start_menu_song()
+	if OS.get_cmdline_user_args().is_empty():
+		scene_ = "studio"     # intro studia → načítání → upozornění
+		add_child.call_deferred(preload("res://scripts/studio.gd").new())
 	if "--egg" in OS.get_cmdline_user_args():
 		_shots_egg()
 	elif "--day" in OS.get_cmdline_user_args():
@@ -177,6 +181,13 @@ func _ready() -> void:
 		preload("res://scripts/trailer.gd").run(self)
 
 # ---------- ukládání (jako localStorage) ----------
+## filmový vzhled postav (scripts/look.gd): růžové světlo zleva, modré zprava
+func _apply_look() -> void:
+	var a = Color("#ff3cb4"); var b = Color("#6a78ff")
+	var lv = coco_heads + REPO.seat_mats
+	for n in [VOX.root, SQ.root, COC.root, REPO.seat, find_child("OldVoxieWalker", true, false), world.find_child("OldVoxie1979", true, false)]:
+		Look.apply(n, a, b, lv)
+
 func _load_store() -> void:
 	if FileAccess.file_exists("user://voxies.json"):
 		var d = JSON.parse_string(FileAccess.get_file_as_string("user://voxies.json"))
@@ -1749,6 +1760,8 @@ func to_menu() -> void:
 #  HLAVNÍ SMYČKA
 # ====================================================================
 func _process(delta: float) -> void:
+	Look.live(coco_heads); Look.live(REPO.seat_mats)
+	Look.stage(0.55 if scene_ in ["menu", "extras", "custom"] else 0.0)
 	var dt = minf(0.1, delta)
 	frame_dt = dt
 	t_now += dt

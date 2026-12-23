@@ -266,36 +266,6 @@ func draw_gear(cx: float, cy: float, r: float, teeth: int, rot: float, col: Stri
 	draw_colored_polygon(pts, c)
 	circle(cx, cy, r * 0.78, "#0d0716")
 
-func draw_studio(t: float) -> void:
-	var st: float = game.scene_t
-	rect(0, 0, HW, HH, "#07040c")
-	var a0 = alpha
-	alpha = clampf(minf(st * 1.6, (5.2 - st) * 1.6), 0, 1)
-	var cx = HW / 2.0
-	var cy = HH / 2.0 - 70
-	var pop = ease(clampf(st / 0.7, 0, 1), 0.3)
-	var gr = 120.0 * (0.6 + 0.4 * pop)
-	# záře
-	for i in 6:
-		circle(cx, cy, gr * (1.5 + i * 0.25), Color(1, 0.31, 0.85, 0.035))
-	draw_gear(cx, cy, gr, 12, st * 0.35, "#ff4fd8")
-	draw_gear(cx + gr * 1.05, cy + gr * 0.72, gr * 0.36, 8, -st * 0.98 + 0.2, "#5ff2ee")
-	draw_logo(cx - gr * 0.62, cy - gr * 0.62, gr * 1.24, false)
-	# text s VHS posunem
-	var gl = (randf() - 0.5) * 10 if st < 1.2 and randf() < 0.3 else 0.0
-	var ty = cy + gr + 90
-	txt("FUN FACTORY", cx + gl - 3, ty, 64, Color(1, 0.31, 0.85, 0.7), "center")
-	txt("FUN FACTORY", cx + gl + 3, ty, 64, Color(0.37, 0.95, 0.93, 0.7), "center")
-	txt("FUN FACTORY", cx + gl, ty, 64, "#ffe46b", "center")
-	var sub = "I N T E R A C T I V E"
-	var n = int(clampf((st - 0.9) / 1.2, 0, 1) * sub.length())
-	txt(sub.substr(0, n), cx, ty + 50, 26, "#ffffff", "center")
-	rect(cx - 260, ty + 70, 520 * clampf((st - 1.2) / 1.0, 0, 1), 3, "#ff4fd8")
-	alpha = a0
-	if st > 5.4:
-		game.scene_ = "warning"
-		game.scene_t = 0.0
-
 func draw_logo(x: float, y: float, s: float, ring_ := true) -> void:
 	var u = s / 16
 	var R = func(a: float, b: float, w: float, h: float, col: String): rect(x + a * u, y + b * u, w * u, h * u, col)
@@ -333,7 +303,7 @@ func _draw() -> void:
 	elif sc == "menu":
 		draw_menu(t)
 	elif sc == "studio":
-		draw_studio(t)
+		rect(0, 0, HW, HH, "#000000")      # intro kreslí scripts/studio.gd
 	elif sc == "warning":
 		draw_warning(t)
 	elif sc == "settings":
@@ -400,9 +370,7 @@ func draw_tcard(c: Dictionary) -> void:
 	var a0 = alpha
 	alpha = clampf(minf(c.t * 2.5, (c.dur - c.t) * 2.5), 0, 1)
 	if c.get("logo", false):
-		draw_logo(HW / 2 - 70, 150, 140)
-		vhs_title("7 NIGHTS AT", HW / 2, 360, 44, "center")
-		vhs_title("VOXIE'S #1", HW / 2, 450, 96, "center", "#ffe46b")
+		draw_title(HW / 2 - 430, 110, 860)
 		vhs_text(c.get("sub", ""), HW / 2, 520, 26, "center")
 	else:
 		vhs_title(c.text, HW / 2, HH / 2 + 10, 52, "center")
@@ -741,12 +709,17 @@ func draw_dialog() -> void:
 		big_btn(bx + 30, by + 80 + ls.size() * 28 + i * 58, bw - 60, 48, str(i + 1) + ") " + n.o[i][0], "dlg" + str(i), func(): game.choose(nx), true, 19)
 
 # ---------- menu a obrazovky ----------
+## nové 3D logo (loga/): na střed mezi x a x+w, jemně dýchá a občas mu blikne neon
+var logo3d: Texture2D
+func draw_title(x: float, y: float, w: float) -> void:
+	if logo3d == null: logo3d = load("res://loading/logo.png")
+	var h: float = w * logo3d.get_height() / logo3d.get_width()
+	draw_texture_rect(logo3d, Rect2(x, y, w, h), false, Color(1, 1, 1, alpha * (0.6 if randf() < 0.012 else 1.0)))
+
 func draw_menu(t: float) -> void:
 	for i in 40:
 		rect(i * 14, 0, 14, HH, Color(0, 0, 0, 0.75 * (1 - i / 40.0)))
-	draw_logo(64, 26, 96)
-	vhs_title("7 NIGHTS AT", 176, 66, 30)
-	vhs_title("VOXIE'S #1", 176, 122, 58, "left", "#ffe46b")
+	draw_title(44, 4, 452)
 	var pr: int = game.progress
 	var n7: bool = game.st_get("voxies_n7", false)
 	var y = 186.0
@@ -773,7 +746,7 @@ func draw_menu(t: float) -> void:
 	if game.st_get("voxies_secret", false):
 		txt("🪓 Secret ending: Liberation", 64, 664, 17, "#ff6b6b")
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.4.1", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.5.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_warning(t: float) -> void:
 	rect(0, 0, HW, HH, "#0a0a0c")

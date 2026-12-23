@@ -112,7 +112,7 @@ var audio
 func _ready() -> void:
 	# načítací obrazovka Voxie's (přidá se až po celé stavbě scény, ať je navrchu)
 	if OS.get_cmdline_user_args().is_empty():
-		call_deferred("add_child", preload("res://scripts/loading.gd").new())
+		call_deferred("add_child", preload("res://scripts/studio.gd").new())
 	D = JSON.parse_string(FileAccess.get_file_as_string("res://data/data.json"))
 	RZ = D.RZ
 	RROOMS = D.RROOMS
@@ -161,6 +161,11 @@ func _ready() -> void:
 	hl.add_child(hud)
 	S = "menu"
 	scene_t = 0.0
+	# filmový vzhled postav (scripts/look.gd): žhavé světlo zleva, studené zprava
+	for n in find_children("*", "Node3D", true, false):
+		if String(n.name) in ["broken_squirm", "burnt_voxie", "HollowBunny", "old_voxie_dead", "cocoa_burnt_head2", "cocoa_burnt_body2"]:
+			Look.apply(n, Color("#ff5a1e"), Color("#7a4cff"))
+	Look.apply(HB_show, Color("#ff5a1e"), Color("#7a4cff"))
 	audio.start_menu_song()
 	if "--makebunny" in OS.get_cmdline_user_args():
 		var doc = GLTFDocument.new()
@@ -2331,6 +2336,7 @@ func to_menu() -> void:
 #  SMYČKA A VYKRESLENÍ
 # ====================================================================
 func _process(delta: float) -> void:
+	Look.stage(0.55 if S in ["menu", "extras", "custom"] else 0.0)
 	var dt = minf(0.1, delta)
 	frame_dt = dt
 	t_now += dt
