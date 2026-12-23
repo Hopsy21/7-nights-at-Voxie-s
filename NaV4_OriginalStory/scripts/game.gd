@@ -50,7 +50,13 @@ var build
 var menu_f := 0.0
 var DEV := {"god": false}
 var scene_from_extras := false
-const MINI := {1: "show", 2: "hide", 3: "pit", 5: "shutdown"}
+## minihry po dané noci (příběhové pořadí); po 7. noci ještě stavba Cocoy a "tenth"
+const MINI := {1: "show", 2: "hide", 3: "tubes", 4: "rewind", 5: "shutdown", 6: "car", 7: "pit"}
+var after := []            # co se po minihře přehraje dál
+var pit_ball: MeshInstance3D
+var tapped := {}
+## věci v pokojíku, které po 3 klepnutích spustí tajnou minihru
+const SECRET := {"birthday": Vector3(-0.98, 1.62, 2.7), "dollhouse": Vector3(1.62, 0.96, -2.38), "plush": Vector3(0.72, 0.85, 2.12), "partner": Vector3(0.0, 1.1, -2.5), "key": Vector3(2.2, 1.6, 0.0)}
 var eye_nodes := {}
 var d7_bunny: Node3D
 var d7_light: OmniLight3D
@@ -379,10 +385,27 @@ func start_custom() -> void:
 	scene_from_extras = false
 	S = "intro"
 	scene_t = 0.0
+## barevný míček z bazénku: od 2. noci v pokojíku, každou noc blíž k posteli
+func _place_ball(n: int) -> void:
+	if pit_ball == null:
+		pit_ball = MeshInstance3D.new()
+		var sm = SphereMesh.new()
+		sm.radius = 0.07
+		sm.height = 0.14
+		pit_ball.mesh = sm
+		var mt = StandardMaterial3D.new()
+		mt.albedo_color = Color("#e84848")
+		mt.roughness = 0.35
+		pit_ball.material_override = mt
+		add_child(pit_ball)
+	pit_ball.visible = n >= 2
+	pit_ball.position = Vector3(-1.05, 0.07, -2.3).lerp(Vector3(0.12, 0.07, -1.72), clampf((n - 2) / 5.0, 0, 1))
 func new_night(n: int) -> void:
 	ema_talk = {}
 	look_down = false
 	var lv = (n - 1) * 0.7
+	_place_ball(n)
+	tapped = {}
 	G = {
 		"night": n, "custom": false, "t": 0.0, "view": "closet", "yaw": 0.0, "light": false, "bat": 100.0, "batLock": false,
 		"fear": 0.0, "boltT": randf_range(6, 12), "flash": 0.0, "thunderT": -1.0,
@@ -425,9 +448,6 @@ func start_night(n: int) -> void:
 	audio.stop_menu_song()
 	new_night(n)
 	scene_from_extras = false
-	if MINI.has(n):
-		start_mini(MINI[n])
-		return
 	if n == 4:
 		start_d4()
 		return
@@ -451,8 +471,45 @@ func start_mini(kind: String, extras := false) -> void:
 	S = "mini"
 	scene_t = 0.0
 	scene_from_extras = extras
+	if extras:
+		after = []
+	keys = {}
 	mini.start(kind, extras)
 	audio.stop_menu_song()
+## další část po noci: minihry za sebou, pak výsledek
+func next_after() -> void:
+	if after.is_empty():
+		to_menu()
+		return
+	var k: String = after.pop_front()
+	if k == "win":
+		S = "win"
+		scene_t = 0.0
+		audio.sfx("chime", 1.0)
+	elif k == "end":
+		S = "end"
+		scene_t = 0.0
+	elif k == "build":
+		start_build(false)
+	else:
+		start_mini(k)
+func secrets_found() -> int:
+	return st_get("v4_pieces", []).size()
+## klepnutí na věc v pokojíku (p v bodech obrazovky)
+func tap_room(p: Vector2) -> void:
+	if G == null or G.custom or G.hiding or G.has("secret"):
+		return
+	for k in SECRET:
+		var w: Vector3 = SECRET[k]
+		if cam.is_position_behind(w):
+			continue
+		if cam.unproject_position(w).distance_to(p) < get_viewport().get_visible_rect().size.y * 0.13:
+			tapped[k] = tapped.get(k, 0) + 1
+			audio.sfx("click", 0.25 + 0.15 * tapped[k])
+			if tapped[k] >= 3:
+				G.secret = k
+				audio.sfx("whisper", 0.8)
+			return
 func end_scene() -> void:
 	if d7_bunny:
 		d7_bunny.visible = false
@@ -1007,20 +1064,23 @@ func win_night() -> void:
 		scene_t = 0.0
 		audio.sfx("chime", 1.0)
 		st_set("v4_cn_best", maxi(st_get("v4_cn_best", 0), int(CUSTOM.vox + CUSTOM.bun + CUSTOM.dn)))
+		if CUSTOM.vox + CUSTOM.bun + CUSTOM.dn >= 60:
+			after = ["win"]
+			start_mini("tape")
 		return
 	if G.night == 7:
 		st_set("v4_night", 7)
 		st_set("v4_end", true)
-		start_build(false)
+		after = ["pit", "build", "tenth"] + ([G.secret] if G.has("secret") else []) + ["end"]
+		next_after()
 		return
-	S = "win"
-	scene_t = 0.0
-	audio.sfx("chime", 1.0)
 	var n: int = G.night
 	st_set("v4_night", maxi(st_get("v4_night", 1), mini(7, n + 1)))
 	if n >= 7:
 		st_set("v4_end", true)
 	menu_night = mini(7, n + 1)
+	after = [MINI[n]] + ([G.secret] if G.has("secret") else []) + ["win"]
+	next_after()
 func to_menu() -> void:
 	S = "menu"
 	scene_t = 0.0
@@ -1061,12 +1121,15 @@ func _process(delta: float) -> void:
 					S = "extras"
 					audio.start_menu_song()
 				else:
-					S = "end"
+					next_after()
 				scene_t = 0.0
 		"mini":
 			mini.tick(dt)
 			if mini.done:
-				end_scene()
+				if scene_from_extras:
+					end_scene()
+				else:
+					next_after()
 		"extras": extras_tick(dt)
 		"intro":
 			if scene_t > 6.0:

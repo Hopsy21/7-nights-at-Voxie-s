@@ -433,10 +433,41 @@ func draw_extras(t: float) -> void:
 		rect(0, 0, HW, HH, Color(0.03, 0.0, 0.06, 0.85))
 		txt("★ EXTRAS · MINIGAMES AND SCENES", 40, 64, 30, "#d088ff")
 		btn(40, 84, 150, 40, "CHARACTERS", "pch", func(): game.ex_page = "chars", true, 15)
-		var L = [["Night 1 · The show (2D)", func(): game.start_mini("show", true)], ["Night 2 · Hide and seek (2D)", func(): game.start_mini("hide", true)], ["Night 3 · After closing (2D)", func(): game.start_mini("pit", true)], ["Night 4 · Hollow Bunny (scene)", func(): game.start_d4(true)], ["Night 5 · Shutdown 1980 (2D)", func(): game.start_mini("shutdown", true)], ["Night 7 · Your fault (scene)", func(): game.start_d7(true)], ["After night 7 · D. builds Cocoa", func(): game.start_build(true)]]
+		var L = [["Night 1 · The show", "show"], ["Night 2 · Hide and seek", "hide"], ["Night 3 · The pipes", "tubes"], ["Before night 4 · Hollow Bunny", "d4"], ["Night 4 · Drawing", "rewind"], ["Night 5 · Out of order", "shutdown"], ["Night 6 · The car", "car"], ["Before night 7 · Your fault", "d7"], ["Night 7 · The ball pit", "pit"], ["D. builds Cocoa", "build"], ["Ten candles", "tenth"]]
 		for i in L.size():
-			btn(40 + (i % 2) * 430, 150 + int(i / 2) * 84, 410, 66, L[i][0], "sc" + str(i), L[i][1], true, 17)
+			var k: String = L[i][1]
+			btn(40 + (i % 3) * 300, 142 + int(i / 3) * 58, 288, 50, L[i][0], "sc" + str(i), func(): play_scene(k), true, 15)
+		# tajné minihry a roztržená fotka
+		var P: Array = game.st_get("v4_pieces", [])
+		var tape: bool = game.st_get("v4_tape", false)
+		txt("SECRETS   " + str(P.size()) + " / 5", 40, 410, 24, "#ffe46b")
+		txt("Something in Ema's room wants to be touched. Three times.", 40, 436, 15, "#b0a0c0")
+		var Z = [["Nine candles", "birthday"], ["The dollhouse", "dollhouse"], ["Plush Cocoa", "plush"], ["The partner", "partner"], ["The key", "key"]]
+		for i in 5:
+			var k: String = Z[i][1]
+			var on = P.has(float(i)) or P.has(i)
+			btn(40 + i * 180, 452, 172, 46, Z[i][0] if on else "???", "se" + str(i), func(): game.start_mini(k, true), on, 14, "#ffe46b")
+			rr(40 + i * 180, 508, 172, 92, 4, Color("#f4efe2") if on else Color(0.1, 0.08, 0.14), "#5a4a6a", 1)
+			if on:
+				var tx: Texture2D = game.mini.T("i_plush") if i == 1 else game.mini.still(["ema", "", "father", "d", "hollow"][i])
+				var r = minf(140.0 / tx.get_width(), 84.0 / tx.get_height())
+				draw_texture_rect(tx, Rect2(126 + i * 180 - tx.get_width() * r / 2, 512, tx.get_width() * r, tx.get_height() * r), false)
+			else:
+				txt("?", 126 + i * 180, 566, 34, "#4a3a5a", "center")
+		btn(260, 652, 200, 48, "Side B" if tape else "??? 20/20/20", "tp", func(): game.start_mini("tape", true), tape, 15, "#c090ff")
+		var gd = tape and P.size() >= 5
+		btn(480, 652, 300, 48, "★ GOOD NIGHT, EMA" if gd else "5 pieces + sticky tape", "gd", func(): game.start_mini("goodnight", true), gd, 15, "#ffe46b")
 	btn(40, 652, 200, 48, "◀ MENU", "back", game.to_menu, true, 16)
+
+func play_scene(k: String) -> void:
+	if k == "d4":
+		game.start_d4(true)
+	elif k == "d7":
+		game.start_d7(true)
+	elif k == "build":
+		game.start_build(true)
+	else:
+		game.start_mini(k, true)
 
 func nname() -> String:
 	return "Custom Night" if game.G.custom else "Night " + str(game.G.night)
@@ -509,6 +540,7 @@ func _input(e: InputEvent) -> void:
 		if e.pressed:
 			_down(e.index, p)
 		else:
+			up_p = p
 			_up(e.index)
 	elif e is InputEventScreenDrag:
 		_move(e.index, e.position / HK)
@@ -517,6 +549,7 @@ func _input(e: InputEvent) -> void:
 		hover_btn = b.id if b else null
 	elif e is InputEventKey:
 		_key(e)
+var up_p := Vector2.ZERO
 func _down(id: int, p: Vector2) -> void:
 	if game.S == "menu":
 		game.audio.start_menu_song()
@@ -540,7 +573,7 @@ func _down(id: int, p: Vector2) -> void:
 		game.scene_t = maxf(game.scene_t, 6.0)
 		return
 	if game.S == "play":
-		drag = {"id": id, "x": p.x, "y": p.y}
+		drag = {"id": id, "x": p.x, "y": p.y, "p": p}
 func _move(id: int, p: Vector2) -> void:
 	if drag and drag.id == id and game.S == "play":
 		var dx = p.x - drag.x
@@ -556,6 +589,8 @@ func _move(id: int, p: Vector2) -> void:
 			drag.y = p.y
 func _up(id: int) -> void:
 	if drag and drag.id == id:
+		if game.S == "play" and up_p.distance_to(drag.p) < 24:
+			game.tap_room(up_p * HK)
 		drag = null
 	if light_id == id:
 		game.mini.hold = 0
