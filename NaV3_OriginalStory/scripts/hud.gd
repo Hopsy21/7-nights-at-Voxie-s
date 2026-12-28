@@ -330,7 +330,7 @@ func draw_menu(t: float) -> void:
 		big_btn(280, y + 318, 200, 42, "QUIT", "quit", func(): get_tree().quit(), true, 18)
 	txt("★ Frights & Hides burned to the ground." if done else "★ Nights unlocked: " + str(un) + " / 7", 64, 632, 17, R_HOT)
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.1.2", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.2.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_settings(t: float) -> void:
 	var g = game
@@ -1100,50 +1100,12 @@ func draw_collapse(t: float) -> void:
 		game.S = "dead"
 		game.scene_t = 0.0
 
-const CN := [["hare", "HOLLOW HARE", "Walks the building. Cameras, door, vent.", "#7dff8a"], ["sv", "SHADOW VOXIE", "Office and cameras. Do not stare.", "#c090ff"], ["sd", "SHADOW D.", "Stands in the corner. Do not stare.", "#ff5040"], ["vx", "BROKEN VOXIE", "Calls out. Do not let the Hare smash him.", "#ffd23c"]]
 var cards := {}
-func ai_name(v: int) -> String:
-	return "OFF" if v == 0 else ("EASY" if v < 6 else ("NORMAL" if v < 11 else ("HARD" if v < 16 else ("EXTREME" if v < 20 else "NIGHTMARE"))))
 func draw_custom(t: float) -> void:
-	var CU = game.CUST
-	rect(0, 0, HW, HH, Color(0.0, 0.03, 0.01, 0.80))
-	noise(0.05)
-	vignette(0.8)
-	vhs_title("CUSTOM NIGHT", 60, 76, 46)
-	vhs_line(60, 92, 520)
-	txt("Set how active they are (0–20). Just survive until 6 AM.", 60, 128, 16, "#dddddd")
-	vhs_osd(game.scene_t)
-	for i in 4:
-		var c = CN[i]
-		var k: String = c[0]
-		var y = 144.0 + i * 100
-		var v: int = CU[k]
-		rect(60, y, 940, 90, Color(0.01, 0.09, 0.03, 0.7))
-		draw_rect(Rect2(60, y, 940, 90), C(Color(0.80, 0.92, 0.82, 0.8)), false, 2.0)
-		if not cards.has(k): cards[k] = load("res://ui/cn_%s.jpg" % k)
-		draw_texture_rect_region(cards[k], Rect2(64, y + 4, 150, 82), Rect2(116, 60, 400, 219), C("#ffffff") if v > 0 else Color(0.22, 0.3, 0.24, alpha))
-		vhs_title(c[1], 234, y + 36, 26, "left", c[3])
-		txt(c[2], 234, y + 58, 14, "#c6dccb")
-		txt(ai_name(v), 234, y + 79, 14, c[3])
-		big_btn(736, y + 18, 64, 54, "−", "cm" + k, func():
-			CU[k] = maxi(0, CU[k] - 1)
-			game.audio.sfx("click"), v > 0, 28)
-		vhs_text(str(v), 866, y + 60, 40, "center")
-		big_btn(920, y + 18, 64, 54, "+", "cp" + k, func():
-			CU[k] = mini(20, CU[k] + 1)
-			game.audio.sfx("click"), v < 20, 28)
-	var P = [["ALL 0", [0, 0, 0, 0]], ["ALL 5", [5, 5, 5, 5]], ["ALL 10", [10, 10, 10, 10]], ["ALL 20", [20, 20, 20, 20]], ["SHADOWS", [0, 20, 20, 0]]]
-	for i in P.size():
-		var q = P[i][1]
-		big_btn(60 + i * 132, 556, 122, 46, P[i][0], "pr" + str(i), func():
-			CU.hare = q[0]
-			CU.sv = q[1]
-			CU.sd = q[2]
-			CU.vx = q[3]
-			game.audio.sfx("click"), true, 16, true, R_HOT if CU.hare == q[0] and CU.sv == q[1] and CU.sd == q[2] and CU.vx == q[3] else "")
-	txt("TOTAL " + str(int(CU.hare + CU.sv + CU.sd + CU.vx)) + " / 80  ·  BEST " + str(int(game.st_get("v3_cn_best", 0))), 1000, 586, 18, R_HOT, "right")
-	big_btn(60, 616, 620, 60, "▶ START CUSTOM NIGHT", "go", func(): game.start_night(8))
-	big_btn(700, 616, 300, 60, "← BACK", "back", game.to_menu, true, 20)
+	game.CN.draw(self, game, t, {"CU": game.CUST, "on": "#4be05a", "star": "v3_cn_stars", "presets": game.CN_PRESETS, "start": func(): game.start_night(8), "back": game.to_menu,
+		"save": func(): game.st_set("v3_cust", game.CUST),
+		"chars": [["hare", "HOLLOW HARE", "res://ui/go_hare.jpg", "res://ui/go_hare_b.jpg"], ["sv", "SHADOW VOXIE", "res://ui/cn_sv.jpg", ""], ["sd", "SHADOW D.", "res://ui/cn_sd.jpg", "res://ui/go_sd_b.jpg"], ["vx", "BROKEN VOXIE", "res://ui/go_vx.jpg", "res://ui/go_vx_b.jpg"]],
+		"tog": [["NO PILLS", "noPills"], ["HALF POWER", "lowPow"], ["NO COFFEE", "noCoffee"]]})
 
 func draw_end7(t: float) -> void:
 	var st0: float = game.scene_t
@@ -1190,8 +1152,9 @@ func draw_end(kind: String) -> void:
 			var c = game.CUST
 			txt("Custom Night survived.", HW / 2, 340, 22, "#ffffff", "center")
 			txt("Hare " + str(int(c.hare)) + " · Shadow Voxie " + str(int(c.sv)) + " · Shadow D. " + str(int(c.sd)) + " · Broken Voxie " + str(int(c.vx)), HW / 2, 376, 18, R_HOT, "center")
-			if c.hare + c.sv + c.sd + c.vx >= 80:
-				vhs_title("★ 20 / 20 / 20 / 20 ★", HW / 2, 140, 34, "center")
+			var pr: int = game.CN.match_preset(c, game.CN_PRESETS)
+			if pr > 0:
+				vhs_title("★ " + game.CN_PRESETS[pr][0] + " ★", HW / 2, 140, 34, "center")
 			big_btn(HW / 2 - 200, 440, 400, 56, "CUSTOM NIGHT", "next", game.start_custom, true, 22, true)
 		else:
 			txt("Night " + str(G.night) + " survived. Report sent to Mr. Kroupa.", HW / 2, 340, 22, "#ffffff", "center")

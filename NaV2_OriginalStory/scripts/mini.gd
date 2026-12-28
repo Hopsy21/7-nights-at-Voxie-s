@@ -157,9 +157,6 @@ func _reach(g) -> void:
 	game.audio.sfx("can" if n == 6 and gi < 5 else "pick")
 	if g.k == "ext": can_spray = true
 	if g.k == "heart": shake = 1.0
-	var V := {"Go home": "„Běž domů. Dnes zamknu já.“", "As long as": "„Dokud tluče, herna žije. A my s ní.“"}
-	for k in V:
-		if String(g.text).contains(k): game.audio.voice(V[k], 0.5)
 
 # ------------------------------------------------------------------ kreslení
 func q(c) -> Color:

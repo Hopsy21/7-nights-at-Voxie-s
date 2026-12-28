@@ -31,6 +31,9 @@ var frame_dt := 1.0 / 60
 var speech = null
 var store := {}
 var CUST := {"v": 10, "c": 10, "s": 10}
+const CN := preload("res://scripts/cn.gd")
+const CN_PRESETS := [["CUSTOM", {}], ["THE HOLE", {"v": 30, "c": 0, "s": 0}], ["DEAD BATTERY", {"v": 0, "c": 30, "s": 0}], ["BROKEN GUITAR", {"v": 0, "c": 0, "s": 30}],
+	["FATHER & DAUGHTER", {"v": 20, "c": 20, "s": 0}], ["THE BAND IS BACK", {"v": 15, "c": 15, "s": 15}], ["20/20/20", {"v": 20, "c": 20, "s": 20}], ["40/40/40", {"v": 40, "c": 40, "s": 40}]]
 var DEV := {"on": false, "panel": false, "god": false, "freeze": false, "msg": "", "msgT": 0.0}
 var SV := {"call": "none", "cocGone": false, "fin": ""}
 var menu_night := 1
@@ -155,6 +158,16 @@ func _ready() -> void:
 	post.material = ShaderMaterial.new()
 	post.material.shader = load("res://scripts/post.gdshader")
 	pl.add_child(post)
+	# VHS páska přes menu a stránky (jako v ostatních dílech)
+	var vl = CanvasLayer.new()
+	vl.layer = 50
+	add_child(vl)
+	vhs = ColorRect.new()
+	vhs.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vhs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vhs.material = ShaderMaterial.new()
+	vhs.material.shader = load("res://scripts/vhs.gdshader")
+	vl.add_child(vhs)
 	var hl = CanvasLayer.new()
 	hl.layer = 1
 	add_child(hl)
@@ -649,7 +662,7 @@ func sq_update(dt: float) -> void:
 		q.z += st.y
 	q.t -= dt
 	if q.t <= 0:
-		q.t = randf_range(9, 14)
+		q.t = randf_range(9, 14) * (1.0 - maxf(0, lv - 20) * 0.02)
 		if randf() * 20.0 < lv and q.i < SQ_ROUTE.size() - 1:
 			sq_go(q.i + 1)
 	if q.i == SQ_ROUTE.size() - 1:
@@ -657,7 +670,7 @@ func sq_update(dt: float) -> void:
 		if G.flash and G.look < -0.6 and not G.mon:
 			q.door -= dt * 0.6
 			if randf() < dt * 0.3: sq_say("flash")
-		if q.door > maxf(5.0, 14.0 - lv * 0.4):
+		if q.door > maxf(4.0, 14.0 - lv * 0.4):
 			sq_say("scare", 1.0)
 			jumpscare("S")
 
@@ -1155,7 +1168,8 @@ func online(id: String) -> bool:
 	return G.online.has(id)
 func coc_t() -> float:
 	if G.custom:
-		return randf_range(55, 80) * (1 - CUST.c * 0.042) if CUST.c else 1e9
+		# 0–20 jako dřív, 20–40 ještě rychleji
+		return randf_range(55, 80) * (1 - minf(CUST.c, 20) * 0.042 - maxf(0, CUST.c - 20) * 0.0045) if CUST.c > 0 else 1e9
 	return randf_range(32, 55) * (1 - (G.night - 1) * 0.08) * G.calm
 func start_custom() -> void:
 	audio.stop_menu_song()
@@ -1163,6 +1177,7 @@ func start_custom() -> void:
 	G.night = 8
 	G.custom = true
 	G.coc.t = coc_t()
+	if int(CUST.get("weakBat", 0)): G.bat = 60.0
 
 func place_vox() -> void:
 	pass
@@ -1348,7 +1363,7 @@ func update(dt: float) -> void:
 	if G.roam and not G.egg:
 		roam_player(dt)
 		G.flash = true
-	var lvl = CUST.v + hour() * 0.3 if G.custom else D.LV[hour()] + (G.night - 1) * 1.5
+	var lvl = (CUST.v + hour() * 0.3 if CUST.v > 0 else 0.0) if G.custom else D.LV[hour()] + (G.night - 1) * 1.5
 	if DEV.freeze:
 		if G.roam:
 			roam_player(0)
@@ -1389,7 +1404,7 @@ func update(dt: float) -> void:
 		v.timer += dt
 		if G.night >= 6 and G.mon and G.cam == ROUTE[v.i] and online(G.cam):
 			v.timer += dt * 1.5
-		if v.timer > 6 - (G.night - 1) * 0.4:
+		if v.timer > (6 - (G.night - 1) * 0.4) * (1.0 - maxf(0, lvl - 20) * 0.02):
 			v.timer = 0.0
 			if v.lure != null and v.lure != v.i:
 				vox_move(v.i + signi(v.lure - v.i))
@@ -1430,6 +1445,8 @@ func update(dt: float) -> void:
 			c.on = false
 			coc_van()
 			c.t = coc_t()
+			if G.custom and int(CUST.get("cocPassive", 0)):
+				return
 			G.bat = maxf(0, G.bat - 22)
 			audio.sfx("drain")
 			G.staticT = 1.0
@@ -1480,7 +1497,12 @@ func toggle_mon() -> void:
 		hud._stop_tape()
 	if G.mon:
 		G.staticT = 0.3
+func no_lure() -> bool:
+	return G.custom and int(CUST.get("noLure", 0)) == 1
+
 func lure() -> void:
+	if no_lure():
+		return
 	if not online(G.cam):
 		say("Camera offline.", 2)
 		return
@@ -1523,7 +1545,8 @@ func win_night() -> void:
 	audio.stop_ambient()
 	audio.sfx("chime")
 	if G.custom:
-		var sc = (CUST.v + CUST.c) * 10
+		CN.win(self, CUST, CN_PRESETS, "v2_cn_stars")
+		var sc = (CUST.v + CUST.c + CUST.s) * 10
 		if sc > st_get("v2r_cbest", 0):
 			st_set("v2r_cbest", sc)
 	else:
@@ -1959,7 +1982,7 @@ func start_burn() -> void:
 	exit_g.visible = false
 	audio.sfx("burnlong")
 	audio.sfx("heart", 1.0)
-const PHOTO_SUB := [[0.5, "", "Podal jsi Voxiemu fotky."], [3.0, "", "Voxie je bere drápem, opatrně, jednu po druhé."], [6.0, "Vojtěch", "Ema… a já. Na pódiu."], [9.2, "Vojtěch", "Pamatuju si ten den. Smála se."], [12.4, "", "Rudé oko pohaslo. Voxie se otočil a odkulhal na pódium."]]
+const PHOTO_SUB := [[0.5, "", "Podal jsi Voxiemu fotky."], [3.0, "", "Voxie je bere drápem, opatrně, jednu po druhé."], [6.0, "Vojtěch", "Ema... and me. On the stage."], [9.2, "Vojtěch", "I remember that day. She was laughing."], [12.4, "", "Rudé oko pohaslo. Voxie se otočil a odkulhal na pódium."]]
 func cut_subs(k: String) -> Array:
 	return D.HS_SUB if k == "hs" else (D.FIRE_SUB if k == "fire" else PHOTO_SUB)
 func cut_tick(dt: float) -> void:
@@ -1993,7 +2016,7 @@ func cut_tick(dt: float) -> void:
 			audio.sfx("crackle", 0.5 + minf(0.75, t * 0.05))
 		if t > 6 and t - dt <= 6:
 			audio.sfx("whoosh")
-			audio.voice("Ema! Ne, ne, ne…", 0.6)
+			audio.voice("Ema. Ema, where are you?", 0.9)
 		if t > 12 and t - dt <= 12:
 			audio.sfx("heart", 0.4)
 		if t > 24.6:
@@ -2335,7 +2358,21 @@ func to_menu() -> void:
 # ====================================================================
 #  SMYČKA A VYKRESLENÍ
 # ====================================================================
+var vhs: ColorRect
+var vhs_glitch := 0.0
+var vhs_S := ""
+func _vhs_tick(dt: float) -> void:
+	if S != vhs_S:
+		vhs_S = S
+		vhs_glitch = 1.0
+	vhs_glitch = move_toward(vhs_glitch, 0.0, dt * 2.2)
+	vhs.visible = st_get("vhs_on", true) and S in ["menu", "custom", "settings", "extras", "devmenu", "dead", "win"]
+	var amt: float = st_get("vhs_amt", 1.0)
+	vhs.material.set_shader_parameter("amt", amt)
+	vhs.material.set_shader_parameter("glitch", (vhs_glitch * 0.8 + (0.35 if randf() < 0.01 else 0.0)) * minf(1.0, amt))
+
 func _process(delta: float) -> void:
+	_vhs_tick(minf(0.1, delta))
 	Look.stage(0.55 if S in ["menu", "extras", "custom"] else 0.0)
 	var dt = minf(0.1, delta)
 	frame_dt = dt

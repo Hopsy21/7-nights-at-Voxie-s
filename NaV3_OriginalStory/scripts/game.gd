@@ -44,6 +44,12 @@ var red_light: OmniLight3D
 var coffee_led: MeshInstance3D
 var DEV := {"god": false, "freeze": false, "fps": false, "panel": false}
 var CUST := {"hare": 10, "sv": 5, "sd": 5, "vx": 5}
+const CN := preload("res://scripts/cn.gd")
+const CN_PRESETS := [["CUSTOM", {}], ["THE OLD SUIT", {"hare": 30, "sv": 0, "sd": 0, "vx": 0}], ["SHADOWS", {"hare": 0, "sv": 25, "sd": 25, "vx": 0}], ["PROTECT THE BEAR", {"hare": 15, "sv": 0, "sd": 0, "vx": 30}],
+	["FAMILY MATTERS", {"hare": 25, "sv": 0, "sd": 25, "vx": 0}], ["OPENING NIGHT", {"hare": 10, "sv": 10, "sd": 10, "vx": 10}], ["20/20/20/20", {"hare": 20, "sv": 20, "sd": 20, "vx": 20}], ["40/40/40/40", {"hare": 40, "sv": 40, "sd": 40, "vx": 40}]]
+## přepínače custom night
+func cn_on(k: String) -> bool:
+	return G != null and G.night == 8 and int(CUST.get(k, 0)) == 1
 var sys
 
 # ------------------------------------------------------------------ graf místností pro zajíce
@@ -514,8 +520,6 @@ func tick_lines(dt: float) -> void:
 		var pan0 = _hare_pan() if who == "H" else (-0.1 if who == "V" else 0.0)
 		d = audio.voice_en(who, n[1], 0.8, pan0)
 		if d > 0.0: pass
-		elif who in ["O", "H", "P", "V", "S"] and audio.AUD.voice.has(n[1]):
-			d = audio.voice(n[1], {"O": 0.85, "H": 0.75, "P": 0.8, "V": 0.7, "S": 0.8}[who], _hare_pan() if who == "H" else (-0.1 if who == "V" else 0.0))
 		else:
 			d = clampf(n[1].length() * 0.06, 2.0, 6.0)
 		line = {"who": who, "t": n[1], "dur": d + 0.45, "age": 0.0}
@@ -659,6 +663,8 @@ func start_night(n: int, skip_video := false) -> void:
 	new_night(n)
 	if n == 8:
 		st_set("v3_cust", CUST)
+		if cn_on("noPills"): G.pills = 0
+		if cn_on("lowPow"): G.pow = 50.0
 	elif L.memory.has(str(n)):
 		S = "memory"
 		scene_t = 0.0
@@ -744,7 +750,7 @@ func hour() -> int:
 
 func harder() -> float:
 	if G.night == 8:
-		return CUST.hare / 10.0 + hour() * 0.05
+		return minf(CUST.hare, 20) / 10.0 + maxf(0, CUST.hare - 20) * 0.04 + hour() * 0.05   # 20 = jako dřív, 40 = maximum
 	return (minf(G.night, 6) - 1) * 0.2 + hour() * 0.08
 
 func play_tick(dt: float) -> void:
@@ -1051,7 +1057,7 @@ func blink(where: String) -> void:
 			hare.position = NODES[H.node]
 			hare_go("BACK")
 		audio.sfx("servo", 0.8, _hare_pan())
-		say("H", pick(["Zhasni to!", "Oči… pálí mě oči…"]) if audio.AUD.voice.has("Zhasni to!") else "Pusť mě ven. Bolí to.")
+		say("H", "Pusť mě ven. Bolí to.")
 
 func lure() -> void:
 	if G.lureCd > 0:
@@ -1131,6 +1137,8 @@ func take_pill() -> void:
 	audio.sfx("can", 0.4)
 
 func make_coffee() -> void:
+	if cn_on("noCoffee"):
+		return
 	if G.brew > 0 or G.coffeeCd > 0:
 		return
 	G.brew = 6.0
@@ -1196,6 +1204,7 @@ func win_night() -> void:
 		return
 	if G.night == 8:
 		st_set("v3_cn_best", maxi(int(st_get("v3_cn_best", 0)), int(CUST.hare + CUST.sv + CUST.sd + CUST.vx)))
+		CN.win(self, CUST, CN_PRESETS, "v3_cn_stars")
 		S = "win"
 		scene_t = 0.0
 		audio.sfx("chime")

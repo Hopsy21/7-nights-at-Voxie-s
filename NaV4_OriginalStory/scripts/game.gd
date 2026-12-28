@@ -134,7 +134,7 @@ func reset_progress() -> void:
 		if not k in SETTINGS:
 			store.erase(k)
 	for k in CUSTOM:
-		CUSTOM[k] = 5
+		CUSTOM[k] = CN_DEF[k]
 	menu_night = 1
 	st_set("v4_night", 1)
 ## VHS páska přes celou obrazovku: menu a minihry (vzpomínky), nikdy během noci
@@ -417,10 +417,16 @@ func talking(who: String) -> bool:
 	return line != null and line.who == who and line.age < line.dur - 0.4
 
 # ------------------------------------------------------------------ noc
-var CUSTOM := {"vox": 5, "bun": 5, "dn": 5}
+const CN_DEF := {"vox": 5, "bun": 5, "dn": 5, "weakBat": 0, "storm": 0, "noLull": 0, "preset": 0}
+var CUSTOM := CN_DEF.duplicate()
+const CN := preload("res://scripts/cn.gd")
+const CN_PRESETS := [["CUSTOM", {}], ["KNOCK KNOCK", {"vox": 30, "bun": 0, "dn": 0}], ["HIDE AND SEEK", {"vox": 0, "bun": 30, "dn": 0}], ["PUPPET SHOW", {"vox": 0, "bun": 0, "dn": 30}],
+	["BAD DREAM", {"vox": 10, "bun": 10, "dn": 10}], ["NO SLEEP", {"vox": 25, "bun": 25, "dn": 0}], ["20/20/20", {"vox": 20, "bun": 20, "dn": 20}], ["40/40/40", {"vox": 40, "bun": 40, "dn": 40}]]
+func cn_on(k: String) -> bool:
+	return G != null and G.custom and int(CUSTOM.get(k, 0)) == 1
 func lvl(who: String, per_hour := 0.0) -> float:
 	var h = hour() * per_hour
-	return (CUSTOM[who] - 4) * 0.35 + h if G.custom else (G.night - 1) * 0.7 + h
+	return (minf(CUSTOM[who], 20) - 4) * 0.35 + maxf(0, CUSTOM[who] - 20) * 0.12 + h if G.custom else (G.night - 1) * 0.7 + h
 func open_custom() -> void:
 	if S != "menu":
 		to_menu()
@@ -603,6 +609,8 @@ func play_tick(dt: float) -> void:
 	G.t += dt
 	if G.t >= HOUR * 6:
 		return win_night()
+	if cn_on("noLull"):
+		lullaby.volume_db = -80.0   # bez ukolébavky: Dark Nighttime poznáš jen podle světla a kotoučů
 	tick_lines(dt)
 	_ema_chatter(dt)
 	# otáčení (plynulé)
@@ -610,7 +618,7 @@ func play_tick(dt: float) -> void:
 	G.yaw = lerp_angle(G.yaw, target, minf(1.0, dt * 9))
 	# baterka
 	if G.light and not G.batLock:
-		G.bat = maxf(0, G.bat - dt * (0.0 if DEV.god else (9.0 + G.night * 0.6)))
+		G.bat = maxf(0, G.bat - dt * (0.0 if DEV.god else (9.0 + G.night * 0.6) * (1.5 if cn_on("weakBat") else 1.0)))
 		if G.bat <= 0:
 			G.batLock = true
 			audio.sfx("powerdown", 0.4)
@@ -642,7 +650,7 @@ func play_tick(dt: float) -> void:
 func storm_tick(dt: float) -> void:
 	G.boltT -= dt
 	if G.boltT <= 0:
-		G.boltT = randf_range(10, 24) - G.night
+		G.boltT = (randf_range(10, 24) - G.night) * (0.3 if cn_on("storm") else 1.0)
 		G.flash = 0.35
 		room.new_bolt()
 		G.thunderT = randf_range(0.4, 1.6)
@@ -1116,6 +1124,7 @@ func win_night() -> void:
 		scene_t = 0.0
 		audio.sfx("chime", 1.0)
 		st_set("v4_cn_best", maxi(st_get("v4_cn_best", 0), int(CUSTOM.vox + CUSTOM.bun + CUSTOM.dn)))
+		CN.win(self, CUSTOM, CN_PRESETS, "v4_cn_stars")
 		if CUSTOM.vox + CUSTOM.bun + CUSTOM.dn >= 60:
 			after = ["win"]
 			start_mini("tape")

@@ -1,5 +1,5 @@
 extends Node
-## Zvuk NaV2: efekty a hlas pana Vojtěcha jsou předrenderované z původního syntezátoru Remasteru.
+## Zvuk NaV2: efekty a hlas pana Vojtěcha jsou nahrávky ve voice/ (staré syntetické hlasy jsou pryč).
 
 var game
 var AUD: Dictionary
@@ -66,7 +66,7 @@ func sfx(name: String, vol := 1.0, pan := 0.0) -> void:
 func voice(text: String, vol := 0.55, pan := 0.0) -> float:
 	var v = AUD.voice.get(text)
 	if v == null:
-		sfx("click", 0.5)
+		# bez nahrávky jen titulek
 		return clampf(text.length() * 0.07, 2.0, 8.0)
 	_play(_stream("res://voice/" + v.f), vol / 0.9 * game.st_get("vol_voice", 1.0), pan)
 	return v.dur

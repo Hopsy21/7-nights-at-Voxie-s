@@ -87,7 +87,7 @@ const STAGE_SUB := [
 	[6.0, "", "They stand side by side. Just like they used to."],
 	[15.8, "", "1997. Before the fire."],
 	[21.4, "", "Nobody moves. Nobody chases you."],
-	[24.6, "Cocoa", "Goodbye. And thank you."],
+	[24.6, "Cocoa", "It is over. We can go home now."],
 	[28.4, "", "You turn around and walk away."],
 ]
 
@@ -537,7 +537,7 @@ func update(dt: float) -> void:
 			game.audio.stop_menu_song()
 			game.audio.sfx("powerdown", 0.7)
 		if t > 24.6 and t - dt <= 24.6:
-			game.audio.voice("Sbohem. A děkuju.", 0.5, -0.2)
+			game.audio.voice("It is over. We can go home now.", 0.8, -0.2)
 		if t > 36.8 and t - dt <= 36.8:
 			game.audio.sfx("egg", 0.7)
 		var ask: bool = S.after == 1 and not game.replaying

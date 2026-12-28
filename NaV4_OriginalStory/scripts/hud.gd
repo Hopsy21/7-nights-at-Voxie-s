@@ -351,10 +351,10 @@ func draw_menu(t: float) -> void:
 	if OS.get_name() in ["Windows", "Linux", "macOS"]:
 		big_btn(280, y + 350, 200, 44, "QUIT", "quit", func(): get_tree().quit(), true, 18)
 	var cb: int = game.st_get("v4_cn_best", 0)
-	txt("★ All 7 nights survived" + (" · Custom Night best " + str(cb) + " / 60" if cb > 0 else "") if done else "★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, R_HOT)
+	txt("★ All 7 nights survived" + (" · Custom Night best " + str(cb) + " / 120" if cb > 0 else "") if done else "★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, R_HOT)
 	txt("Secrets " + str(game.st_get("v4_pieces", []).size()) + " / 5", 64, 666, 15, R_SOFT)
 	vhs_osd(game.scene_t)
-	txt("Ver. 2.5.0", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 2.6.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_settings(t: float) -> void:
 	var g = game
@@ -514,8 +514,9 @@ func draw_end(kind: String) -> void:
 		if G.custom:
 			var c = game.CUSTOM
 			txt("Voxie " + str(c.vox) + " · Hollow Bunny " + str(c.bun) + " · Dark Nighttime " + str(c.dn), HW / 2, 408, 18, R_HOT, "center")
-			if c.vox + c.bun + c.dn >= 60:
-				vhs_title("★ 20 / 20 / 20 ★", HW / 2, 140, 34, "center")
+			var pr: int = game.CN.match_preset(c, game.CN_PRESETS)
+			if pr > 0:
+				vhs_title("★ " + game.CN_PRESETS[pr][0] + " ★", HW / 2, 140, 34, "center")
 			big_btn(HW / 2 - 200, 440, 400, 56, "CUSTOM NIGHT", "next", func(): game.open_custom(), true, 22, true)
 		elif G.night < 7:
 			big_btn(HW / 2 - 200, 440, 400, 56, "▶ NIGHT " + str(G.night + 1), "next", func(): game.start_night(G.night + 1), true, 22, true)
@@ -720,47 +721,11 @@ func play_scene(k: String) -> void:
 
 func nname() -> String:
 	return "Custom Night" if game.G.custom else "Night " + str(game.G.night)
-const CN := [["vox", "NIGHTMARE VOXIE", "Door and window. Use your light.", "#ff5040"], ["bun", "NIGHTMARE HOLLOW BUNNY", "Closet, or right behind you.", "#ffe46b"], ["dn", "DARK NIGHTTIME", "Pretends to be DJ Rewind.", "#c090ff"]]
-func ai_name(v: int) -> String:
-	return "OFF" if v == 0 else ("EASY" if v < 6 else ("NORMAL" if v < 11 else ("HARD" if v < 16 else ("EXTREME" if v < 20 else "NIGHTMARE"))))
 func draw_custom(t: float) -> void:
-	var CU = game.CUSTOM
-	rect(0, 0, HW, HH, Color(0.02, 0.0, 0.05, 0.80))
-	noise(0.05)
-	vignette(0.8)
-	vhs_title("CUSTOM NIGHT", 60, 76, 46)
-	vhs_line(60, 92, 520)
-	txt("Set how active they are (0–20). Just survive until 6 AM.", 60, 128, 16, "#dddddd")
-	vhs_osd(game.scene_t)
-	for i in 3:
-		var c = CN[i]
-		var k: String = c[0]
-		var y = 150.0 + i * 128
-		var v: int = CU[k]
-		rect(60, y, 940, 114, Color(0.08, 0.02, 0.15, 0.7))
-		draw_rect(Rect2(60, y, 940, 114), C(Color(0.86, 0.80, 0.92, 0.8)), false, 2.0)
-		draw_texture_rect_region(portraits[k], Rect2(64, y + 4, 150, 106), Rect2(120, 20, 392, 277), C("#ffffff") if v > 0 else Color(0.25, 0.22, 0.32, alpha))
-		vhs_title(c[1], 234, y + 42, 28, "left", c[3])
-		txt(c[2], 234, y + 72, 14, "#d0c6dc")
-		txt(ai_name(v), 234, y + 96, 14, c[3])
-		big_btn(736, y + 28, 64, 56, "−", "cm" + k, func():
-			CU[k] = maxi(0, CU[k] - 1)
-			game.audio.sfx("click"), v > 0, 28)
-		vhs_text(str(v), 866, y + 70, 40, "center")
-		big_btn(920, y + 28, 64, 56, "+", "cp" + k, func():
-			CU[k] = mini(20, CU[k] + 1)
-			game.audio.sfx("click"), v < 20, 28)
-	var P = [["ALL 0", [0, 0, 0]], ["ALL 5", [5, 5, 5]], ["ALL 10", [10, 10, 10]], ["ALL 20", [20, 20, 20]], ["PUPPET SHOW", [0, 0, 20]]]
-	for i in P.size():
-		var q = P[i][1]
-		big_btn(60 + i * 132, 546, 122, 46, P[i][0], "pr" + str(i), func():
-			CU.vox = q[0]
-			CU.bun = q[1]
-			CU.dn = q[2]
-			game.audio.sfx("click"), true, 16, true, R_HOT if CU.vox == q[0] and CU.bun == q[1] and CU.dn == q[2] else "")
-	txt("TOTAL " + str(int(CU.vox + CU.bun + CU.dn)) + " / 60  ·  BEST " + str(int(game.st_get("v4_cn_best", 0))), 1000, 576, 18, R_HOT, "right")
-	big_btn(60, 616, 620, 60, "▶ START CUSTOM NIGHT", "go", game.start_custom)
-	big_btn(700, 616, 300, 60, "← BACK", "back", game.to_menu, true, 20)
+	game.CN.draw(self, game, t, {"CU": game.CUSTOM, "on": "#b45cff", "star": "v4_cn_stars", "presets": game.CN_PRESETS, "start": game.start_custom, "back": game.to_menu,
+		"save": func(): game.st_set("v4_custom", game.CUSTOM),
+		"chars": [["vox", "NIGHTMARE VOXIE", "res://ui/cn_vox.png", ""], ["bun", "NIGHTMARE HOLLOW BUNNY", "res://ui/cn_bun.png", ""], ["dn", "DARK NIGHTTIME", "res://ui/cn_dn.png", ""]],
+		"tog": [["WEAK FLASHLIGHT", "weakBat"], ["HEAVY STORM", "storm"], ["NO LULLABY", "noLull"]]})
 
 func draw_devmenu(t: float) -> void:
 	rect(0, 0, HW, HH, Color(0.03, 0.0, 0.06, 0.92))
