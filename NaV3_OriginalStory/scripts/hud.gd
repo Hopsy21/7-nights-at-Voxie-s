@@ -330,7 +330,7 @@ func draw_menu(t: float) -> void:
 		big_btn(280, y + 318, 200, 42, "QUIT", "quit", func(): get_tree().quit(), true, 18)
 	txt("★ Frights & Hides burned to the ground." if done else "★ Nights unlocked: " + str(un) + " / 7", 64, 632, 17, R_HOT)
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.2.0", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.2.1", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_settings(t: float) -> void:
 	var g = game
@@ -500,7 +500,7 @@ func draw_scene(st: float) -> void:
 	rect(0, 0, HW, 62, "#000000")
 	rect(0, HH - 62, HW, 62, "#000000")
 	var a = 1.0 - clampf(st, 0, 1)
-	for f in F.get("cuts") if F.get("cuts") else []:
+	for f in F.get("hud_cuts") if F.get("hud_cuts") else (F.get("cuts") if F.get("cuts") else []):
 		a = maxf(a, 1.0 - absf(st - f) / 0.2)
 	rect(0, 0, HW, HH, Color(0, 0, 0, clampf(a, 0, 1)))
 	if F.get("card_txt"):

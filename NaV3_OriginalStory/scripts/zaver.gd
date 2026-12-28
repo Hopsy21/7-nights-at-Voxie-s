@@ -50,7 +50,7 @@ func _ready() -> void:
 	var PP = preload("res://scripts/people.gd")
 	for i in 3:
 		var f = PP.modern("hasic_nav3os", "Fireman")
-		f.root.position = Vector3(-15.0 + i * 5.2, 0, 17.6 - i * 0.4)
+		f.root.position = Vector3([-15.0, -9.8, -3.0][i], 0, 17.6 - i * 0.4)
 		f.root.rotation.y = PI + (i - 1) * 0.15
 		add_child(f.root)
 		f.parts["arm-1"].rotation = Vector3(-1.15, 0.35, 0)
@@ -301,7 +301,7 @@ func tick(t: float, dt: float) -> void:
 		# pan Kroupa jde mezi troskami
 		kr.visible = true
 		var k = clampf(u / 4.2, 0, 1)
-		var a = Vector3(-2.6, 0, 19.5)
+		var a = Vector3(-7.3, 0, 21.4)       # podél auta, ne skrz něj
 		var b = HP + Vector3(1.15, 0, 2.3)
 		kr.position = a.lerp(b, k)
 		kr.rotation.y = lerp_angle(atan2(b.x - a.x, b.z - a.z), atan2(HP.x - b.x, HP.z - b.z), smoothstep(0.85, 1.0, k))

@@ -215,9 +215,9 @@ func _next() -> void:
 			door_target = 1.0
 			snd("doorcreak", 0.5)
 		"silence":
-			shot = "dface"
+			shot = "room"
+			mv["D"] = {"to": Vector3(-1.6, 0, -1.7), "sp": 1.25}
 		"window":
-			mv["D"] = {"to": Vector3(-1.6, 0, -1.7), "sp": 0.7}
 			shot = "window"
 		"enterroom":
 			shot = "room"
@@ -266,14 +266,14 @@ func tick(_t: float, dt: float) -> void:
 		P.animate(N, t, dt, moving, talking, N.pose)
 		if not moving and not mv.has(nk):
 			var other = D if N == T else T
-			if not (N == T and sitting) and not (N == D and cur.act == "window" or N == D and cur.act in ["enterroom", "alone"]) and not (N == T and cur.act in ["enterroom"]):
+			if not (N == T and sitting) and not (N == D and cur.act == "window" or N == D and cur.act in ["silence", "enterroom", "alone"]) and not (N == T and cur.act in ["enterroom"]):
 				_face(N, other.root.position)
 	if sitting:
 		for lg in [T.parts["leg-1"], T.parts["leg1"]]:
 			lg.rotation.x = -PI / 2
 		for lg in [T.parts["shin-1"], T.parts.shin1]:
 			lg.rotation.x = PI / 2
-	if cur.act in ["window", "enterroom", "alone"] and not mv.has("D"):
+	if cur.act in ["silence", "window", "enterroom", "alone"] and not mv.has("D"):
 		D.root.rotation.y = lerp_angle(D.root.rotation.y, PI, 0.05)
 	if cur.act == "atdoor":
 		T.root.rotation.y = lerp_angle(T.root.rotation.y, atan2(D.root.position.x - T.root.position.x, D.root.position.z - T.root.position.z), 0.1)
@@ -305,7 +305,7 @@ func _camera(dt: float) -> void:
 			pos = Vector3(-2.6, 1.5, -1.6)
 			look = D.root.position + Vector3(0, 1.3, 0)
 		"room", "alone":
-			pos = Vector3(1.4 - drift, 1.8, 2.4)
+			pos = Vector3(2.7 - drift, 1.75, -0.5)
 			look = Vector3(-1.6, 1.0, -0.8) if shot == "room" else D.root.position + Vector3(0, 1.3, 0)
 		"atdoor":
 			pos = Vector3(-1.6, 1.15, 0.6)
@@ -315,7 +315,7 @@ func _camera(dt: float) -> void:
 			look = Vector3(-1.6, 1.5, -2.7)
 		"shout":
 			var dir = (dp - tp).normalized()
-			pos = tp - dir * 0.75 - dir.cross(Vector3.UP) * 0.42 + Vector3(0, 0.12, 0)
+			pos = tp - dir * 0.55 - dir.cross(Vector3.UP) * 0.85 + Vector3(0, 0.05, 0)
 			look = dp
 		_:
 			# střídání záběrů přes rameno podle toho, kdo mluví
@@ -324,7 +324,7 @@ func _camera(dt: float) -> void:
 				var dir = (dp - tp)
 				dir.y = 0
 				dir = dir.normalized()
-				pos = tp - dir * 1.5 + dir.cross(Vector3.UP) * 0.6 + Vector3(0, 0.25, 0)
+				pos = tp - dir * 1.35 + dir.cross(Vector3.UP) * 1.05 + Vector3(0, 0.3, 0)
 				look = dp - Vector3(0, 0.1, 0)
 			elif speaker == "T":
 				var dir = (tp - dp)
@@ -332,6 +332,10 @@ func _camera(dt: float) -> void:
 				dir = dir.normalized()
 				pos = dp - dir * 1.3 + dir.cross(Vector3.UP) * -1.0 + Vector3(0, -0.35, 0)
 				look = tp - Vector3(0, 0.1, 0)
+				if Vector2(tp.x - dp.x, tp.z - dp.z).length() < 1.1:      # stojí těsně u sebe: záběr z boku, ať otec syna nezakryje
+					var mid = (tp + dp) * 0.5
+					pos = Vector3(mid.x - 0.5, 1.2, mid.z - 1.9)
+					look = Vector3(mid.x, 1.2, mid.z)
 			else:
 				pos = Vector3(1.2, 1.6, 2.4)
 				look = Vector3(-0.3, 1, 0.5)

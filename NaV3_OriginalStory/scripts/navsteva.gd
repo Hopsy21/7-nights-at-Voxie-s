@@ -99,7 +99,7 @@ func tick(dt: float) -> void:
 			if n == 3 and game.Q.size() > 1:        # přechází s telefonem
 				pose = "phone"
 				pace += dt
-				moving = _go(Vector3(-1.35 + 0.1 * sin(pace), 0, 8.1 + 0.95 * sin(pace * 0.8)), dt, 0.9)
+				moving = _go(Vector3(-1.75 + 0.1 * sin(pace), 0, 7.75 + 0.55 * sin(pace * 0.8)), dt, 0.9)
 			else:
 				pose = "point" if n == 7 and photo > 0 else ("give" if note_t > 2.6 else "")
 				_face(dt)

@@ -354,7 +354,7 @@ func draw_menu(t: float) -> void:
 	txt("★ All 7 nights survived" + (" · Custom Night best " + str(cb) + " / 120" if cb > 0 else "") if done else "★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, R_HOT)
 	txt("Secrets " + str(game.st_get("v4_pieces", []).size()) + " / 5", 64, 666, 15, R_SOFT)
 	vhs_osd(game.scene_t)
-	txt("Ver. 2.6.0", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 2.6.1", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_settings(t: float) -> void:
 	var g = game
@@ -482,15 +482,16 @@ func subs() -> void:
 	var l = game.line
 	if l == null:
 		return
-	var h = 58
-	rr(HW / 2 - 360, HH - 190, 720, h, 10, Color(0.05, 0.0, 0.08, 0.8), Color(0.71, 0.36, 1.0, 0.8), 2)
-	rect(HW / 2 - 360, HH - 190, 5, h, R_HOT)
-	var nm = {"E": ["Ema", "#ffb0d8"], "D": ["Hollow Bunny", "#ffe46b"], "H": ["???", "#ff4060"], "NV": ["Nightmare Voxie", "#ff5040"], "NB": ["Nightmare Hollow Bunny", "#ffe46b"], "DN": ["Dark Nighttime", "#ff4030"], "DJ": ["DJ Rewind", "#c090ff"], "F": ["Mr. Vojtech", "#9fd0ff"], "G": ["D.", "#c0c0c0"], "K": ["Pan Kroupa", "#ffb060"]}.get(l.who, ["", "#ffffff"])
-	txt(nm[0], HW / 2 - 344, HH - 172, 14, nm[1])
 	var ls = wrapt(EN.t(l.t), 680, 20)
+	var h = 34 + ls.size() * 24
+	var y0 = HH - 132 - h
+	rr(HW / 2 - 360, y0, 720, h, 10, Color(0.05, 0.0, 0.08, 0.8), Color(0.71, 0.36, 1.0, 0.8), 2)
+	rect(HW / 2 - 360, y0, 5, h, R_HOT)
+	var nm = {"E": ["Ema", "#ffb0d8"], "D": ["Hollow Bunny", "#ffe46b"], "H": ["???", "#ff4060"], "NV": ["Nightmare Voxie", "#ff5040"], "NB": ["Nightmare Hollow Bunny", "#ffe46b"], "DN": ["Dark Nighttime", "#ff4030"], "DJ": ["DJ Rewind", "#c090ff"], "F": ["Mr. Vojtech", "#9fd0ff"], "G": ["D.", "#c0c0c0"], "K": ["Pan Kroupa", "#ffb060"]}.get(l.who, ["", "#ffffff"])
+	txt(nm[0], HW / 2 - 344, y0 + 18, 14, nm[1])
 	for i in ls.size():
 		var o = Vector2(randf_range(-2, 2), randf_range(-2, 2)) if l.who == "H" else Vector2.ZERO
-		txt(ls[i], HW / 2 + o.x, HH - 148 + i * 24 + o.y, 20, "#ffffff" if l.who != "H" else "#ffc0c8", "center")
+		txt(ls[i], HW / 2 + o.x, y0 + 42 + i * 24 + o.y, 20, "#ffffff" if l.who != "H" else "#ffc0c8", "center")
 
 func draw_scare(t: float) -> void:
 	if game.scene_t < 0.08:

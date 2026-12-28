@@ -1331,6 +1331,52 @@ func start_d4(extras := false) -> void:
 	audio.stop_menu_song()
 	for l in D4:
 		say("D", l)
+## Hollow Bunny ve scéně: dýchá, přešlapuje a gestikuluje podle toho, co zrovna říká
+func _hb_act(k: String, dt: float) -> void:
+	var c: Node3D = d7_bunny.get_node("chest")
+	var L = Vector3(0.05 * sin(t_now * 1.6), 0, -0.05)
+	var R = Vector3(-0.05 * sin(t_now * 1.6), 0, 0.05)
+	var fl = Vector3(-0.2, 0, 0)
+	var fr = Vector3(-0.2, 0, 0)
+	var step = 0.0
+	match k:
+		"wave":
+			R = Vector3(-2.2 + sin(t_now * 4) * 0.4, 0, 0.3)
+		"heart":
+			L = Vector3(-0.75, -0.5, 0.1)
+			R = Vector3(-0.75 + sin(t_now * 3) * 0.08, 0.5, -0.1)
+			fl.x = -1.3
+			fr.x = -1.3
+		"clap":
+			var q = absf(sin(t_now * 6))
+			L = Vector3(-1.5, 0, -0.35 * q)
+			R = Vector3(-1.5, 0, 0.35 * q)
+			step = 0.12
+		"side":
+			R = Vector3(-0.3, 0, 1.25 + sin(t_now * 2.5) * 0.12)
+			fr.x = -0.1
+		"eyes":
+			L = Vector3(-2.0, -0.35, 0.1)
+			R = Vector3(-2.0, 0.35, -0.1)
+			fl.x = -1.1
+			fr.x = -1.1
+		"robot":
+			var j = signf(sin(t_now * 3.2))
+			L = Vector3(-0.8 * maxf(0, j), 0, -0.2)
+			R = Vector3(-0.8 * maxf(0, -j), 0, 0.2)
+			fl.x = -1.2 * maxf(0, j)
+			fr.x = -1.2 * maxf(0, -j)
+		"walk":
+			step = 0.3
+	var w = minf(1.0, dt * (14.0 if k == "clap" or k == "robot" else 5.0))
+	for q in [["L", L, fl, 1.0], ["R", R, fr, -1.0]]:
+		var a: Node3D = c.get_node("arm_" + q[0])
+		a.rotation = a.rotation.lerp(q[1], w)
+		var f: Node3D = a.get_node("forearm")
+		f.rotation = f.rotation.lerp(q[2], w)
+		var lg: Node3D = d7_bunny.get_node("leg_" + q[0])
+		lg.rotation.x = lerpf(lg.rotation.x, sin(t_now * 6) * step * q[3], w)
+	c.rotation = Vector3(0.03 * sin(t_now * 1.6), 0.05 * sin(t_now * 0.7), 0.02 * sin(t_now * 0.9))
 func d4_tick(dt: float) -> void:
 	tick_lines(dt)
 	storm_tick(dt)
@@ -1339,8 +1385,7 @@ func d4_tick(dt: float) -> void:
 	cam.rotation = Vector3(0.24, 0, 0)
 	var head: Node3D = d7_bunny.get_node("head")
 	# pohupuje se jako maskot na pódiu, mává
-	var arm: Node3D = d7_bunny.get_node("chest").get_node("arm_R")
-	arm.rotation = Vector3(-2.2 + sin(t_now * 4) * 0.4, 0, 0.3)
+	_hb_act(["wave", "heart", "clap", "side", "eyes"][clampi(4 - Q.size(), 0, 4)], dt)
 	d7_bunny.position.y = absf(sin(t_now * 2.2)) * 0.03
 	head.rotation = Vector3(0.05, sin(t_now * 1.1) * 0.25, sin(t_now * 2.2) * 0.1)
 	if line == null and Q.is_empty() and G.d7t > 2.0:
@@ -1351,7 +1396,7 @@ func d4_tick(dt: float) -> void:
 			G.d7t = 0.0
 			audio.sfx("servo", 0.8)
 		elif G.d7t > 1.4:
-			arm.rotation = Vector3.ZERO
+			_hb_act("", 1.0)
 			end_scene()
 
 # ---------- Extras: postavy a přehrávání scén
@@ -1430,6 +1475,8 @@ func d7_tick(dt: float) -> void:
 		0:
 			# mluví zády, hlava se pomalu naklání
 			head.rotation = Vector3(0.1, sin(t_now * 0.6) * 0.15, 0.05 + sin(t_now * 0.9) * 0.08)
+			_hb_act(["", "eyes", "robot", "heart", "side", "drop"][clampi(5 - Q.size(), 0, 5)], dt)
+			d7_light.light_energy = 0.9 if Q.size() > 0 or randf() > 0.12 else 0.25
 			if line == null and Q.is_empty() and G.d7t > 2.0:
 				G.d7 = 1
 				G.d7t = 0.0
@@ -1438,6 +1485,8 @@ func d7_tick(dt: float) -> void:
 			# pomalé otočení
 			var k = ease_io(clampf(G.d7t / 1.6, 0, 1))
 			d7_bunny.rotation.y = PI * (1.0 - k)
+			_hb_act("walk", dt)
+			d7_light.light_energy = 0.9
 			head.rotation = Vector3(0.15, -0.4 * (1 - k), 0.1)
 			if fmod(G.d7t, 0.35) < dt:
 				audio.sfx("servo", 0.5)

@@ -166,7 +166,17 @@ static func fall(t: float, h: float) -> float:       # 0..1 podle času pádu z 
 	return minf(1.0, 4.9 * t * t / maxf(0.01, h))
 func eye_hold(j: int, a: Vector3) -> void:
 	eyes[j].position = a
-func tick(t: float, dt: float) -> void:
+## skutečný čas → čas scény: záběry počkají na hlasy, aby věta nepřetekla do dalšího střihu
+const MAP := [[0.0, 0.0], [5.4, 4.6], [9.0, 8.0], [16.0, 13.5], [17.0, 14.75], [22.8, 17.95], [26.0, 20.1], [27.0, 21.2], [29.4, 23.0], [30.0, 23.6], [33.1, 26.4], [39.6, 33.0], [40.4, 33.8], [45.2, 38.6], [50.2, 43.5], [51.0, 44.2], [58.4, 51.0]]
+var hud_cuts := [9.0, 16.0, 29.4, 39.6, 50.2]
+static func warp(r: float) -> float:
+	for i in range(1, MAP.size()):
+		if r < MAP[i][0]:
+			return remap(r, MAP[i - 1][0], MAP[i][0], MAP[i - 1][1], MAP[i][1])
+	return MAP[-1][1] + r - MAP[-1][0]
+func tick(rt: float, rdt: float) -> void:
+	var t = warp(rt)
+	var dt = maxf(0.0001, t - warp(maxf(0, rt - rdt)))
 	done = t >= END4 and game.line == null and game.Q.is_empty()
 	shake = maxf(0, shake - dt * 1.6)
 	bl.light_energy = maxf(0, bl.light_energy - dt * 14.0)

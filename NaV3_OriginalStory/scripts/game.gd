@@ -363,6 +363,7 @@ func _arrive_light(on: bool) -> void:
 	env.background_color = Color("#070b18") if on else Color("#020102")
 	env.ambient_light_color = Color("#5a6a98") if on else Color("#4a4458")
 	env.ambient_light_energy = 0.75 if on else 0.35
+var arrive_w := 0.0
 func arrive_tick(dt: float) -> void:
 	if moon == null or not moon.visible:
 		_arrive_light(true)
@@ -386,7 +387,14 @@ func arrive_tick(dt: float) -> void:
 	else:
 		var e = ease_io(clampf((t - 6.5) / 2.5, 0, 1))
 		cam.position = Vector3(-4.0, 1.65, 18.6).lerp(Vector3(-8.4, 1.65, 18.2), e)
-		cam.look_at(Vector3(-10, 2.6 + (1 - e) * 0.6, 10.3))
+		# vystoupí a jde pěšky ke vchodu, zatímco mluví
+		arrive_w = arrive_w + dt if t > 8.6 else 0.0
+		var w = clampf((arrive_w - 3.0) / 11.0, 0, 1)
+		var gait = 1.0 if w > 0.0 and w < 1.0 else 0.0
+		cam.position = cam.position.lerp(Vector3(-9.7, 1.65, 12.6), w) + Vector3(sin(arrive_w * 5.5) * 0.02, absf(sin(arrive_w * 5.5)) * 0.035, 0) * gait
+		if gait > 0 and fmod(arrive_w, 0.571) < dt:
+			audio.sfx("step", 0.3)
+		cam.look_at(Vector3(-10, lerpf(2.6 + (1 - e) * 0.6, 1.7, w), lerpf(10.3, 9.0, w)))
 	if t > 7.0 and t - dt <= 7.0:
 		audio.sfx("clunk", 0.6)
 	if t > 8.5 and t - dt <= 8.5:

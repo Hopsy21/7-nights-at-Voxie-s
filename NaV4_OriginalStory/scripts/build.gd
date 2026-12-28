@@ -27,6 +27,12 @@ var hold := 0
 var walkT := 0.0
 var done := false
 var from_extras := false
+const VOJ_AT := Vector3(20.5, 0, -5.6)
+var sub := 0               # odchod pana Vojtěcha: 0 mluví, 1 odchází, 2 D. sám s Cocoou
+var sub_t := 0.0
+var front: OmniLight3D
+var voj_walk := false
+var d_pos := Vector3.ZERO
 const NAMES := ["metal frame", "legs", "body and arms", "head"]
 
 static func raw_tex(path: String) -> ImageTexture:
@@ -173,14 +179,23 @@ func start(extras := false) -> void:
 	eye_l.omni_range = 2.5
 	eye_l.position = STAND + Vector3(0, 1.6, 0.7)
 	root.add_child(eye_l)
+	front = OmniLight3D.new()      # světlo na obličeje při odchodu pana Vojtěcha
+	front.light_color = Color("#ffdcb0")
+	front.light_energy = 0
+	front.omni_range = 6
+	front.position = Vector3(19.2, 2.3, -3.6)
+	root.add_child(front)
 	# D. a pan Vojtěch
 	var P = preload("res://scripts/people.gd")
-	dman = P.person("D.", Color("#77777d"), Color("#2a2a30"), Color("#e0b890"), Color("#2a2420"), 1.82, false)
+	dman = P.modern("D_nav3os", "D.")
 	root.add_child(dman.root)
-	voj = P.person("Vojtěch", Color("#3a5aa0"), Color("#2a3050"), Color("#f0c8a0"), Color("#4a3020"), 1.8, false)
+	voj = P.modern("pan_vojtech_nav4os", "Vojtěch")
 	root.add_child(voj.root)
-	voj.root.position = Vector3(20.6, 0, -3.6)
-	voj.root.rotation.y = atan2(STAND.x - 20.6, STAND.z + 203.6)
+	voj.root.position = VOJ_AT
+	voj.root.rotation.y = atan2(STAND.x - VOJ_AT.x, STAND.z - VOJ_AT.z)
+	sub = 0
+	sub_t = 0.0
+	voj_walk = false
 	carry = null
 	game.Q.clear()
 	game.line = null
@@ -202,7 +217,7 @@ func act() -> void:
 		carry = bench[step].duplicate()
 		carry.visible = true
 		dman.root.add_child(carry)
-		carry.position = Vector3(0, 1.1, 0.35)
+		carry.position = Vector3(0, 1.28, 0.46)
 		game.audio.sfx("pick", 0.6)
 	elif holding and dx > STAND.x - 1.6:
 		holding = false
@@ -239,11 +254,21 @@ func tick(dt: float) -> void:
 	if ph == 0 and mv != 0:
 		dx = clampf(dx + mv * 2.2 * dt, BENCH_X + 0.6, STAND.x - 0.9)
 		moving = true
-	dman.root.position = Vector3(dx, 0, LINE_Z)
-	dman.root.rotation.y = lerp_angle(dman.root.rotation.y, (PI / 2 if mv >= 0 else -PI / 2) if moving else atan2(STAND.x - dx, STAND.z - LINE_Z), dt * 8)
+	if ph == 0:
+		d_pos = Vector3(dx, 0, LINE_Z)
+		dman.root.position = d_pos
+		dman.root.rotation.y = lerp_angle(dman.root.rotation.y, (PI / 2 if mv >= 0 else -PI / 2) if moving else atan2(STAND.x - dx, STAND.z - LINE_Z), dt * 8)
 	var P = preload("res://scripts/people.gd")
+	if ph == 1:
+		var to = Vector3(17.75, 0, -5.9) if sub < 2 else Vector3(18.55, 0, -5.75)
+		moving = dman.root.position.distance_to(to) > 0.03
+		dman.root.position = dman.root.position.move_toward(to, dt * 1.1)
+		var at: Vector3 = to if moving else (voj.root.position if sub < 2 else STAND)
+		var dd = at - dman.root.position
+		if dd.length() > 0.02:
+			dman.root.rotation.y = lerp_angle(dman.root.rotation.y, atan2(dd.x, dd.z), minf(1.0, dt * 6))
 	P.animate(dman, game.t_now, dt, moving, game.talking("G"), "grab" if holding else "")
-	P.animate(voj, game.t_now, dt, ph == 1 and pt > 3.0, game.talking("F"))
+	P.animate(voj, game.t_now, dt, voj_walk, game.talking("F"))
 	lamp.light_energy = 4.0 + sin(game.t_now * 17) * 0.15
 	var cam: Camera3D = game.cam
 	match ph:
@@ -251,21 +276,7 @@ func tick(dt: float) -> void:
 			cam.position = Vector3(dx - 0.6, 2.3, -2.7)
 			cam.look_at(Vector3((dx + STAND.x) / 2, 1.1, -6.6))
 		1:
-			# pan Vojtěch odchází, D. zůstane sám s Cocoou
-			cam.position = Vector3(15.5, 1.9, -2.7)
-			cam.look_at(STAND + Vector3(0, 1.4, 0))
-			if pt > 3.0:
-				voj.root.position = voj.root.position.move_toward(Vector3(23.5, 0, -3.0), dt * 1.2)
-				voj.root.rotation.y = PI / 2
-			if pt > 6.0 and pt - dt <= 6.0:
-				voj.root.visible = false
-				game.audio.sfx("doorcreak", 0.6, 0.8)
-				game.say("G", "Tak. Teď už tu budeš navždy.")
-			if pt > 9.0:
-				ph = 2
-				pt = 0.0
-				lamp.light_energy = 0.4
-				game.audio.sfx("powerdown", 0.6)
+			_leaving(dt, cam)
 		2:
 			# Ema se probouzí uvnitř Cocoy
 			lamp.light_energy = 0.25 + (0.6 if randf() < 0.05 else 0.0)
@@ -277,12 +288,52 @@ func tick(dt: float) -> void:
 				game.say("E", "Tati? Kde to jsem?")
 				game.say("E", "Je tu tma. Nemůžu se hýbat.")
 			cocoa.rotation.y = (sin(game.t_now * 19) * 0.03 if pt > 2.0 else 0.0)
-			if pt > 9.5:
+			if pt > 6.0 and game.line == null and game.Q.is_empty():
 				ph = 3
 				pt = 0.0
 		3:
 			if pt > 4.5:
 				done = true
+
+## pan Vojtěch domluví, odejde a D. zůstane sám s Cocoou (čeká se na konec hlasů, ne na pevný čas)
+func _leaving(dt: float, cam: Camera3D) -> void:
+	sub_t += dt
+	voj_walk = false
+	front.light_energy = 1.8 if sub < 2 else 1.0
+	var quiet = game.line == null and game.Q.is_empty()
+	if sub < 2:
+		cam.position = Vector3(19.1 - sub_t * 0.015, 1.7, -2.75)
+		cam.look_at(Vector3(19.15, 1.2, -7.0))
+	match sub:
+		0:
+			if sub_t > 1.5 and quiet:
+				sub = 1
+				sub_t = 0.0
+		1:
+			var to = Vector3(21.2, 0, -2.9)
+			voj_walk = true
+			var d = to - voj.root.position
+			voj.root.rotation.y = lerp_angle(voj.root.rotation.y, atan2(d.x, d.z), minf(1.0, dt * 6))
+			voj.root.position = voj.root.position.move_toward(to, dt * 1.3)
+			if fmod(sub_t, 0.5) < dt:
+				game.audio.sfx("step", 0.25, 0.5)
+			if d.length() < 0.05:
+				voj.root.visible = false
+				game.audio.sfx("doorcreak", 0.6, 0.8)
+				sub = 2
+				sub_t = 0.0
+		2:
+			cam.position = Vector3(20.35, 1.75, -6.75 + sub_t * 0.02)
+			cam.look_at(Vector3(18.75, 1.5, -5.95))
+			if sub_t > 1.6 and sub_t - dt <= 1.6:
+				game.say("G", "Tak. Teď už tu budeš navždy.")
+			if sub_t > 3.0 and quiet:
+				ph = 2
+				pt = 0.0
+				lamp.light_energy = 0.4
+				dman.root.visible = false
+				front.light_energy = 0
+				game.audio.sfx("powerdown", 0.6)
 
 func finish() -> void:
 	if root:
