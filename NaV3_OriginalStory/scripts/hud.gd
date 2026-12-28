@@ -330,7 +330,7 @@ func draw_menu(t: float) -> void:
 		big_btn(280, y + 318, 200, 42, "QUIT", "quit", func(): get_tree().quit(), true, 18)
 	txt("★ Frights & Hides burned to the ground." if done else "★ Nights unlocked: " + str(un) + " / 7", 64, 632, 17, R_HOT)
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.2.1", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.3.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_settings(t: float) -> void:
 	var g = game
@@ -1034,42 +1034,75 @@ func _ex_lore() -> void:
 		txt(e[0], 60, y + 18, 17, R_HOT)
 		y = wrap_txt(e[1], 240, y + 18, HW - 300, 17, "#e4efe6", 1.4) + 12
 
-func dev_toggle(x: float, y: float, label: String, key: String) -> void:
+## DEV: stejné rozložení jako v prvním díle
+var dev_msg := ""
+var dev_msgT := 0.0
+func _dev_ok(s: String) -> void:
+	dev_msg = s
+	dev_msgT = 2.0
+	game.audio.sfx("click")
+func _dev_tog(x: float, y: float, w: float, label: String, key: String) -> void:
 	var on: bool = game.DEV[key]
-	btn(x, y, 360, 50, ("☑ " if on else "☐ ") + label, "d" + key, func():
+	big_btn(x, y, w, 46, label + ": " + ("ON" if on else "OFF"), "d" + key, func():
 		game.DEV[key] = not game.DEV[key]
-		game.audio.sfx("click"), true, 17, "#ffb030" if on else "#5dff8a")
-
+		_dev_ok(label + (" ON" if game.DEV[key] else " OFF")), true, 17, true, "#ffe46b" if on else "")
+func _dev_row(y: float, head: String, L: Array, cols: int) -> void:
+	txt(head, HW / 2 - 560, y, 16, R_SOFT)
+	var w = (1120.0 - (cols - 1) * 10) / cols
+	for i in L.size():
+		big_btn(HW / 2 - 560 + (i % cols) * (w + 10), y + 10 + (i / cols) * 52, w, 44, L[i][0], "dr" + str(int(y)) + "_" + str(i), L[i][1], true, 15, true)
 func draw_devmenu(t: float) -> void:
-	rect(0, 0, HW, HH, Color(0, 0.03, 0.01, 0.9))
-	vhs_title("DEV", 60, 80, 46)
-	dev_toggle(60, 120, "GOD MODE (no death, full power)", "god")
-	dev_toggle(60, 180, "Freeze Hollow Hare", "freeze")
-	dev_toggle(60, 240, "Show FPS and rabbit position", "fps")
-	btn(60, 300, 360, 50, "🔓 Unlock all 7 nights + Custom", "unl", func():
+	rect(0, 0, HW, HH, Color(0, 0.03, 0.01, 0.94))
+	noise(0.05)
+	vignette(0.6)
+	var x = HW / 2 - 560
+	vhs_title("DEV TOOLS", x, 66, 42)
+	vhs_line(x, 80, 1120)
+	_dev_tog(x, 98, 216, "IN-GAME PANEL", "on")
+	_dev_tog(x + 226, 98, 216, "GOD MODE", "god")
+	_dev_tog(x + 452, 98, 216, "FREEZE HARE", "freeze")
+	_dev_tog(x + 678, 98, 216, "SHOW FPS", "fps")
+	big_btn(x + 904, 98, 216, 46, "UNLOCK ALL", "dunl", func():
 		game.st_set("v3_night", 7)
 		game.st_set("v3_end", true)
-		game.audio.sfx("task"), true, 17)
-	txt("In the game: the 🛠 button in the top right opens a quick panel.", 60, 400, 16, "#cccccc")
-	btn(60, 630, 200, 48, "◀ MENU", "back", game.to_menu, true, 16)
+		_dev_ok("everything unlocked"), true, 17, true)
+	var N := []
+	for n in range(1, 8):
+		N.append(["NIGHT " + str(n), func():
+			game.DEV.on = true
+			game.start_night(n, true)])
+	N.append(["CUSTOM", func(): game.start_custom()])
+	_dev_row(190, "START A NIGHT", N, 8)
+	_dev_row(290, "SCENES", [["1 · THE FIRE", func(): game.play_scene("1")], ["3 · WHY SO LATE, DAD?", func(): game.play_scene("3")], ["4 · THE NIGHT I WAS FIRED", func(): game.play_scene("4")], ["7 · THE ENDING", func(): game.play_scene("end")]], 4)
+	_dev_row(390, "PROGRESS", [["RESET PROGRESS", func():
+		for k in ["v3_night", "v3_end", "v3_cn_best", "v3_cn_stars", "v3_cust"]:
+			game.store.erase(k)
+		game.st_set("v3_night", 1)
+		_dev_ok("progress reset")]], 4)
+	txt("In the game: tap the DEV button in the top right corner.", x, 500, 16, "#cccccc")
+	if dev_msgT > 0:
+		dev_msgT -= game.get_process_delta_time()
+		txt("✓ " + dev_msg, HW / 2, 560, 20, R_HOT, "center")
+	big_btn(x, 640, 220, 50, "← MENU", "back", game.to_menu, true, 18)
 
 func draw_dev_panel() -> void:
 	var G = game.G
 	var D = game.DEV
-	if not (D.god or D.fps or D.freeze or D.panel):
-		return
-	btn(HW - 74, 100, 50, 40, "🛠", "dpan", func(): D.panel = not D.panel, true, 18, "#ffb030")
 	if D.fps:
-		txt("FPS " + str(Engine.get_frames_per_second()) + " · hare: " + G.hare.node + " → " + G.hare.goal + " · wait " + str(snappedf(G.hare.wait, 0.1)), HW - 90, 128, 13, "#ffb030", "right")
+		txt("FPS " + str(Engine.get_frames_per_second()) + " · hare: " + G.hare.node + " → " + G.hare.goal + " · wait " + str(snappedf(G.hare.wait, 0.1)), HW - 120, 126, 13, R_HOT, "right")
+	if not (D.on or D.god or D.freeze or D.fps or D.panel):
+		return
+	big_btn(HW - 104, 100, 80, 38, "DEV", "dpan", func(): D.panel = not D.panel, true, 16, true, "#ffe46b" if D.panel else "")
 	if not D.panel:
 		return
-	rr(HW - 330, 150, 306, 346, 10, Color(0, 0, 0, 0.85), "#ffb030", 2)
-	var y = 162
-	btn(HW - 318, y, 282, 40, ("GOD: ON" if D.god else "GOD: OFF"), "dpgod", func(): D.god = not D.god, true, 15, "#ffe46b" if D.god else "#ffb030")
-	y += 46
-	for a in [["⏩ +1 hour", func(): G.t = minf(G.t + game.HOUR, game.HOUR * 6 - 1)], ["📄 Finish report", func(): G.typed = game.REPORTS[G.night].length()], ["🧠 Sanity 100 %", func(): G.san = 100.0], ["🧠 Sanity 10 %", func(): G.san = 10.0], ["🐰 Hare to the door", func(): game.hare_go("DOOR")], ["💀 Jumpscare", game.jumpscare]]:
-		btn(HW - 318, y, 282, 40, a[0], "dp" + str(y), a[1], true, 15, "#ffb030")
-		y += 46
+	var x = HW - 284
+	rect(x - 10, 148, 280, 434, Color(0, 0.03, 0.01, 0.92))
+	draw_rect(Rect2(x - 10, 148, 280, 434), C(R_SOFT), false, 2.0)
+	_dev_tog(x, 158, 260, "GOD MODE", "god")
+	_dev_tog(x, 210, 260, "FREEZE HARE", "freeze")
+	var L = [["+1 HOUR", func(): G.t = minf(G.t + game.HOUR, game.HOUR * 6 - 1)], ["FINISH REPORT", func(): G.typed = game.REPORTS[G.night].length()], ["SANITY 100 %", func(): G.san = 100.0], ["SANITY 10 %", func(): G.san = 10.0], ["HARE TO THE DOOR", func(): game.hare_go("DOOR")], ["JUMPSCARE", game.jumpscare]]
+	for i in L.size():
+		big_btn(x, 262 + i * 52, 260, 46, L[i][0], "dp" + str(i), L[i][1], true, 17, true)
 
 # ---------------------------------------------------------------- smrt a konce
 func draw_scare(t: float) -> void:

@@ -49,7 +49,7 @@ var plush: Node3D
 var mini
 var build
 var menu_f := 0.0
-var DEV := {"god": false}
+var DEV := {"god": false, "freeze": false, "on": false, "panel": false}
 var scene_from_extras := false
 ## minihry po dané noci (příběhové pořadí); po 7. noci ještě stavba Cocoy a "tenth"
 const MINI := {1: "show", 2: "hide", 3: "tubes", 4: "rewind", 5: "shutdown", 6: "car", 7: "pit"}
@@ -631,6 +631,8 @@ func play_tick(dt: float) -> void:
 	storm_tick(dt)
 	_hide_tick(dt)
 	if S != "play":
+		return
+	if DEV.freeze:
 		return
 	_dark_tick(dt)
 	if S != "play":

@@ -354,7 +354,7 @@ func draw_menu(t: float) -> void:
 	txt("★ All 7 nights survived" + (" · Custom Night best " + str(cb) + " / 120" if cb > 0 else "") if done else "★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, R_HOT)
 	txt("Secrets " + str(game.st_get("v4_pieces", []).size()) + " / 5", 64, 666, 15, R_SOFT)
 	vhs_osd(game.scene_t)
-	txt("Ver. 2.6.1", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 2.7.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_settings(t: float) -> void:
 	var g = game
@@ -471,9 +471,7 @@ func draw_play(t: float) -> void:
 	txt("🔦 HOLD = LIGHT", HW / 2 - 140, by + 52, 20, "#ffffff", "center")
 	add_btn(HW / 2 - 270, by, 260, 86, "light", func(): pass)
 	btn(HW / 2 + 10, by, 260, 86, "▲ GET OUT" if G.hiding else "▼ UNDER THE BED", "hide", func(): game.set_hide(not G.hiding), true, 20, "#ff6088" if warn != "" and not under else "#a878ff")
-	if game.DEV.god:
-		btn(HW - 200, 100, 80, 40, "🛠 +1h", "dh", func(): G.t = minf(G.t + game.HOUR, game.HOUR * 6 - 0.5), true, 13, "#ffb030")
-		btn(HW - 112, 100, 88, 40, "🛠 6 AM", "d6", func(): G.t = game.HOUR * 6, true, 13, "#ffb030")
+	draw_dev_panel()
 	if not has_touch():
 		txt("A/D or ←/→ turn · SPACE or F hold light · E bed", HW / 2, by - 14, 13, "#8a80a0", "center")
 	subs()
@@ -588,33 +586,152 @@ func draw_finale(t: float) -> void:
 	if st > 3.0:
 		btn(HW / 2 - 130, 560, 260, 50, "MENU", "menu", game.to_menu, true, 18)
 
+var eye_mask: ImageTexture
+## pohled zevnitř hlavy: dva oválné otvory s mřížkou
+func _eye_mask() -> ImageTexture:
+	if eye_mask == null:
+		var im = Image.create(320, 144, false, Image.FORMAT_RGBA8)
+		for y in 144:
+			for x in 320:
+				var a := 1.0
+				for cx in [104.0, 216.0]:
+					var d = Vector2((x - cx) / 58.0, (y - 66.0) / 64.0).length()
+					a = minf(a, smoothstep(0.90, 1.0, d))
+				if a < 1.0 and (x % 20 == 0 or y % 20 == 6):
+					a = maxf(a, 0.62)
+				im.set_pixel(x, y, Color(0.012, 0.006, 0.004, a))
+		eye_mask = ImageTexture.create_from_image(im)
+	return eye_mask
+func _cable(a: Vector2, b: Vector2, c: String, w := 9.0) -> void:
+	var pts = PackedVector2Array()
+	var sag = 26.0 + absf(b.y - a.y) * 0.12
+	for i in 25:
+		var k = i / 24.0
+		pts.append(Vector2(lerpf(a.x, b.x, k), lerpf(a.y, b.y, smoothstep(0, 1, k)) + sin(k * PI) * sag))
+	draw_polyline(pts, C(Color(0, 0, 0, 0.6)), w + 5, true)
+	draw_polyline(pts, C(c), w, true)
+	for i in pts.size():
+		pts[i].y -= w * 0.22
+	draw_polyline(pts, C(Color(1, 1, 1, 0.35)), w * 0.25, true)
+func _plug(p: Vector2, c: String, nm: String, lt: String, left: bool) -> void:
+	rect(p.x - 30, p.y - 26, 60, 52, "#0a0a10")
+	rect(p.x - 26, p.y - 22, 52, 44, "#3a3c46")
+	circle(p.x, p.y, 17, c)
+	circle(p.x, p.y, 9, "#101014")
+	txt(lt, p.x, p.y + 7, 18, "#ffffff", "center")
+	if left:
+		txt(nm, p.x - 42, p.y + 6, 15, "#e8e4d8", "right")
+	else:
+		txt(nm, p.x + 42, p.y + 6, 15, "#e8e4d8")
+
 func draw_build(t: float) -> void:
 	var B = game.build
-	vignette(0.7 + (0.4 if B.ph >= 2 else 0.0))
-	txt("1997 · Dílna herny Voxie's" if B.ph < 2 else "1997 · Uvnitř Cocoy", 20, 30, 15, "#e0b0ff")
-	var g = B.goal()
-	if g != "":
-		rr(HW / 2 - 300, 16, 600, 38, 8, Color(0, 0, 0, 0.6), "#d088ff", 1)
-		txt(g, HW / 2, 42, 17, "#ffffff", "center")
-		txt("Parts: " + str(B.step) + " / 4", HW - 24, 84, 16, "#ffe46b", "right")
-	if B.ph == 2:
-		noise(0.08 + (0.25 if randf() < 0.08 else 0.0))
-	if B.ph == 3:
-		rect(0, 0, HW, HH, Color(0, 0, 0, clampf(B.pt / 1.2, 0, 1)))
+	var m: String = B.mode
+	if m == "inside":
+		draw_texture_rect(_eye_mask(), Rect2(-20 + sin(t * 40) * 16 * B.kick, -14 + sin(t * 31) * 10 * B.kick, HW + 40, HH + 28), false, Color(1, 1, 1, alpha))
+		noise(0.07 + 0.25 * B.kick)
+	elif m == "dark":
+		noise(0.10)
+	vignette(0.55 if B.ph == 0 else 0.9)
+	if m == "card":
+		rect(0, 0, HW, HH, "#000000")
+		noise(0.05)
 		save_()
-		alpha = clampf(B.pt - 1.0, 0, 1)
-		txt("Cocoa, 1997.", HW / 2, 320, 34, "#ffb0d8", "center")
-		txt("První den, kdy ji D. sestavil, se v ní probudila Ema.", HW / 2, 370, 20, "#dddddd", "center")
+		alpha = clampf(B.mt - 0.4, 0, 1)
+		vhs_title("COCOA, 1997", HW / 2, 330, 52, "center")
+		alpha = clampf(B.mt - 1.4, 0, 1)
+		txt("První den, kdy ji D. sestavil, se v ní probudila Ema.", HW / 2, 385, 20, "#dddddd", "center")
 		restore_()
+		return
+	txt("1997 · Dílna herny Voxie's" if B.ph < 2 else "1997 · Uvnitř Cocoy", 24, 36, 16, "#e0b0ff")
+	var si: int = B.step_i()
+	if si >= 0:
+		# postup: pět kroků
+		for i in 5:
+			var x = 24 + i * 34.0
+			rect(x, 48, 28, 8, "#ffe46b" if i < si else ("#d088ff" if i == si else Color(1, 1, 1, 0.18)))
+		vhs_title(str(si + 1) + "  " + B.TITLES[m], 24, 94, 30)
+		txt(B.goal(), HW / 2, 44, 20, "#ffffff", "center")
+	match m:
+		"frame", "suit":
+			var L: Array = B.left()
+			txt("Parts: " + str((6 if m == "frame" else 4) - L.size()) + " / " + str(6 if m == "frame" else 4), HW / 2, 72, 16, "#ffe46b", "center")
+			for d in L:
+				if d != B.held:
+					var p: Vector2 = B.scr(d.slot + Vector3(0, -0.24, 0.3))
+					txt(d.name, p.x, p.y + 6, 15, "#ffe9b8", "center")
+			if B.held != null:
+				var h: Vector2 = B.scr(B._home_c(B.held))
+				ring(h.x, h.y, 46 + 5 * sin(t * 6), Color(0.45, 0.95, 1.0, 0.8), 3)
+			elif B.hint > 3.0 and L.size():
+				# ukázka tahu: šipka od dílu ke stojanu
+				var a: Vector2 = B.scr(L[0].slot)
+				var b: Vector2 = B.scr(B._home_c(L[0]))
+				var k = fmod(t * 0.7, 1.0)
+				var q = a.lerp(b, smoothstep(0, 1, k))
+				line(a.x, a.y, b.x, b.y, Color(0.45, 0.95, 1.0, 0.25), 3)
+				circle(q.x, q.y, 14, Color(0.45, 0.95, 1.0, 0.8 * (1.0 - k)))
+		"bolts":
+			for i in B.bolts.size():
+				var b = B.bolts[i]
+				var p: Vector2 = B.scr(b.p)
+				if b.ok:
+					circle(p.x, p.y, 10, "#50e070")
+					continue
+				var on: bool = i == B.bolt_i
+				ring(p.x, p.y, 30 if not on else 46, "#ff4a3a" if b.bad > 0 else Color(1, 1, 1, 0.45 + 0.25 * sin(t * 5 + i)), 3)
+				if on:
+					draw_arc(p, 46, -PI / 2 + TAU * 0.68, -PI / 2 + TAU * 0.92, 24, C("#50e070"), 12, true)
+					draw_arc(p, 46, -PI / 2, -PI / 2 + TAU * b.v, 40, C("#ffe46b"), 6, true)
+					if b.v > 0.66:
+						txt("LET GO!", p.x, p.y - 62, 22, "#50e070" if b.v < 0.92 else "#ff4a3a", "center")
+				else:
+					circle(p.x, p.y, 5, "#ffe46b")
+		"wires":
+			var b: Rect2 = B.board()
+			rect(b.position.x - 6, b.position.y - 6, b.size.x + 12, b.size.y + 12, "#050508")
+			rect(b.position.x, b.position.y, b.size.x, b.size.y, Color(0.09, 0.16, 0.13, 0.94))
+			for i in 9:
+				line(b.position.x + 200 + i * 40, b.position.y + 16, b.position.x + 200 + i * 40, b.end.y - 16, Color(0.4, 0.8, 0.5, 0.07), 2)
+			for q in [Vector2(16, 16), Vector2(b.size.x - 16, 16), Vector2(16, b.size.y - 16), Vector2(b.size.x - 16, b.size.y - 16)]:
+				circle(b.position.x + q.x, b.position.y + q.y, 8, "#8c9098")
+				line(b.position.x + q.x - 5, b.position.y + q.y - 5, b.position.x + q.x + 5, b.position.y + q.y + 5, "#202028", 2)
+			for i in 5:
+				_plug(B.wire_l(i), B.WC[i], B.WN[i], B.LV[i], true)
+				var o := 0
+				for j in 5:
+					if B.wires[j].b == i:
+						o = j
+				_plug(B.wire_r(i), B.WC[o], "", B.LV[o], false)
+				circle(B.wire_r(i).x + 62, B.wire_r(i).y, 8, "#50e070" if B.wires[o].ok else "#5a1a1a")
+			for i in 5:
+				if B.wires[i].ok:
+					_cable(B.wire_l(i), B.wire_r(B.wires[i].b), B.WC[i])
+			if B.wire_i >= 0:
+				_cable(B.wire_l(B.wire_i), B.finger, B.WC[B.wire_i])
+		"power":
+			var c = Vector2(HW - 210, HH / 2 + 20)
+			rr(c.x - 160, c.y - 190, 320, 300, 0, Color(0.05, 0.02, 0.08, 0.86), "#d088ff", 2)
+			txt("VOLTAGE", c.x, c.y - 158, 18, "#ffe46b", "center")
+			draw_arc(c, 110, PI, TAU, 40, C("#2a2430"), 26, true)
+			draw_arc(c, 110, PI * 1.55, PI * 1.82, 24, C("#50e070"), 26, true)
+			draw_arc(c, 110, PI * 1.93, TAU, 12, C("#ff4a3a"), 26, true)
+			var a: float = PI * (1.0 + B.volt)
+			line(c.x, c.y, c.x + cos(a) * 118, c.y + sin(a) * 118, "#ffffff", 5)
+			circle(c.x, c.y, 11, "#d088ff")
+			txt("CHARGE " + str(int(B.charge * 100)) + " %", c.x, c.y + 44, 18, "#ffffff", "center")
+			rect(c.x - 130, c.y + 60, 260, 20, "#1a1420")
+			rect(c.x - 130, c.y + 60, 260 * B.charge, 20, "#ffe46b")
+			rr(c.x - 130, c.y + 126, 260, 84, 0, Color(0.45, 0.1, 0.1, 0.9) if B.pressing else Color(0.2, 0.1, 0.3, 0.8), "#ffffff" if B.pressing else "#d088ff", 3)
+			txt("⚡ HOLD", c.x, c.y + 178, 28, "#ffffff", "center")
+		"inside":
+			if B.mt > 9.0 and B.struggles < 4:
+				save_()
+				alpha = 0.6 + 0.4 * sin(t * 5)
+				txt("TAP TO MOVE", HW / 2, 120, 30, "#ffb0d8", "center")
+				restore_()
 	subs()
-	if B.ph == 0:
-		var by = HH - 104
-		for b in [["◀", "ml", 24], ["▶", "mr", 160]]:
-			rr(b[2], by, 120, 80, 12, Color(0.2, 0.1, 0.3, 0.55), "#d088ff", 2)
-			txt(b[0], b[2] + 60, by + 52, 34, "#ffffff", "center")
-			add_btn(b[2], by, 120, 80, b[1], func(): pass)
-		btn(HW - 170, by, 146, 80, "✋", "ma", B.act, true, 30)
-	btn(HW - 170, 20, 150, 40, "PŘESKOČIT ▶", "bskip", func(): B.done = true, true, 14)
+	btn(HW - 170, 20, 150, 40, "PŘESKOČIT ▶", "bskip", B.skip, true, 14)
 
 # ---------------------------------------------------------------- Extras a Dev
 func draw_extras(t: float) -> void:
@@ -728,20 +845,86 @@ func draw_custom(t: float) -> void:
 		"chars": [["vox", "NIGHTMARE VOXIE", "res://ui/cn_vox.png", ""], ["bun", "NIGHTMARE HOLLOW BUNNY", "res://ui/cn_bun.png", ""], ["dn", "DARK NIGHTTIME", "res://ui/cn_dn.png", ""]],
 		"tog": [["WEAK FLASHLIGHT", "weakBat"], ["HEAVY STORM", "storm"], ["NO LULLABY", "noLull"]]})
 
+## DEV: stejné rozložení jako v prvním díle
+var dev_msg := ""
+var dev_msgT := 0.0
+func _dev_ok(s: String) -> void:
+	dev_msg = s
+	dev_msgT = 2.0
+	game.audio.sfx("click")
+func _dev_tog(x: float, y: float, w: float, label: String, key: String) -> void:
+	var on: bool = game.DEV[key]
+	big_btn(x, y, w, 46, label + ": " + ("ON" if on else "OFF"), "d" + key, func():
+		game.DEV[key] = not game.DEV[key]
+		_dev_ok(label + (" ON" if game.DEV[key] else " OFF")), true, 17, true, "#ffe46b" if on else "")
+func _dev_row(y: float, head: String, L: Array, cols: int) -> void:
+	txt(head, HW / 2 - 560, y, 16, R_SOFT)
+	var w = (1120.0 - (cols - 1) * 10) / cols
+	for i in L.size():
+		big_btn(HW / 2 - 560 + (i % cols) * (w + 10), y + 10 + (i / cols) * 52, w, 44, L[i][0], "dr" + str(int(y)) + "_" + str(i), L[i][1], true, 15, true)
 func draw_devmenu(t: float) -> void:
-	rect(0, 0, HW, HH, Color(0.03, 0.0, 0.06, 0.92))
+	rect(0, 0, HW, HH, Color(0.03, 0.0, 0.06, 0.94))
 	noise(0.05)
 	vignette(0.6)
-	vhs_title("DEV", 60, 76, 46)
-	vhs_line(60, 92, 420)
-	var on: bool = game.DEV.god
-	btn(60, 120, 420, 54, ("☑ " if on else "☐ ") + "😇 GOD MODE (nothing kills you, endless battery)", "dgod", func(): game.DEV.god = not game.DEV.god, true, 15, "#ffe46b" if on else "")
-	btn(60, 186, 420, 54, "🔓 Unlock all 7 nights", "dunl", func():
+	var x = HW / 2 - 560
+	vhs_title("DEV TOOLS", x, 66, 42)
+	vhs_line(x, 80, 1120)
+	_dev_tog(x, 98, 272, "IN-GAME PANEL", "on")
+	_dev_tog(x + 282, 98, 273, "GOD MODE", "god")
+	_dev_tog(x + 565, 98, 273, "FREEZE ENEMIES", "freeze")
+	big_btn(x + 848, 98, 272, 46, "UNLOCK ALL", "dunl", func():
 		game.st_set("v4_night", 7)
 		game.st_set("v4_end", true)
-		game.audio.sfx("chime", 0.5), true, 16)
-	txt("In game: 🛠 buttons top right = +1 hour / finish the night.", 60, 290, 15, "#cccccc")
-	btn(60, 652, 200, 48, "← MENU", "back", game.to_menu, true, 18)
+		_dev_ok("everything unlocked"), true, 17, true)
+	var N := []
+	for n in range(1, 8):
+		N.append(["NIGHT " + str(n), func():
+			game.DEV.on = true
+			game.start_night(n)])
+	N.append(["CUSTOM", func():
+		game.S = "custom"
+		game.scene_t = 0.0])
+	_dev_row(176, "START A NIGHT", N, 8)
+	var M := []
+	for q in [["THE SHOW", "show"], ["HIDE AND SEEK", "hide"], ["THE PIPES", "tubes"], ["DRAWING", "rewind"], ["OUT OF ORDER", "shutdown"], ["THE CAR", "car"], ["THE BALL PIT", "pit"], ["TEN CANDLES", "tenth"], ["NINE CANDLES", "birthday"], ["DOLLHOUSE", "dollhouse"], ["PLUSH COCOA", "plush"], ["THE PARTNER", "partner"], ["THE KEY", "key"], ["SIDE B", "tape"], ["GOOD NIGHT, EMA", "goodnight"]]:
+		M.append([q[0], func(): play_scene(q[1])])
+	_dev_row(262, "MINIGAMES AND SECRETS", M, 5)
+	_dev_row(454, "SCENES AND ENDINGS", [["HOLLOW BUNNY", func(): play_scene("d4")], ["YOUR FAULT", func(): play_scene("d7")], ["D. BUILDS COCOA", func(): play_scene("build")], ["ENDING", func():
+		game.new_night(7)
+		game.S = "end"
+		game.scene_t = 0.0], ["RESET PROGRESS", func():
+		for k in ["v4_night", "v4_end", "v4_pieces", "v4_tape", "v4_good", "v4_cn_best", "v4_cn_stars", "v4_custom"]:
+			game.store.erase(k)
+		game.st_set("v4_night", 1)
+		_dev_ok("progress reset")]], 5)
+	txt("In the game: tap the DEV button in the top right corner.", x, 560, 16, "#cccccc")
+	if dev_msgT > 0:
+		dev_msgT -= game.get_process_delta_time()
+		txt("✓ " + dev_msg, HW / 2, 600, 20, R_HOT, "center")
+	big_btn(x, 640, 220, 50, "← MENU", "back", game.to_menu, true, 18)
+
+func draw_dev_panel() -> void:
+	var D = game.DEV
+	var G = game.G
+	if not (D.on or D.god or D.freeze):
+		return
+	big_btn(HW - 104, 100, 80, 38, "DEV", "dpan", func(): D.panel = not D.panel, true, 16, true, "#ffe46b" if D.panel else "")
+	if not D.panel:
+		return
+	var x = HW - 284
+	rect(x - 10, 148, 280, 330, Color(0.03, 0.0, 0.06, 0.9))
+	draw_rect(Rect2(x - 10, 148, 280, 330), C(R_SOFT), false, 2.0)
+	_dev_tog(x, 158, 260, "GOD MODE", "god")
+	_dev_tog(x, 210, 260, "FREEZE ENEMIES", "freeze")
+	var L = [["+1 HOUR", func(): G.t = minf(G.t + game.HOUR, game.HOUR * 6 - 0.5)], ["6:00 AM", func(): G.t = game.HOUR * 6], ["FULL BATTERY", func():
+		G.bat = 100.0
+		G.batLock = false], ["JUMPSCARE", func():
+		var g = D.god
+		D.god = false
+		game.jumpscare("bun")
+		D.god = g]]
+	for i in 4:
+		big_btn(x, 262 + i * 52, 260, 46, L[i][0], "dp" + str(i), L[i][1], true, 17, true)
 
 # ---------------------------------------------------------------- vstup
 func has_touch() -> bool:
@@ -783,6 +966,10 @@ func _down(id: int, p: Vector2) -> void:
 			game.build.hold = -1 if b.id == "ml" else 1
 		light_id = id
 		return
+	if game.S == "build" and b == null:
+		game.build.press(p)
+		light_id = id
+		return
 	if b and b.id == "light":
 		game.G.light = true
 		light_id = id
@@ -797,6 +984,10 @@ func _down(id: int, p: Vector2) -> void:
 	if game.S == "play" or game.S == "extras":
 		drag = {"id": id, "x": p.x, "y": p.y, "p": p}
 func _move(id: int, p: Vector2) -> void:
+	if game.S == "build":
+		if id == light_id:
+			game.build.move(p)
+		return
 	if game.S == "settings":
 		var b = _hit(p)
 		if b and str(b.id).begins_with("sl_") and b.id != last_sl:
@@ -825,6 +1016,8 @@ func _up(id: int) -> void:
 			game.tap_room(up_p * HK)
 		drag = null
 	if light_id == id:
+		if game.S == "build" and game.build.pressing:
+			game.build.release(up_p)
 		game.mini.hold = 0
 		game.build.hold = 0
 		if game.G:

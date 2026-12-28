@@ -42,7 +42,7 @@ var desk_lamp: OmniLight3D
 var screen_mat: StandardMaterial3D
 var red_light: OmniLight3D
 var coffee_led: MeshInstance3D
-var DEV := {"god": false, "freeze": false, "fps": false, "panel": false}
+var DEV := {"god": false, "freeze": false, "fps": false, "on": false, "panel": false}
 var CUST := {"hare": 10, "sv": 5, "sd": 5, "vx": 5}
 const CN := preload("res://scripts/cn.gd")
 const CN_PRESETS := [["CUSTOM", {}], ["THE OLD SUIT", {"hare": 30, "sv": 0, "sd": 0, "vx": 0}], ["SHADOWS", {"hare": 0, "sv": 25, "sd": 25, "vx": 0}], ["PROTECT THE BEAR", {"hare": 15, "sv": 0, "sd": 0, "vx": 30}],

@@ -27,6 +27,19 @@ var fired := {}
 const Y := 0.84
 func _model(n: String) -> Node3D:
 	return load("res://models/%s.glb" % n).instantiate()
+## v modelu těla zůstala zapečená ještě jedna hlava (povrch s ušima) → vynechat
+func _no_head(n: Node3D) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+		var out = ArrayMesh.new()
+		for i in mi.mesh.get_surface_count():
+			var ab = AABB(mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX][0], Vector3.ZERO)
+			for v in mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				ab = ab.expand(v)
+			if ab.position.z < -0.8:
+				continue
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mi.mesh.surface_get_arrays(i))
+			out.surface_set_material(out.get_surface_count() - 1, mi.mesh.surface_get_material(i))
+		mi.mesh = out
 func build_scene() -> void:
 	cuts = [8.0, 13.5, 23.0, 33.0, 43.5]
 	# Cocoa: tělo a hlava zvlášť
@@ -34,7 +47,9 @@ func build_scene() -> void:
 	add_child(cocoa)
 	cocoa.position = Vector3(3.2, Y, -24.6)
 	cocoa.scale = Vector3.ONE * 1.12
-	cocoa.add_child(_model("v1_cocoa_telo"))
+	var body = _model("v1_cocoa_telo")
+	_no_head(body)
+	cocoa.add_child(body)
 	c_head = _model("v1_cocoa_hlava")
 	cocoa.add_child(c_head)
 	c_head.position = Vector3(-0.02, 0.97, 0)
