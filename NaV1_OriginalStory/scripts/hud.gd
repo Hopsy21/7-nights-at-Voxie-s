@@ -296,7 +296,7 @@ func _draw() -> void:
 	var g = game
 	var t: float = g.t_now
 	var sc: String = g.scene_
-	if sc in ["bsod", "eggend", "dayend", "loading", "intro", "dead", "win", "ending", "mini", "secret", "news"]:
+	if sc in ["bsod", "eggend", "dayend", "loading", "intro", "dead", "win", "ending", "secret", "news"] or (sc == "mini" and mini3 == null):
 		rect(0, 0, HW, HH, "#000000")
 	if sc == "loading":
 		pass
@@ -746,7 +746,7 @@ func draw_menu(t: float) -> void:
 	if game.st_get("voxies_secret", false):
 		txt("🪓 Secret ending: Liberation", 64, 664, 17, "#ff6b6b")
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.5.0", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.6.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_warning(t: float) -> void:
 	rect(0, 0, HW, HH, "#0a0a0c")
@@ -1332,7 +1332,7 @@ func draw_dev_menu(t: float) -> void:
 	scanlines()
 	var cx = HW / 2
 	txt("🛠 DEV TOOLS", cx, 80, 44, "#5dff8a", "center")
-	txt("7 Night's at Voxie's 1 v3.1.0 · for creators and testing", cx, 110, 16, "#9fffb8", "center")
+	txt("7 Nights at Voxie's 1 v3.6.0 · for creators and testing", cx, 110, 16, "#9fffb8", "center")
 	big_btn(cx - 420, 140, 400, 50, "IN-GAME DEV PANEL: " + ("ON" if DEV.on else "OFF"), "dvon", func():
 		DEV.on = not DEV.on
 		game.st_set("voxies_dev", DEV.on), true, 18)
@@ -1344,19 +1344,19 @@ func draw_dev_menu(t: float) -> void:
 		game.st_set("voxies_fire", true)
 		game.beaten = true
 		game.st_set("voxies_beaten", true), "unlocked"), true, 18)
-	txt("Spustit noc:", cx - 420, 230, 18, "#9fffb8")
+	txt("Start a night:", cx - 420, 230, 18, "#9fffb8")
 	for n in range(1, 9):
 		var nn = n
 		big_btn(cx - 420 + (n - 1) * 104, 242, 96, 46, "CUSTOM" if n == 8 else "NIGHT " + str(n), "dvn" + str(n), func():
 			DEV.on = true
 			game.new_game(nn), true, 16)
-	txt("Minihry:", cx - 420, 330, 18, "#9fffb8")
-	var ms = [2, 3, 4, 5]
-	for i in 4:
+	txt("Minigames:", cx - 420, 330, 18, "#9fffb8")
+	var ms = [2, 3, 9, 4, 5, 6, 7]
+	for i in 7:
 		var n: int = ms[i]
-		big_btn(cx - 420 + i * 210, 342, 200, 46, String(game.T.MINIS[str(n)].title).replace("ARCHIV 1997 · ", ""), "dvm" + str(n), func():
+		big_btn(cx - 420 + i * 120, 342, 112, 46, String(game.T.MINIS[str(n)].title).get_slice(" · ", 1), "dvm" + str(n), func():
 			start_mini(n)
-			M.extras = true, true, 15)
+			M.extras = true, true, 13, true)
 	txt("Endings and scenes:", cx - 420, 430, 18, "#9fffb8")
 	big_btn(cx - 420, 442, 270, 46, "SECRET ENDING", "dvs", func():
 		game.scene_ = "secret"
@@ -1474,18 +1474,18 @@ func draw_extras(t: float) -> void:
 		txt("Voxie: Stage → Main Hall → Corridor/Restrooms → West Hall", x + 20, 440, 15, "#ffb3f0")
 		txt("Cocoa: Arcade → Kitchen/Corridor → East Hall", x + 20, 466, 15, "#ffd2b0")
 	elif EX.page == "mini":
-		var ms = [2, 3, 4, 5, 6, 7]
-		for i in 6:
+		var ms = [2, 3, 9, 4, 5, 6, 7]
+		for i in 7:
 			var n: int = ms[i]
-			var y = 100.0 + i * 100
+			var y = 92.0 + i * 88
 			var D: Dictionary = game.T.MINIS[str(n)]
-			rect(120, y, HW - 240, 88, Color(0.12, 0.03, 0.18, 0.6))
-			draw_rect(Rect2(120, y, HW - 240, 88), C(Color(0.85, 0.85, 0.85, 0.5)), false, 2.0)
-			vhs_text(D.title, 150, y + 34, 22)
+			rect(120, y, HW - 240, 80, Color(0.12, 0.03, 0.18, 0.6))
+			draw_rect(Rect2(120, y, HW - 240, 80), C(Color(0.85, 0.85, 0.85, 0.5)), false, 2.0)
+			vhs_text(D.title, 150, y + 30, 21)
 			var ls = wrapt(D.intro, HW - 600, 15)
 			for k in mini(2, ls.size()):
-				txt(ls[k], 150, y + 58 + k * 20, 15, "#cccccc")
-			big_btn(HW - 330, y + 18, 180, 52, "▶ PLAY", "exm" + str(n), func():
+				txt(ls[k], 150, y + 52 + k * 19, 15, "#cccccc")
+			big_btn(HW - 330, y + 14, 180, 52, "▶ PLAY", "exm" + str(n), func():
 				start_mini(n)
 				M.extras = true, true, 18)
 	elif EX.page == "song":
@@ -1520,10 +1520,21 @@ func draw_extras(t: float) -> void:
 func start_mini(n: int) -> void:
 	game.audio.stop_menu_song()
 	var D: Dictionary = game.T.MINIS[str(n)]
-	M = {"hero": D.hero, "shake": 0.0, "blood": 0.0, "drips": [], "n": n, "def": D, "x": 120.0, "i": 0, "msg": D.intro, "msgT": 5.0, "phase": "play", "endT": 0.0, "dir": 0, "walk": 0.0, "hold": null, "keys": {}, "extras": false, "sl": null}
+	M = {"hero": D.get("hero", ""), "shake": 0.0, "n": n, "def": D, "x": 120.0, "i": 0, "msg": D.intro, "msgT": 5.0, "phase": "play", "endT": 0.0, "dir": 0, "walk": 0.0, "hold": null, "keys": {}, "extras": false}
+	stop_mini()
 	game.scene_ = "mini"
 	game.scene_t = 0.0
+	if n == 9:              # animace na staré kazetě (3D), ostatní minihry jsou 2D
+		mini3 = preload("res://scripts/mini3.gd").new()
+		mini3.start(game, self, n)
+		return
 	game.audio.start_chip()
+
+var mini3 = null
+func stop_mini() -> void:
+	if mini3:
+		mini3.stop()
+		mini3 = null
 
 func _mini_dir() -> int:
 	var d: int = M.hold.dir if M.hold else 0
@@ -1533,71 +1544,35 @@ func _mini_dir() -> int:
 		d = 1
 	return d
 
-func sl_update(dt: float) -> void:
-	if M.sl == null:
-		M.sl = {"ph": "walk", "t": 0.0, "dark": 0.0, "maxX": M.x, "turned": false, "gx": 0.0}
-	var S: Dictionary = M.sl
-	S.t += dt
-	if S.ph == "walk":
-		var d = _mini_dir()
-		M.dir = d
-		M.x = clampf(M.x + d * 240 * dt, 60, M.def.len - 200)
-		if d != 0:
-			M.walk += dt * 10
-		S.maxX = maxf(S.maxX, M.x)
-		S.dark = clampf(((S.maxX - 120) / (M.def.len - 320) - 0.2) / 0.55, 0, 1)
-		if S.dark >= 1:
-			S.ph = "eyes"
-			S.t = 0.0
-			S.gx = M.x + 90
-			M.dir = 0
-			game.audio.stop_chip()
-			game.audio.sfx("sl_drone")
-	elif S.ph == "eyes":
-		if S.t > 1.4:
-			S.ph = "turn"
-			S.t = 0.0
-			S.turned = true
-	elif S.ph == "turn":
-		if S.t > 0.9:
-			S.ph = "glitch"
-			S.t = 0.0
-			game.audio.sfx("sl_glitch")
-	elif S.ph == "glitch":
-		if S.t > 1.1:
-			S.ph = "black"
-			S.t = 0.0
-	elif S.ph == "black":
-		if S.t > 1.2:
-			M.phase = "end"
-			M.endT = 10.0
-
 func mini_update(dt: float) -> void:
 	if not M:
 		return
-	M.msgT -= dt
-	if M.phase == "play" and M.def.get("sl", false):
-		sl_update(dt)
+	if mini3 and M.phase == "play":
+		mini3.tick(dt)
+		if mini3.done:
+			M.phase = "end"
+			M.endT = 10.0 if mini3.skipped else 0.0
+			stop_mini()
 		return
+	M.msgT -= dt
 	if M.phase == "play":
 		var d = _mini_dir()
 		M.dir = d
-		M.x = clampf(M.x + d * 240 * dt, 60, M.def.len - 60)
+		var x0: float = M.x
+		M.x = clampf(M.x + d * 215 * dt, 60, M.def.len - 60)
+		M.dist = M.get("dist", 0.0) + absf(M.x - x0)
+		M.mv = absf(M.x - x0) > 0.01
 		if d != 0:
-			M.walk += dt * 10
+			M.face = d
+		_mini_npc(dt)
 		var g = M.def.goals[M.i] if M.i < M.def.goals.size() else null
-		if g and absf(M.x - g.x) < 46:
+		if g and M.x > g.x - 95 and M.x < g.x + 120:
 			M.msg = g.text
 			M.msgT = 4.5
 			M.i += 1
-			if g.has("become"):
-				M.hero = g.become
-				game.audio.sfx("clank")
-				game.audio.sfx("clank")
+			M.act = M.i - 1
 			if g.has("shake"):
 				M.shake = g.shake
-				if M.def.bg == "backstage":
-					M.blood = minf(1, M.blood + g.shake * 0.5)
 				for k in 3:
 					game.say_later(k * 0.22, func(): game.audio.sfx("clank", randf_range(-0.5, 0.5)))
 				game.audio.sfx("mini_shake")
@@ -1612,174 +1587,116 @@ func mini_update(dt: float) -> void:
 	else:
 		M.endT += dt
 
-func sprite(kind: String, x: float, y: float, c, t: float, f := 1.0) -> void:
-	var P = 6.0 * f
-	var R = func(a: float, b: float, w: float, h: float, col): px(x + a * P, y + b * P, w * P, h * P, col)
-	var st = 1 if sin(t) > 0 else 0
-	match kind:
-		"voxie":
-			R.call(-4, -24, 3, 3, "#5a3716"); R.call(1, -24, 3, 3, "#5a3716"); R.call(-4, -22, 8, 7, "#8a5a2b"); R.call(-3, -20, 2, 2, "#ffffff"); R.call(1, -20, 2, 2, "#ffffff"); R.call(-1, -17, 2, 1, "#2a1608"); R.call(-4, -15, 8, 8, "#8a5a2b"); R.call(-2, -14, 4, 1, "#ff2bd6"); R.call(-2, -12, 4, 4, "#d6a064")
-			R.call(-3, -7, 2, 7 - st, "#8a5a2b"); R.call(1, -7, 2, 6 + st, "#8a5a2b")
-		"bunny":
-			R.call(-3, -30, 2, 8, "#7a4a2a"); R.call(1, -30, 2, 8, "#7a4a2a"); R.call(-4, -22, 8, 7, "#9a6238"); R.call(-3, -20, 2, 2, "#111111"); R.call(1, -20, 2, 2, "#111111"); R.call(-1, -17, 2, 1, "#5a2a1a"); R.call(-3, -15, 6, 1, "#ffffff"); R.call(-3, -14, 6, 7, "#9a6238")
-			R.call(-3, -7, 2, 7 - st, "#9a6238"); R.call(1, -7, 2, 6 + st, "#9a6238")
-		"guard":
-			R.call(-3, -23, 6, 2, "#1a2a5a"); R.call(-3, -21, 6, 5, "#e0b090"); R.call(-2, -19, 1, 1, "#111111"); R.call(1, -19, 1, 1, "#111111"); R.call(-4, -16, 8, 9, "#2a3a7a"); R.call(-1, -15, 2, 1, "#ffe46b")
-			R.call(-3, -7, 2, 7 - st, "#1a1a2a"); R.call(1, -7, 2, 6 + st, "#1a1a2a")
-			draw_colored_polygon(PackedVector2Array([Vector2(x + 4 * P, y - 13 * P), Vector2(x + 60 * P, y - 30 * P), Vector2(x + 60 * P, y + 2 * P)]), C(Color(1, 0.95, 0.77, 0.18)))
-		"man":
-			R.call(-3, -25, 6, 2, "#3a2412"); R.call(-3, -23, 6, 6, "#e0b090"); R.call(-2, -21, 1, 1, "#111111"); R.call(1, -21, 1, 1, "#111111"); R.call(-3, -21, 6, 1, Color(0, 0, 0, 0.4)); R.call(-1, -18, 2, 1, "#a05040"); R.call(-4, -17, 8, 10, "#2a7a4a"); R.call(-1, -16, 2, 1, "#ffe46b")
-			R.call(-3, -7, 2, 7 - st, "#2a2a3a"); R.call(1, -7, 2, 6 + st, "#2a2a3a")
-		"suit":
-			R.call(-6, -2, 12, 2, "#333333"); R.call(-1, -6, 2, 4, "#555555"); R.call(-4, -24, 3, 3, "#4a2e12"); R.call(1, -24, 3, 3, "#4a2e12"); R.call(-4, -22, 8, 7, "#6a4420"); R.call(-3, -20, 2, 2, "#111111"); R.call(1, -20, 2, 2, "#111111"); R.call(-4, -15, 8, 9, "#6a4420"); R.call(-2, -14, 4, 1, "#a01a8a")
-			for i in 4:
-				R.call(-3 + i * 2, -12 + (i % 2) * 3, 1, 1, "#c0c0c0")
-		"squirm":
-			R.call(-2, -28, 4, 3, "#ff2bd6"); R.call(-1, -31, 2, 3, "#ffe46b"); R.call(-4, -25, 8, 8, "#37c8a3"); R.call(-3, -23, 2, 2, "#111111"); R.call(1, -23, 2, 2, "#111111"); R.call(-2, -19, 4, 1, "#ffffff"); R.call(-3, -17, 6, 6, "#2aa184"); R.call(-3, -11, 6, 2, "#37c8a3"); R.call(-3, -9, 6, 2, "#2aa184")
-			R.call(-3, -7, 2, 7 - st, "#2aa184"); R.call(1, -7, 2, 6 + st, "#2aa184")
-			R.call(3, -14, 5, 5, "#8a5a2b"); R.call(7, -18, 2, 5, "#6a4420"); R.call(4, -13, 2, 2, "#2a1608")
-		"guitar":
-			R.call(-3, -12, 6, 6, "#ff8bea"); R.call(-1, -10, 2, 2, "#2a1608"); R.call(2, -18, 2, 7, "#ff8bea"); R.call(2, -20, 3, 2, "#d64bb0")
-		"note":
-			R.call(-1, -22, 1, 12, "#7ff4ff"); R.call(-1, -22, 4, 2, "#7ff4ff"); R.call(-3, -12, 3, 3, "#7ff4ff"); R.call(2, -10, 3, 3, "#ff8bea"); R.call(4, -20, 1, 10, "#ff8bea")
-		"pizza":
-			R.call(-6, -14, 12, 2, "#dddddd"); R.call(-5, -16, 10, 2, "#ffb000"); R.call(-4, -16, 2, 1, "#d01020"); R.call(1, -16, 2, 1, "#d01020"); R.call(-1, -14, 2, 14, "#6a4a2a")
-		"chip":
-			R.call(-4, -16, 8, 8, "#1a3a2a"); R.call(-2, -14, 4, 4, "#37c8a3"); R.call(-1, -13, 2, 1, "#ffffff")
-			for i in 4:
-				R.call(-5, -15 + i * 2, 1, 1, "#c0c0c0"); R.call(4, -15 + i * 2, 1, 1, "#c0c0c0")
-			R.call(-1, -8, 2, 8, "#333333")
-		"camera":
-			R.call(-4, -30, 8, 5, "#2a2a33"); R.call(4, -29, 3, 3, "#15151c"); R.call(5, -28, 1, 1, "#ff3b3b" if sin(t * 3) > 0 else "#660000"); R.call(-1, -25, 2, 25, "#22222a")
-		"fire":
-			R.call(-6, -4, 12, 4, "#3a2a1a")
-			for i in 5:
-				var fh = 6 + int(absf(sin(t * 4 + i * 1.7)) * 8)
-				R.call(-5 + i * 2, -4 - fh, 2, fh, "#ff6b00" if i % 2 == 0 else "#ffb000")
-			R.call(-2, -12, 4, 8, "#ffe46b")
-		"burnt":
-			R.call(-4, -24, 3, 3, "#1a120a"); R.call(1, -24, 3, 3, "#1a120a"); R.call(-4, -22, 8, 7, "#2a1c10"); R.call(-3, -20, 2, 2, "#ff3b3b"); R.call(1, -20, 2, 2, "#111111"); R.call(-1, -17, 2, 1, "#000000"); R.call(-4, -15, 8, 8, "#2a1c10"); R.call(-2, -12, 4, 4, "#17100a"); R.call(-3, -13, 1, 3, "#d01020"); R.call(2, -11, 1, 3, "#37c8a3")
-			R.call(-3, -7, 2, 7 - st, "#2a1c10"); R.call(1, -7, 2, 6 + st, "#2a1c10")
-		"leak":
-			R.call(-8, -70, 16, 2, "#33333d")
-			var kk = fmod(t * 2, 1.0)
-			R.call(0, -68 + kk * 60, 1, 2, "#7ab8ff"); R.call(-3, -1, 6, 1, "#3a5a8a")
-		"kid":
-			R.call(-2, -15, 4, 2, c); R.call(-1, -17, 2, 2, "#ffe46b"); R.call(-2, -13, 4, 4, "#e8b890"); R.call(-1, -12, 1, 1, "#111111"); R.call(1, -12, 1, 1, "#111111"); R.call(-2, -9, 4, 5, c); R.call(-2, -4, 1, 4, "#333333"); R.call(1, -4, 1, 4, "#333333")
-		"cake":
-			R.call(-4, -8, 8, 1, "#dddddd"); R.call(-3, -12, 6, 4, "#ff8bea"); R.call(-3, -12, 6, 1, "#ffffff")
-			for i in 3:
-				R.call(-2 + i * 2, -14, 1, 2, "#ffffff")
-				if sin(t * 3 + i) > -0.5:
-					R.call(-2 + i * 2, -15, 1, 1, "#ffb000")
-			R.call(-1, -8, 2, 8, "#6a4a2a")
-		"cab":
-			R.call(-4, -26, 8, 26, "#1d1a2a"); R.call(-3, -24, 6, 4, hsl(fmod(t * 60, 360), 0.8, 0.55)); R.call(-3, -19, 6, 1, "#ff3b3b")
-		"tube":
-			draw_arc(Vector2(x, y - 14 * P), 10 * P, 0, TAU, 48, C("#3bb2ff"), 3 * P)
-			R.call(-1, -16, 1, 1, "#ffffff"); R.call(1, -16, 1, 1, "#ffffff")
-		"shadow":
-			var a0 = alpha
-			alpha *= 0.85
-			R.call(-5, -26, 3, 3, "#111111"); R.call(2, -26, 3, 3, "#111111"); R.call(-5, -24, 10, 24, "#0a0a0a")
-			alpha = a0
-		"door":
-			R.call(-5, -30, 10, 30, "#3a2a1a"); R.call(-4, -34, 8, 3, "#1a6a2a"); R.call(3, -16, 1, 2, "#ffe46b")
-		"paper":
-			R.call(-12, -10, 24, 2, "#ffd000"); R.call(-4, -6, 8, 6, "#dddddd")
-		"ticket":
-			R.call(-5, -32, 10, 32, "#1a3a6a"); R.call(-6, -34, 12, 2, "#111111"); R.call(-3, -26, 6, 3, "#000000"); R.call(-2, -25, 4, 1, "#ff3b3b"); R.call(-1, -18, 2, 4, "#ffb3d0")
-		"lock":
-			R.call(-5, -30, 10, 30, "#2a2a2a"); R.call(-1, -16, 2, 3, "#ffe46b"); R.call(-4, -34, 8, 3, "#660000")
+## postavy, které jdou s hráčem (follow) nebo ho vedou (lead)
+func _mini_npc(dt: float) -> void:
+	for i in mini(M.i, M.def.goals.size()):
+		var g: Dictionary = M.def.goals[i]
+		if not (g.has("follow") or g.has("lead")):
+			continue
+		var a: Dictionary = M.get_or_add("npc", {}).get_or_add(i, {"x": float(g.x), "dist": 0.0, "mv": false, "face": -1})
+		var to: float = M.x - 150.0 * M.get("face", 1)
+		if g.has("lead"):
+			to = float(M.def.goals[mini(M.i, M.def.goals.size() - 1)].x) + 125.0
+			if a.x - M.x > 330.0:
+				to = a.x            # počká na Emu
+		var dx := clampf(to - a.x, -205.0 * dt, 205.0 * dt)
+		a.mv = absf(to - a.x) > (4.0 if a.mv else 70.0) and M.msgT < 3.4
+		if a.mv:
+			a.x += dx
+			a.dist += absf(dx)
+			a.face = 1 if dx > 0 else -1
+		else:
+			a.face = 1 if M.x > a.x else -1
 
-func sl_draw(cx: float, ground: float, t: float) -> void:
-	var S = M.sl
-	if S == null:
-		return
-	var P = 6.0
-	var gx: float = (M.x + 90 if S.ph == "walk" else S.gx) - cx
-	save_()
-	if not S.turned:
-		translate(gx, 0)
-		scale_(0.62, 1)
-		translate(-gx, 0)
-	tint_k = S.dark
-	sprite("guard", gx, ground, null, M.walk if S.ph == "walk" else 0.0, 1)
-	tint_k = 0.0
-	if S.dark >= 1:
-		for o in [-2, 1]:
-			for i in 3:
-				rect(gx + o * P - i * 2, ground - 19 * P - i * 2, P + i * 4, P + i * 4, Color(1, 0, 0, 0.2))
-			px(gx + o * P, ground - 19 * P, P, P, "#ff0000")
-	restore_()
-	if S.ph == "glitch":
-		for i in 7:
-			rect(0, randf() * HH, HW, 4 + randf() * 30, Color(1, 0, 0, 0.4) if randf() < 0.5 else Color(0, 0, 0, 0.7))
-		noise(0.4)
+const MFW := 224.0
+var mtex := {}
+func mini_tex(n: String) -> Texture2D:
+	if not mtex.has(n):
+		mtex[n] = load("res://ui/mini/" + n + ".png")
+	return mtex[n]
+## snímek z archu: 0–1 stojí, 2–9 chůze, 10–11 mává, 12–13 mluví, 14–17 tančí
+func mini_man(n: String, x: float, y: float, fr: int, flip := false, col := Color.WHITE) -> void:
+	rect(x - 40, y - 7, 80, 9, Color(0, 0, 0, 0.35))
+	draw_texture_rect_region(mini_tex(n), Rect2(round(x - MFW / 2), round(y - 280), -MFW if flip else MFW, 288), Rect2(fr * MFW, 0, MFW, 288), col)
+func mini_idle(t: float, x: float) -> int:
+	return 1 if fmod(t + x * 0.37, 3.2) > 3.0 else 0
+func mini_walk(d: float) -> int:
+	return 2 + int(d / 21.0) % 8
 
 func draw_mini(t: float) -> void:
+	if mini3:
+		mini3.draw(self)
+		return
 	var D: Dictionary = M.def
-	var ground = 560.0
-	var cx = clampf(M.x - HW / 2, 0, D.len - HW)
+	if M.n == 9:
+		rect(0, 0, HW, HH, "#000000")
+		mini_end(D)
+		return
+	var ground := 632.0
+	var cx := clampf(M.x - HW / 2, 0, maxf(0, D.len - HW))
 	rect(0, 0, HW, HH, "#07040c")
 	save_()
 	if M.shake > 0:
 		translate(randf_range(-12, 12) * M.shake, randf_range(-8, 8) * M.shake)
-	var x = -fmod(cx * 0.5, 160.0)
-	while x < HW:
-		if D.bg == "party":
-			px(x + 40, 140, 70, 90, "#2a1640")
-			px(x + 50, 150, 50, 60, ["#ff2bd6", "#7ff4ff", "#ffe46b"][posmod(int(floor((x + cx * 0.5) / 160)), 3)])
-		if D.bg == "arcade":
-			px(x + 30, 260, 60, 180, "#120f20")
-			px(x + 38, 275, 44, 30, hsl(fmod(x + t * 40, 360), 0.7, 0.45 if sin(t * 2 + x) > 0 else 0.25))
-		if D.bg == "backstage":
-			px(x + 10, 90, 150, 10, "#2a2a33"); px(x + 70, 100, 10, 140, "#22222a"); px(x + 30, 400, 60, 60, "#3a2a1a"); px(x + 36, 406, 48, 4, "#5a4a2a")
-		if D.bg == "hall":
-			px(x + 60, 120, 20, 8, "#333333" if sin(t * 9 + x) > 0.7 else "#fff3c4")
-			px(x + 20, 230, 50, 70, "#3b1d6e")
-		x += 160
-	px(0, ground, HW, HH - ground, "#3a1a2a" if D.bg == "party" else "#151020")
-	x = -fmod(cx, 48.0)
-	while x < HW:
-		px(x, ground, 24, 8, "#2a2040")
-		x += 48
+	var bx := -cx
+	for b in D.bg:
+		var tx := mini_tex("bg_" + b)
+		if bx < HW and bx + tx.get_width() > 0:
+			draw_texture_rect(tx, Rect2(round(bx), 0, tx.get_width(), 720), false)
+		bx += tx.get_width()
+	var burn: bool = M.i > 0 and D.goals[M.i - 1].kind == "fire"
 	for i in D.goals.size():
 		var g: Dictionary = D.goals[i]
-		var sx: float = g.x - cx
-		if sx > -100 and sx < HW + 100:
-			sprite(g.kind, sx, ground, g.get("c", "#ffffff"), t, 1)
-			if i == M.i:
-				txt("▼", sx, ground - (200 if g.kind == "bunny" else 230), 22, "#ffe46b", "center")
-	sprite(M.hero, M.x - cx, ground, null, M.walk, 1)
-	if D.get("sl", false):
-		sl_draw(cx, ground, t)
-	if M.blood > 0 and M.hero == "voxie":
-		var hx: float = M.x - cx
-		var P = 6.0
-		var seams = [[-4, -15], [3, -15], [-4, -9], [3, -9], [-1, -16], [0, -22]]
-		for i in mini(seams.size(), ceili(M.blood * seams.size())):
-			var ln = 1 + int(floor(fmod(t * 3 + i * 0.7, 1.0) * 4 * M.blood))
-			px(hx + seams[i][0] * P, ground + seams[i][1] * P, P, P * ln, "#9a0010")
-			px(hx + seams[i][0] * P, ground + seams[i][1] * P, P, P, "#d01020")
-		if randf() < M.blood * 0.25:
-			M.drips.append({"x": M.x + randf_range(-20, 20), "y": ground - 60, "v": 0.0})
-	for d in M.drips:
-		d.v += 0.4
-		d.y = minf(ground, d.y + d.v)
-		px(d.x - cx, d.y, 6, 6, "#a00012")
-	if M.drips.size() > 140:
-		M.drips = M.drips.slice(20)
+		var npc = M.get("npc", {}).get(i)
+		var sx: float = (npc.x if npc else g.x) - cx
+		if sx < -200 or sx > HW + 200:
+			continue
+		var talk: bool = M.msgT > 0.8 and M.get("act", -1) == i
+		if g.kind == "fire":
+			for q in 9:
+				if q < 3 or burn:
+					var ft := mini_tex("i_ohen" + str(int(t * 7 + q) % 2))
+					var fk := (1.6 + 0.6 * sin(q * 2.3) + 0.2 * sin(t * 8 + q)) * (1.5 if burn else 1.0)
+					draw_texture_rect(ft, Rect2(sx - 60 + (q - 1) * 62 - (250 if burn else 0), ground - 80 * fk, 56 * fk, 80 * fk), false)
+		elif g.kind.begins_with("i_"):
+			if i < M.i and g.kind in ["i_cip", "i_kytara", "i_key", "i_paper"]:
+				continue            # sebráno
+			var it := mini_tex(g.kind)
+			var w := it.get_width() * 1.25
+			var h := it.get_height() * 1.25
+			var y0: float = ground - 150 - absf(sin(t * 2.4 + i)) * 14
+			circle(sx, y0 - h / 2, 62 + sin(t * 3) * 4, Color(1, 0.9, 0.42, 0.13))
+			rect(sx - 26, ground - 5, 52, 7, Color(0, 0, 0, 0.3))
+			draw_texture_rect(it, Rect2(sx - w / 2, y0 - h, w, h), false)
+		elif g.kind != "":
+			var fr := mini_idle(t, g.x)
+			if npc and npc.mv:
+				fr = mini_walk(npc.dist)
+			elif talk and g.kind != "father":
+				fr = 12 + int(t * 5) % 2
+			elif g.kind == "squirm" and M.i <= i:
+				fr = 14 + int(t * 6) % 4
+			var col := Color.WHITE
+			if g.has("dim"):
+				col = Color(0.42, 0.40, 0.48) if M.i < D.goals.size() and not (randf() < 0.06 and talk) else Color.WHITE
+			mini_man(g.kind, sx, ground, fr, (npc.face if npc else (1 if M.x > g.x else -1)) < 0, col)
+		if i == M.i:
+			txt("▼", sx, ground - (300 if g.kind != "" and not g.kind.begins_with("i_") else 260) + sin(t * 5) * 6, 30, "#ffe46b", "center")
+	var hx: float = M.x - cx
+	if M.hero == "hlidac":
+		var fd: float = M.get("face", 1)
+		draw_colored_polygon(PackedVector2Array([Vector2(hx + fd * 34, ground - 112), Vector2(hx + fd * 470, ground - 235), Vector2(hx + fd * 470, ground + 6)]), C(Color(1, 0.95, 0.77, 0.13)))
+	mini_man(M.hero, hx, ground, mini_walk(M.get("dist", 0.0)) if M.get("mv", false) else mini_idle(t, 0.0), M.get("face", 1) < 0)
+	if burn:
+		rect(0, 0, HW, HH, Color(1, 0.35, 0.05, 0.12 + 0.05 * sin(t * 11)))
 	restore_()
 	if M.shake > 0.8 and randf() < 0.3:
 		rect(0, 0, HW, HH, Color(0.47, 0, 0, 0.25))
 	scanlines()
 	noise(0.05)
-	vignette(0.8)
+	vignette(0.45)
 	txt(D.title, HW / 2, 50, 26, "#7ff4ff", "center")
-	if D.get("sl", false) and M.sl and M.sl.ph == "black":
-		rect(0, 0, HW, HH, "#000000")
-	elif M.phase == "play":
+	if M.phase == "play":
 		if M.msgT > 0:
 			var ls = wrapt(M.msg, 760, 21)
 			rr(HW / 2 - 400, 80, 800, ls.size() * 28 + 22, 10, Color(0, 0, 0, 0.75))
@@ -1791,36 +1708,33 @@ func draw_mini(t: float) -> void:
 			M.endT = 10.0
 			game.audio.stop_chip(), true, 16)
 	else:
-		rect(0, 0, HW, HH, Color(0, 0, 0, minf(0.85, M.endT * 0.5)))
-		if D.bg == "backstage":
-			var xx = 0
-			while xx < HW:
-				var h = maxf(0, (M.endT * 60 - (xx * 37 % 90)) * (0.4 + (xx * 13 % 7) / 7.0))
-				px(xx, 0, 12, minf(HH * 0.55, h), "#6a000c")
-				px(xx, minf(HH * 0.55, h), 12, 6, "#a00012")
-				xx += 12
-		if randf() < 0.1:
-			noise(0.3)
-		for i in D.end.size():
-			if M.endT > 1 + i * 2.6:
-				var ws = wrapt(D.end[i], 900, 24)
-				for k in ws.size():
-					txt(ws[k], HW / 2, 250 + i * 90 + k * 30, 24, "#ff8bea" if i == D.end.size() - 1 else "#ffffff", "center")
-		if M.endT > 1 + D.end.size() * 2.6:
-			big_btn(HW / 2 - 200, 560, 400, 56, "BACK TO EXTRAS" if M.extras else ("CONTINUE" if M.n == 7 else "START NIGHT " + str(M.n)), "go", func():
-				var n: int = M.n
-				var ex: bool = M.extras
-				M = null
-				game.audio.stop_chip()
-				if ex:
-					game.scene_ = "extras"
-					game.scene_t = 0.0
-					game.audio.start_menu_song()
-				elif n == 7:
-					game.scene_ = "ending"
-					game.scene_t = 0.0
-				else:
-					game.new_game(n))
+		mini_end(D)
+
+func mini_end(D: Dictionary) -> void:
+	rect(0, 0, HW, HH, Color(0, 0, 0, minf(0.85, M.endT * 0.5)))
+	if randf() < 0.1:
+		noise(0.3)
+	for i in D.end.size():
+		if M.endT > 1 + i * 2.6:
+			var ws = wrapt(D.end[i], 900, 24)
+			for k in ws.size():
+				txt(ws[k], HW / 2, 250 + i * 90 + k * 30, 24, "#ff8bea" if i == D.end.size() - 1 else "#ffffff", "center")
+	if M.endT > 1 + D.end.size() * 2.6:
+		big_btn(HW / 2 - 200, 560, 400, 56, "BACK TO EXTRAS" if M.extras else ("CONTINUE" if M.n == 7 else "START NIGHT " + str(7 if M.n == 9 else M.n)), "go", func():
+			var n: int = 7 if M.n == 9 else M.n
+			var last: bool = M.n == 7
+			var ex: bool = M.extras
+			M = null
+			game.audio.stop_chip()
+			if ex:
+				game.scene_ = "extras"
+				game.scene_t = 0.0
+				game.audio.start_menu_song()
+			elif last:
+				game.scene_ = "ending"
+				game.scene_t = 0.0
+			else:
+				game.new_game(n))
 
 func _hit(p: Vector2):
 	for i in range(buttons.size() - 1, -1, -1):

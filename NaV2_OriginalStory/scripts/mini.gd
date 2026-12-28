@@ -1,5 +1,5 @@
 extends RefCounted
-## Sedm miniher ve stylu 1. dílu: pohled z boku, velké pixely (6 px), drž vlevo / vpravo.
+## Sedm miniher ve stylu 1. dílu: pohled z boku, postavičky z ui/mini (minihry/postavicky), drž vlevo / vpravo.
 ## 1 zavírací směna · 2 jiskry · 3 plameny · 4 hasiči · 5 deník (stín za zády) · 6 hraješ za D. · 7 srdce
 const P := 6.0
 const GY := 560.0
@@ -96,7 +96,7 @@ func update(dt: float) -> bool:
 		for f in flames:
 			var d: float = (f.x - x) * face
 			if d > -10 and d < 290:
-				for q in 2: spray.append({"p": Vector2(x + face * 34, GY - 62), "v": Vector2(face * randf_range(430, 640), randf_range(-90, 20)), "l": 0.6})
+				for q in 2: spray.append({"p": Vector2(x + face * 34, GY - 84), "v": Vector2(face * randf_range(430, 640), randf_range(-90, 20)), "l": 0.6})
 				f.hp -= dt * 1.35
 				if randf() < dt * 7: game.audio.sfx("vent", 0.12)
 				if f.hp <= 0:
@@ -236,37 +236,43 @@ func room(k: String, ox: float, cx: float) -> void:
 			var X := ox + (i * 137) % int(RW)
 			b(X, 520 - (i * 31) % 420, 30 + (i * 23) % 60, 12 + (i * 11) % 30, "#050303"); b(X * 1.0, GY - 10 - (i * 7) % 24, 34 + (i * 13) % 50, 34, "#1a1412")
 
+const MAN := {"guard": "hlidac", "fireman": "hasic", "vojtech": "father", "d": "d", "voxie": "voxie", "cocoa": "cocoa", "squirm": "squirm", "burnt": "burnt_voxie", "shadow": "shadow_cocoa", "ghostv": "shadow_voxie"}
+const ITEM := {"keys": "i_key", "page": "i_paper", "can": "i_kanystr"}
+const BIG := {"cab": 1.5, "breaker": 1.35, "monitor": 1.35, "door": 1.45, "doorsign": 1.45, "table": 1.25, "ext": 1.3, "torch": 1.3, "guitar": 1.3}
+const MK := 0.86             # měřítko postaviček
+var tex := {}
+func T(k: String) -> Texture2D:
+	if not tex.has(k): tex[k] = load("res://ui/mini/" + k + ".png")
+	return tex[k]
+## snímek z archu: 0–1 stojí, 2–9 chůze, 10–11 mává, 12–13 mluví, 14–17 tančí
+func man(k: String, X: float, Y: float, fr: int, f := 1) -> void:
+	var w := 224.0 * MK
+	h.rect(X - 34, Y - 5, 68, 8, Color(0, 0, 0, 0.35))
+	h.draw_texture_rect_region(T(MAN[k]), Rect2(round(X - w / 2), round(Y - 281 * MK), w * f, 288 * MK), Rect2(fr * 224, 0, 224, 288))
+func still(X: float) -> int:
+	return 1 if fmod(t + X * 0.0037, 3.2) > 3.0 else 0
+func walking(d: float) -> int:
+	return 2 + int(d / PI * 4.0) % 8
+
 func spr(k: String, X: float, Y: float, tt: float, f := 1) -> void:
-	if X < -140 or X > h.HW + 140: return
-	var st := 1 if sin(tt) > 0 else 0
+	if X < -180 or X > h.HW + 180: return
+	if MAN.has(k):               # tt: 0 stojí, jinak mává / hraje
+		man(k, X, Y, still(X) if tt == 0.0 else ((14 + int(t * 6) % 4) if k == "squirm" else 10 + int(t * 5) % 2), f)
+		return
+	if ITEM.has(k):
+		var w := T(ITEM[k]).get_width() * 0.9
+		var hh := T(ITEM[k]).get_height() * 0.9
+		h.draw_texture_rect(T(ITEM[k]), Rect2(X - w / 2, Y - hh, w * f, hh), false)
+		return
+	var P: float = 6.0 * BIG.get(k, 1.0)
 	var R = func(L: Array):
-		for e in L: h.rect(X + (e[0] if f > 0 else -e[0] - e[2]) * P, Y + e[1] * P, e[2] * P, e[3] * P, C2(e[4]))
+		for e in L: h.rect(X + (e[0] if f > 0 else -e[0] - e[2]) * P, Y + e[1] * P, e[2] * P, e[3] * P, e[4])
 	match k:
-		"guard", "fireman", "vojtech", "d":
-			var c: Array = {"guard": ["#1a2a5a", "#2a3a7a", "#1a1a2a", "#ffe46b"], "fireman": ["#c02818", "#d8a020", "#2a2a30", "#f0f0a0"], "vojtech": ["#6a6a70", "#d8ccb8", "#4a3828", "#8a2030"], "d": ["#1c1c22", "#5a5a64", "#1a1a20", "#3a3a42"]}[k]
-			R.call([[-3, -23, 6, 2, c[0]], [-3, -21, 6, 5, "#e0b090"], [0, -19, 1, 1, "#111111"], [2, -19, 1, 1, "#111111"], [-4, -16, 8, 9, c[1]], [-1, -15, 2, 1, c[3]], [-3, -7, 2, 7 - st, c[2]], [1, -7, 2, 6 + st, c[2]], [-1, -14, 2, 6, Color(0, 0, 0, 0.18)]])
-			if k == "guard": R.call([[2, -22, 3, 1, c[0]]])
-			if k == "fireman": R.call([[-4, -22, 8, 1, "#8a1a10"], [-4, -10, 8, 1, "#f0f0a0"], [3, -13, 3, 1, "#303038"]])
-			if k == "vojtech": R.call([[-3, -21, 1, 3, "#6a6a70"], [0, -17, 3, 1, "#8a8a90"]])
-			if k == "d": R.call([[-4, -22, 1, 7, "#5a5a64"], [-4, -23, 7, 1, "#5a5a64"], [1, -22, 4, 1, "#101014"], [0, -20, 3, 1, Color(0, 0, 0, 0.5)]])
-		"voxie":
-			R.call([[-4, -24, 3, 3, "#5a3716"], [1, -24, 3, 3, "#5a3716"], [-4, -22, 8, 7, "#8a5a2b"], [-3, -20, 2, 2, "#ffffff"], [1, -20, 2, 2, "#ffffff"], [-2, -20, 1, 1, "#111111"], [2, -20, 1, 1, "#111111"], [-1, -17, 2, 1, "#2a1608"], [-4, -15, 8, 8, "#8a5a2b"], [-2, -14, 4, 1, "#ff2bd6"], [-2, -12, 4, 4, "#d6a064"], [-3, -7, 2, 7 - st, "#8a5a2b"], [1, -7, 2, 6 + st, "#8a5a2b"], [-6, -14, 2, 6, "#7a4e24"], [4, -14, 2, 6, "#7a4e24"]])
-		"cocoa":
-			R.call([[-5, -22, 2, 13, "#7a3a20"], [3, -22, 2, 13, "#7a3a20"], [-4, -23, 8, 8, "#a0522d"], [-3, -24, 6, 1, "#fff4ec"], [-3, -21, 2, 3, "#ffffff"], [1, -21, 2, 3, "#ffffff"], [-2, -20, 1, 2, "#111111"], [1, -20, 1, 2, "#111111"], [-1, -17, 2, 1, "#4a1c10"], [-3, -15, 6, 1, "#ffffff"], [-1, -15, 2, 1, "#ff70a0"], [-3, -14, 6, 7, "#a0522d"], [-5, -14 - (4 if n == 3 and sin(t * 7) > 0 else 0), 2, 5, "#a0522d"], [3, -14, 2, 5, "#a0522d"], [-3, -7, 2, 7 - st, "#8a4426"], [1, -7, 2, 6 + st, "#8a4426"]])
-		"squirm":
-			R.call([[-4, -27, 2, 3, "#37c8a3"], [2, -27, 2, 3, "#37c8a3"], [-1, -31, 2, 5, "#ff5a90"], [-4, -26, 8, 2, "#fff4ec"], [-4, -24, 8, 7, "#2a5ad0"], [-3, -21, 6, 4, "#80e040"], [-3, -22, 2, 2, "#ffffff"], [1, -22, 2, 2, "#ffffff"], [-2, -21, 1, 1, "#111111"], [2, -21, 1, 1, "#111111"], [-4, -17, 8, 2, "#2aa184"], [-4, -15, 8, 9, "#2a5ad0"], [-4, -6, 3, 6, "#80e040"], [1, -6, 3, 6, "#80e040"], [-1, -13, 5, 5, "#1a3a9a"], [4, -16, 4, 1, "#c08040"]])
-		"burnt":
-			R.call([[-4, -24, 3, 3, "#1a120a"], [-4, -22, 8, 7, "#2a1c10"], [-3, -20, 2, 2, "#ff3b3b"], [1, -20, 2, 2, "#111111"], [-1, -17, 2, 1, "#000000"], [-4, -15, 8, 8, "#2a1c10"], [-3, -13, 1, 3, "#d01020"], [2, -11, 1, 3, "#37c8a3"], [0, -12, 1, 4, "#ffd040"], [-3, -7, 2, 7, "#2a1c10"], [1, -7, 2, 7, "#2a1c10"], [-1, -28 - (int(t * 2) % 2), 1, 2, Color(0.6, 0.6, 0.6, 0.4)]])
-		"shadow": R.call([[-5, -23, 2, 14, "#000000"], [3, -23, 2, 14, "#000000"], [-4, -24, 8, 9, "#000000"], [-3, -22, 2, 3, "#ffffff"], [1, -22, 2, 3, "#ffffff"], [-2, -21, 1, 1, "#000000"], [2, -21, 1, 1, "#000000"], [-3, -15, 6, 8, "#000000"], [-3, -7, 2, 6, "#000000"], [1, -7, 2, 6, "#000000"]])
-		"ghostv": R.call([[-5, -28, 3, 3, "#000000"], [2, -28, 3, 3, "#000000"], [-5, -26, 10, 9, "#000000"], [-3, -23, 2, 2, "#ff1010"], [1, -23, 2, 2, "#ff1010"], [-6, -17, 12, 10, "#000000"], [-7, -16, 2, 10 + st, "#000000"], [5, -16, 2, 11 - st, "#000000"], [-4, -7, 3, 7 - st, "#000000"], [1, -7, 3, 6 + st, "#000000"]])
 		"cab": R.call([[-5, -28, 10, 28, "#1d1a2a"], [-4, -27, 8, 2, "#ff2bd6"], [-4, -24, 8, 7, Color.from_hsv(fmod(t * 0.5, 1), 0.8, 0.8)], [-4, -15, 8, 2, "#3a3452"], [-3, -15, 1, 1, "#ff3b3b"], [-1, -15, 1, 1, "#ffe46b"]])
 		"breaker": R.call([[-5, -24, 10, 16, "#4a525c"], [-4, -23, 8, 14, "#2a3038"], [-3, -21, 2, 3, "#ffe46b"], [1, -21, 2, 3, "#ff3b3b"], [-3, -16, 2, 3, "#ffe46b"], [1, -16, 2, 3, "#3bff70"], [-3, -8, 1, 8, "#c03030"], [0, -8, 1, 8, "#3050a0"], [2, -8, 1, 8, "#c0a030"]])
 		"monitor": R.call([[-6, -8, 12, 2, "#6a4a2a"], [-5, -6, 1, 6, "#4a3018"], [4, -6, 1, 6, "#4a3018"], [-4, -18, 9, 10, "#c8c0a8"], [-3, -17, 7, 6, "#200404"], [-1, -16, 1, 2, "#ff2030"], [1, -16, 1, 2, "#ff2030"], [-1, -15, 3, 2, "#ff2030"], [0, -13, 1, 1, "#ff2030"]])
 		"ext": R.call([[-2, -9, 4, 9, "#e02020"], [-1, -11, 2, 2, "#202020"], [1, -11, 3, 1, "#202020"], [-2, -6, 4, 2, "#ffffff"]])
-		"can": R.call([[-3, -8, 6, 8, "#d02818"], [-2, -10, 3, 2, "#a01c10"], [2, -10, 2, 2, "#202020"], [-1, -5, 2, 3, "#ffd040"]])
-		"keys": R.call([[-3, -4, 3, 3, "#ffd040"], [-2, -3, 1, 1, "#403000"], [0, -3, 4, 1, "#ffd040"], [2, -2, 1, 1, "#ffd040"], [3, -2, 1, 1, "#ffd040"]])
 		"torch": R.call([[-4, -2, 5, 2, "#40444c"], [1, -3, 2, 4, "#ffd040"]])
-		"page": R.call([[-3, -9, 6, 8, "#efe4c8"], [-2, -8, 4, 1, "#40342a"], [-2, -6, 4, 1, "#40342a"], [-2, -4, 3, 1, "#40342a"], [2, -3, 1, 2, "#3a2010"]])
 		"guitar": R.call([[-3, -5, 6, 5, "#1a3a9a"], [-1, -4, 2, 2, "#80e040"], [3, -4, 7, 1, "#5a3a20"], [10, -5, 2, 3, "#30a040"]])
 		"table": R.call([[-9, -13, 18, 2, "#fff6e6"], [-1, -11, 2, 11, "#6a6a7a"], [-6, -18, 3, 5, "#ff3b5a"], [2, -18, 3, 5, "#3bb2ff"]])
 		"doorsign", "door": R.call([[-6, -34, 12, 34, "#3a2a1a"], [-5, -33, 10, 32, "#5a4028"], [-4, -39, 8, 4, "#1a6a2a"], [-3, -38, 6, 2, "#c0ffd0"], [3, -17, 1, 2, "#ffe46b"]])
@@ -274,9 +280,6 @@ func spr(k: String, X: float, Y: float, tt: float, f := 1) -> void:
 			var s := 1.0 + 0.3 * exp(-fmod(t, 1.9) * 4.0)
 			for e in [[-6, -20, 5, 6], [1, -20, 5, 6], [-7, -17, 14, 6], [-5, -11, 10, 3], [-3, -8, 6, 3], [-1, -5, 2, 2]]: h.rect(X + e[0] * P * s, Y - 30 + (e[1] + 12) * P * s - 60, e[2] * P * s, e[3] * P * s, "#d01020")
 			for e in [[-5, -19, 2, 2], [2, -18, 1, 4]]: h.rect(X + e[0] * P * s, Y - 30 + (e[1] + 12) * P * s - 60, e[2] * P * s, e[3] * P * s, "#ff6070")
-var _tint := false
-func C2(c):
-	return c
 
 func flame(X: float, s: float, i: int) -> void:
 	for k in 6:
@@ -315,9 +318,12 @@ func draw(_t: float) -> void:
 		if pickup and i < gi: continue
 		if g.k == "torch" and i >= gi: continue
 		var gy := GY - (38 if g.k in ["voxie", "cocoa", "burnt"] and M.rooms[int(g.x / RW)] == "stage" else 0) - (absf(sin(t * 3)) * 6 if pickup else 0.0)
+		if MAN.has(g.k) and gi - 1 == i and msg_t > 1.0:
+			man(g.k, X, gy, 12 + int(t * 5) % 2, 1 if x > g.x else -1)
+			continue
 		spr(g.k, X, gy, 0.0 if g.k != "cocoa" else sin(t * 4), -1 if x < g.x and g.k in ["vojtech", "voxie"] else 1)
 		if i == gi:
-			var top := gy - (70 if pickup or g.k in ["torch", "guitar"] else (260 if g.k in ["door", "doorsign"] else 200)) + sin(t * 5) * 5
+			var top := gy - (70 if pickup or g.k in ["torch", "guitar"] else (330 if g.k in ["door", "doorsign"] else (270 if MAN.has(g.k) or g.k == "cab" else 210))) + sin(t * 5) * 5
 			h.txt("▼", X, top, 24, "#ffe46b", "center")
 			if g.k == "breaker":
 				for e in 7: h.rect(X + randf_range(-40, 40), gy - randf_range(40, 160), 6, 6, ["#ffffff", "#7ff4ff", "#ffe46b"][e % 3])
@@ -327,13 +333,13 @@ func draw(_t: float) -> void:
 	for i in flames.size(): 
 		if absf(flames[i].x - x) < 900: flame(flames[i].x - cx, flames[i].s * (0.45 + 0.55 * flames[i].hp), i)
 	for s in spray: h.rect(s.p.x - cx, s.p.y, 9, 9, Color(0.75, 0.9, 1, 0.85))
-	if M.get("ghost", false) and t > 3.0: spr("ghostv", ghost - cx, GY, t * 7, 1)
+	if M.get("ghost", false) and t > 3.0: man("ghostv", ghost - cx, GY, walking(t * 7), 1)
 	if hurt <= 0 or int(t * 14) % 2 == 0:
 		if M.hero == "guard" and M.get("dark", false):
-			h.draw_colored_polygon(PackedVector2Array([Vector2(x - cx + face * 24, GY - 78), Vector2(x - cx + face * 520, GY - 230), Vector2(x - cx + face * 520, GY + 20)]), Color(1, 0.95, 0.77, 0.2))
-		spr(M.hero, x - cx, GY, walk, face)
-		if n == 6 and gi > 0 and gi < 5: spr("can", x - cx + face * 30, GY - 24, 0)
-		if can_spray and n == 3: spr("ext", x - cx + face * 28, GY - 30, 0)
+			h.draw_colored_polygon(PackedVector2Array([Vector2(x - cx + face * 34, GY - 92), Vector2(x - cx + face * 520, GY - 230), Vector2(x - cx + face * 520, GY + 20)]), Color(1, 0.95, 0.77, 0.2))
+		man(M.hero, x - cx, GY, walking(walk) if dir != 0 else still(0), face)
+		if n == 6 and gi > 0 and gi < 5: spr("can", x - cx + face * 34, GY - 40, 0)
+		if can_spray and n == 3: spr("ext", x - cx + face * 34, GY - 44, 0)
 	if M.get("dark", false):
 		for i in 9:
 			var d := 210.0 + i * 55
@@ -346,7 +352,7 @@ func draw(_t: float) -> void:
 	h.restore_()
 	for y in range(0, 720, 4): h.rect(0, y, h.HW, 1, Color(0, 0, 0, 0.22))
 	h.noise(0.05)
-	h.vignette(0.8)
+	h.vignette(0.55)
 	h.txt(M.title, h.HW / 2, 46, 28, "#ff5a5a", "center")
 	h.txt(M.sub, h.HW / 2, 72, 15, "#c0a0a0", "center")
 	if n == 4: h.txt("FIRES LEFT: " + str(flames.size()), 40, 46, 18, "#ffb030")

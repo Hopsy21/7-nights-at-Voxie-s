@@ -1271,6 +1271,8 @@ func usage() -> int:
 func start_night(n: int) -> void:
 	if n >= 2 and n <= 6 and T.MINIS.has(str(n)):
 		hud.start_mini(n)  # přes den minihra, pak noc
+	elif n == 7:
+		hud.start_mini(9)  # stará kazeta: jak umřel pan Vojtěch
 	elif n >= 1 and n <= 7:
 		new_game(n)
 	elif T.MINIS.has(str(n)):
@@ -1279,6 +1281,7 @@ func start_night(n: int) -> void:
 		new_game(n)
 
 func new_game(n: int) -> void:
+	hud.stop_mini()
 	audio.stop_menu_song()
 	var pz_times = [HOUR * (1.2 + randf() * 1.6)]
 	if randf() < 0.5:
@@ -1747,6 +1750,8 @@ func to_menu() -> void:
 	audio.set_buzz(false)
 	audio.stop_music_box()
 	audio.stop_ambient()
+	hud.stop_mini()
+	hud.M = null
 	audio.stop_chip()
 	scene_ = "menu"
 	scene_t = 0.0
@@ -1761,7 +1766,7 @@ func to_menu() -> void:
 # ====================================================================
 func _process(delta: float) -> void:
 	Look.live(coco_heads); Look.live(REPO.seat_mats)
-	Look.stage(0.55 if scene_ in ["menu", "extras", "custom"] else 0.0)
+	Look.stage(0.55 if scene_ in ["menu", "extras", "custom"] else (0.12 if hud.mini3 else 0.0))
 	var dt = minf(0.1, delta)
 	frame_dt = dt
 	t_now += dt
@@ -1772,7 +1777,7 @@ func _process(delta: float) -> void:
 	if SQ.root:
 		var n4: bool = scene_ in ["play", "scare"] and G != null and G.night == 4
 		var sqn: bool = scene_ in ["play", "scare"] and G != null and G.has("sq") and not n4 and sq_mode() != "off"
-		if scene_ != "extras":
+		if scene_ != "extras" and hud.mini3 == null:
 			SQ.root.visible = scene_ in MENU_SCENES or n4 or sqn
 		if scene_ == "extras":
 			pass
@@ -3255,6 +3260,10 @@ func stage_rgb(t: float) -> void:
 		stage_fill.light_energy = 7 * k * LK
 
 func render(t: float) -> void:
+	if hud.mini3:
+		hud.mini3.cam.current = true
+		hud.queue_redraw()
+		return
 	var out: bool = G != null and G.get("out", false)
 	if office.get("ventShut"):
 		office.ventShut.position.y = 1.0 + (1.0 - (G.get("aV", 0.0) if G else 0.0))

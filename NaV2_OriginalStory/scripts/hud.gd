@@ -932,7 +932,7 @@ func draw_menu(t: float) -> void:
 	else:
 		txt("★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, "#ff8080")
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.1.1", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.2.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_intro() -> void:
 	var G = game.G
@@ -1223,7 +1223,7 @@ func draw_dev_menu(t: float) -> void:
 	rect(0, 0, HW, HH, Color(0.03, 0, 0, 0.9))
 	var cx = HW / 2
 	vhs_title("DEV", cx, 110, 44, "center")
-	txt("Night at Voxie's 2 v3.1.1 · for creators and testing", cx, 142, 16, "#ffb0b0", "center")
+	txt("Night at Voxie's 2 v3.2.0 · for creators and testing", cx, 142, 16, "#ffb0b0", "center")
 	btn(cx - 300, 190, 600, 54, "IN-GAME DEV PANEL: " + ("ON" if DEV.on else "OFF"), "dvon", func():
 		DEV.on = not DEV.on
 		game.st_set("v2_dev", DEV.on), true, 20, "#5dff8a")

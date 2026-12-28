@@ -330,30 +330,33 @@
  ],
  "MINIS": {
   "2": {
-   "title": "ARCHIVE 1998 · OUR SONG",
-   "hero": "kid",
-   "bg": "party",
-   "len": 2300,
-   "intro": "1998. Your birthday party at Voxie's. You stand at the stage, clapping for Squirm. Walk to him!",
+   "title": "ARCHIVE 1997 · OUR SONG",
+   "hero": "kidb",
+   "bg": [
+    "party"
+   ],
+   "len": 2560,
+   "intro": "1997. Your birthday party at Voxie's. You stand at the stage, clapping for Squirm. Walk to him!",
    "goals": [
     {
-     "x": 520,
+     "x": 560,
      "kind": "squirm",
-     "text": "Squirm: \"Check, one, two... IS THAT YOU? My number one fan is BACK!\""
+     "text": "Squirm: \"Check, one, two... IS THAT YOU? My number one fan is BACK!\"",
+     "follow": 1
     },
     {
-     "x": 1000,
-     "kind": "guitar",
+     "x": 1080,
+     "kind": "i_kytara",
      "text": "You showed Squirm your inflatable guitar. His personality chip saved you as his Number One Fan."
     },
     {
-     "x": 1500,
-     "kind": "note",
+     "x": 1540,
+     "kind": "i_nota",
      "text": "The chorus of our song. Squirm will replay this one memory for over 25 years."
     },
     {
-     "x": 2050,
-     "kind": "cake",
+     "x": 2080,
+     "kind": "i_slice",
      "text": "End of the show. Squirm: \"Come back tomorrow? Promise?\""
     }
    ],
@@ -364,65 +367,71 @@
    ]
   },
   "3": {
-   "title": "ARCHIVE 1997 · HIDE AND SEEK",
-   "hero": "bunny",
-   "bg": "arcade",
-   "len": 2300,
-   "intro": "Spring 1997. You are Cocoa. Ema is afraid of the dark and hiding. Find her before the shadow does.",
+   "title": "ARCHIVE 1997 · THE BALL PIT",
+   "hero": "ema",
+   "bg": [
+    "arcade"
+   ],
+   "len": 2560,
+   "intro": "May 1997. You are Ema. Hollow Bunny wants to show you something in the back of the arcade.",
    "goals": [
     {
-     "x": 600,
-     "kind": "cab",
-     "text": "Nobody behind the arcade cabinet... only dust and old tickets."
+     "x": 500,
+     "kind": "hollow",
+     "text": "Hollow Bunny: \"Do you want to see a secret, Ema? Follow me.\"",
+     "lead": 1
     },
     {
-     "x": 1100,
-     "kind": "tube",
-     "text": "\"Cocoa? I am scared of the dark.\" - \"Do not worry, I am here. Hide in the pipes.\""
+     "x": 1080,
+     "kind": "father",
+     "text": "Dad is on the phone. \"Not now, Ema. Five minutes.\""
     },
     {
-     "x": 1600,
-     "kind": "shadow",
-     "text": "Hollow Bunny stands in the dark. \"Ema... are we playing hide and seek?\" Cocoa stays silent."
+     "x": 1500,
+     "kind": "",
+     "text": "The machines are quieter here. Nobody plays this far in the back."
     },
     {
-     "x": 2050,
-     "kind": "door",
-     "text": "Cocoa hid Ema in the pipes. But nobody ever found her again."
+     "x": 1890,
+     "kind": "",
+     "text": "The sign says CLOSED. \"Not for you,\" says Hollow Bunny.",
+     "shake": 0.5
     }
    ],
    "end": [
-    "Ema never came home from the pipes.",
-    "Her soul woke up inside Cocoa. That is why Cocoa hears two voices.",
-    "Since that night, Cocoa has been waiting for someone to help her."
+    "Ema never left the ball pit.",
+    "D. built Cocoa and put her inside. She woke up when nobody was looking.",
+    "That is why Cocoa hears two voices. One of them is still nine."
    ]
   },
   "4": {
    "title": "NIGHT 3 · COCOA AND THE PIZZA",
-   "hero": "bunny",
-   "bg": "party",
-   "len": 2300,
+   "hero": "cocoa",
+   "bg": [
+    "kuchyne",
+    "party"
+   ],
+   "len": 3000,
    "intro": "Night 3. Cocoa wants to bring you a pizza. Help her bake it in the right order, before Voxie finds you.",
    "goals": [
     {
-     "x": 520,
-     "kind": "pizza",
+     "x": 640,
+     "kind": "i_pizza",
      "text": "Cocoa: \"I brought you a pizza! Hee hee. Dough first!\""
     },
     {
-     "x": 1000,
-     "kind": "kid",
-     "c": "#ff6b6b",
+     "x": 1150,
+     "kind": "i_nota",
      "text": "The order: cheese, tomato, cheese. Cocoa sings it so she does not forget."
     },
     {
-     "x": 1500,
+     "x": 1800,
      "kind": "voxie",
      "text": "Footsteps in the hall. Voxie: \"Who wants cake?\" Quick, the oven!"
     },
     {
-     "x": 2050,
-     "kind": "cake",
+     "x": 2560,
+     "kind": "i_slice",
      "text": "The pizza is ready. Cocoa: \"Enjoy your meal! And thank you for everything.\""
     }
    ],
@@ -434,30 +443,35 @@
   },
   "5": {
    "title": "NIGHT 4 · REPAIRING COCOA VX84",
-   "hero": "guard",
-   "bg": "backstage",
-   "len": 2300,
+   "hero": "hlidac",
+   "bg": [
+    "parts",
+    "work"
+   ],
+   "len": 2560,
    "intro": "Night 4. Cocoa is broken in Parts and Service. Find the VX84 semiconductor and repair her.",
    "goals": [
     {
-     "x": 520,
-     "kind": "cab",
+     "x": 250,
+     "kind": "",
      "text": "A crate full of parts. VX81, VX82... you need VX84."
     },
     {
-     "x": 1000,
-     "kind": "chip",
+     "x": 700,
+     "kind": "i_cip",
      "text": "Semiconductor VX84! Cocoa and Squirm are the new 1997 generation: no springs, just chips and wires."
     },
     {
-     "x": 1500,
-     "kind": "bunny",
-     "text": "\"E... m... a...? Where... am... I...?\" Two voices. One is Cocoa's. The other one..."
+     "x": 1640,
+     "kind": "cocoa",
+     "text": "\"E... m... a...? Where... am... I...?\" Two voices. One is Cocoa's. The other one...",
+     "dim": 1
     },
     {
-     "x": 2050,
-     "kind": "door",
-     "text": "Restart. \"I... I can see again! Thank you, friend!\""
+     "x": 2400,
+     "kind": "",
+     "text": "Restart. \"I... I can see again! Thank you, friend!\"",
+     "undim": 1
     }
    ],
    "end": [
@@ -468,29 +482,31 @@
   },
   "6": {
    "title": "CAPTAIN TICKET · FIVE TICKETS",
-   "hero": "guard",
-   "bg": "hall",
-   "len": 2400,
+   "hero": "hlidac",
+   "bg": [
+    "chodba"
+   ],
+   "len": 2560,
    "intro": "Captain Ticket guards five tickets. Whoever finds them opens Mr. Vojtech's office, where the suit switch is.",
    "goals": [
     {
-     "x": 450,
-     "kind": "ticket",
+     "x": 520,
+     "kind": "kapitan_ticket",
      "text": "Captain Ticket: \"TICKETS 0/5. Five tickets, one key.\""
     },
     {
-     "x": 950,
-     "kind": "paper",
+     "x": 990,
+     "kind": "i_paper",
      "text": "Police tape from 1997. \"Accident. Case closed.\" Nobody asked more."
     },
     {
-     "x": 1500,
+     "x": 1600,
      "kind": "voxie",
      "text": "Voxie stands at the office door. He knocks. \"Let me out. Please.\""
     },
     {
-     "x": 2050,
-     "kind": "lock",
+     "x": 1880,
+     "kind": "i_key",
      "text": "Mr. Vojtech's office. Behind the door is the switch. And the truth."
     }
    ],
@@ -502,37 +518,49 @@
   },
   "7": {
    "title": "AFTER NIGHT 7 · THE FIRE",
-   "hero": "guard",
-   "bg": "hall",
-   "len": 2400,
+   "hero": "hlidac",
+   "bg": [
+    "kancelar",
+    "chodba"
+   ],
+   "len": 3500,
    "intro": "You survived seven nights and left. But someone still walks on the cameras. Who moved? Watch carefully...",
    "goals": [
     {
-     "x": 500,
-     "kind": "camera",
+     "x": 640,
+     "kind": "i_kamera",
      "text": "Camera 1: the stage. Squirm holds his guitar. \"Nobody touches my fan!\""
     },
     {
-     "x": 1000,
-     "kind": "bunny",
+     "x": 1700,
+     "kind": "cocoa",
      "text": "Camera 2: the kitchen. Cocoa sings a lullaby. The kind mothers sing to little girls."
     },
     {
-     "x": 1550,
+     "x": 2380,
      "kind": "voxie",
      "text": "Camera 3: the hall. Voxie looks into the camera. And starts running."
     },
     {
-     "x": 2100,
+     "x": 3050,
      "kind": "fire",
-     "shake": 1.0,
-     "text": "Then the cameras went dark. The place burned down. Voxie stayed burnt."
+     "text": "Then the cameras went dark. The place burned down. Voxie stayed burnt.",
+     "shake": 1.0
     }
    ],
    "end": [
     "Voxie's Fun Factory burned down after you left.",
     "Voxie was burnt, but Mr. Vojtech stayed inside him. The fire did not set him free.",
     "In the burned building, someone searches for clues. And burnt Voxie is still waiting there."
+   ]
+  },
+  "9": {
+   "title": "JUNE 1997 · THE LAST CAKE",
+   "intro": "An old show tape. Voxie sings his song. Somebody recorded over parts of it.",
+   "end": [
+    "The police wrote: \"Mr. Vojtech left the building at nine.\"",
+    "Nobody opened the bag. Nobody looked inside the suit.",
+    "D. threw the body away. Mr. Vojtech stayed in Voxie."
    ]
   }
  },
