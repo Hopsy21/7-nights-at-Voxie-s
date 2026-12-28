@@ -20,7 +20,6 @@ var touches = {}
 var dev_fps = 60
 var dev_fpsT = 0.0
 var dev_frames = 0
-var NEWS_WIN = []
 
 var EX = {"page": "chars", "idx": 0, "rot": 0.0, "scare": -1.0, "room": null, "vAnim": "Idle", "cAnim": "Idle", "at": 0.0}
 func _ready() -> void:
@@ -52,11 +51,6 @@ func _ready() -> void:
 	g.set_offset(0, 200.0 / (1280 * 0.65))
 	g.set_color(1, Color(0, 0, 0, 1))
 	vig_tex.gradient = g
-	# deterministické okna hořící budovy (NEWS_R se seedem 614)
-	var sd = 614
-	for i in 14:
-		sd = (sd * 16807) % 2147483647
-		NEWS_WIN.append(sd / 2147483647.0)
 
 # ====================================================================
 #  KRESLICÍ POMŮCKY (rect/rr/txt/neon/wrap/noise/scanlines/vignette)
@@ -477,7 +471,7 @@ func cam_window(G, wx: float, wy: float, ww: float, wh: float, t: float) -> void
 	txt("REC", fx + fw - 64, fy + 24, 15, "#ffffff")
 	if sin(t * 4) > 0:
 		circle(fx + fw - 76, fy + 18, 6, "#ff2020")
-	txt("2023-07-%02d  %s" % [21 + G.night, clock_s()], fx + 10, fy + fh - 12, 14, "#ffffff")
+	txt("2023-06-%02d  %s" % [21 + G.night, clock_s()], fx + 10, fy + fh - 12, 14, "#ffffff")
 	# panel s mapou
 	var mx = fx + fw + 20
 	var my = fy
@@ -533,11 +527,11 @@ const TAPES_D := [
 ]
 const SEARCH := ["Voxie's fire", "Chief Kral arsonist", "Vojtech missing", "Ema 1997", "Voxie history 1980", "Hollow Bunny"]
 const ARTICLES := [
-	{"q": [0, 1], "t": "Voxie's Fun Factory burns to the ground", "d": "07-15-2023 · Evening Herald", "b": "The fire broke out only minutes after the night guard left work at 6:00 AM. According to firefighters, the flames spread from storage into the arcade and onto the stage. The roof above the arcade collapsed at 6:11. Two mascot suits were found inside. The owner has been missing since 1997."},
-	{"q": [1, 0], "t": "Chief Kral: It was deliberate. We are looking for an arsonist", "d": "07-17-2023 · Police Department", "b": "Police chief Kral confirmed the Voxie's fire was set on purpose. \"We found a gasoline can in storage and traces of accelerant across the floor. Somebody deleted the camera 7 footage before the fire,\" Kral said. Police are looking for the night guard who left the building at 6:00."},
-	{"q": [1], "t": "Kral: The arsonist returns to the scene", "d": "07-21-2023 · Local News", "b": "\"The guard is still around. Witnesses saw him at the burnt arcade at night, with a flashlight,\" said Chief Kral. A reward has been offered. A former night guard from 1997, known only as D., told police he had \"never seen\" the new guard."},
-	{"q": [2, 0], "t": "1997: Arcade owner vanishes after party", "d": "06-16-1997 · Archive", "b": "Voxie's Fun Factory owner Mr. Vojtech never came home after the birthday party on June 14th. Police found only his car in the parking lot. The arcade was closed, the animatronics left inside. The office key was never found."},
-	{"q": [3, 2], "t": "Search for nine-year-old Ema called off", "d": "06-30-1997 · Archive", "b": "Police have ended the search for nine-year-old Ema, who disappeared during a party at Voxie's. Witnesses say she was last seen near the animatronic rabbit Cocoa. The girl's father, the arcade owner, is also missing."},
+	{"q": [0, 1], "p": "f_bud", "t": "Fire destroys Voxie's Fun Factory", "d": "06-15-2023 · Maple Grove Record", "b": "The fire broke out only minutes after the night guard left work at 6:00 AM. According to firefighters, the flames spread from storage into the arcade and onto the stage. The roof above the arcade collapsed at 6:11. Two mascot suits were found inside. The owner has been missing since 1997."},
+	{"q": [1, 0], "p": "f_kral", "t": "Chief Kral: It was deliberate. We are looking for an arsonist", "d": "06-17-2023 · Police Department", "b": "Police chief Kral confirmed the Voxie's fire was set on purpose. \"We found a gasoline can in storage and traces of accelerant across the floor. Somebody deleted the camera 7 footage before the fire,\" Kral said. Police are looking for the night guard who left the building at 6:00."},
+	{"q": [1], "p": "f_auto", "t": "Kral: The arsonist returns to the scene", "d": "06-21-2023 · Maple Grove Record", "b": "\"The guard is still around. Witnesses saw him at the burnt arcade at night, with a flashlight,\" said Chief Kral. A reward has been offered. A former night guard from 1997, known only as D., told police he had \"never seen\" the new guard."},
+	{"q": [2, 0], "p": "f_pred", "t": "1997: Arcade owner vanishes after party", "d": "06-16-1997 · Archive", "b": "Voxie's Fun Factory owner Mr. Vojtech never came home after the birthday party on June 14th. Police found only his car in the parking lot. The arcade was closed, the animatronics left inside. The office key was never found."},
+	{"q": [3, 2], "p": "f_kresba", "t": "Search for nine-year-old Ema called off", "d": "06-30-1997 · Archive", "b": "Police have ended the search for nine-year-old Ema, who disappeared during a party at Voxie's. Witnesses say she was last seen near the animatronic rabbit Cocoa. The girl's father, the arcade owner, is also missing."},
 	{"q": [4, 5], "t": "Voxie's Fun Factory: a history (1980-2023)", "d": "Encyclopedia of Arcades", "b": "1980 - the first Voxie and the yellow rabbit Hollow Bunny, both springlock animatronics, were shut down due to unstable spring locks (Voxie supposedly moved on his own at night). 1993 - reopened, Voxie as a springlock costume; a prototype nicknamed Glitch ended up in storage. 1997 - Cocoa joins. June 14, 1997 - the party, the owner disappears. 2023 - the fire."},
 	{"q": [5, 4], "t": "Hollow Bunny: the yellow springlock from 1980", "d": "Fan forum · post by ema_fan", "b": "Hollow Bunny was a yellow springlock animatronic, same type as Voxie. Shut down in 1980 because the spring locks kept releasing on their own, it stood in storage for years. But in the photos from the 1997 party it stands in the corner of the arcade - and nobody remembers who moved it there."},
 ]
@@ -578,9 +572,21 @@ func web_app(x: float, y: float, w: float, h: float) -> void:
 	if pc.art != null:
 		var A = ARTICLES[pc.art]
 		w98_btn(cx + 10, cy + 10, 110, 28, "◀ Back", "wback", func(): pc.art = null)
-		txt(A.t, cx + 20, cy + 76, 24, "#000080")
-		txt(A.d, cx + 20, cy + 100, 13, "#666666")
-		wrap_txt(A.b, cx + 20, cy + 134, cw - 40, 17, "#000000")
+		# stránka Maple Grove Record Online s fotkou
+		rect(cx, cy + 46, cw, 34, "#1c1916")
+		txt("MAPLE GROVE RECORD  ·  ONLINE", cx + 14, cy + 69, 17, "#ffffff")
+		var tw0: float = cw - 40
+		if A.has("p"):
+			if not news_tex.has(A.p): news_tex[A.p] = load("res://ui/noviny/" + A.p + ".jpg")
+			var pw: float = minf(330.0, cw * 0.4)
+			draw_texture_rect(news_tex[A.p], Rect2(cx + cw - pw - 16, cy + 150, pw, pw * 0.627), false)
+			draw_rect(Rect2(cx + cw - pw - 16, cy + 150, pw, pw * 0.627), C("#1c1916"), false, 1.0)
+			tw0 -= pw + 16
+		var hl := wrapt(A.t, cw - 40, 22)
+		for i in hl.size():
+			txt(hl[i], cx + 20, cy + 108 + i * 24, 22, "#000080")
+		txt(A.d, cx + 20, cy + 110 + hl.size() * 20, 13, "#666666")
+		wrap_txt(A.b, cx + 20, cy + 166, tw0, 16, "#000000")
 		return
 	txt("search97", cx + cw / 2, cy + 50, 34, "#0000aa", "center")
 	bevel(cx + cw / 2 - 240, cy + 66, 480, 30, true, "#ffffff")
@@ -698,7 +704,7 @@ func fire_app(x: float, y: float, w: float, h: float) -> void:
 func bin_app(x: float, y: float, w: float, h: float) -> void:
 	win98_frame(x, y, w, h, "🗑 Trash")
 	bevel(x + 8, y + 40, w - 16, h - 50, true, "#ffffff")
-	var items = [["📄", "cam7_footage_07-14-2023.avi", "Cannot restore: file was overwritten."], ["📄", "shift_d_1997.txt", "\"Return the office key to the owner.\" - never sent"], ["📄", "insurance_policy.doc", "Building insurance. Raised one week before the fire. Signature illegible."]]
+	var items = [["📄", "cam7_footage_06-14-2023.avi", "Cannot restore: file was overwritten."], ["📄", "shift_d_1997.txt", "\"Return the office key to the owner.\" - never sent"], ["📄", "insurance_policy.doc", "Building insurance. Raised one week before the fire. Signature illegible."]]
 	for i in items.size():
 		txt(items[i][0], x + 30, y + 86 + i * 70, 26, "#000000")
 		txt(items[i][1], x + 70, y + 76 + i * 70, 15, "#000080")
@@ -926,7 +932,7 @@ func draw_menu(t: float) -> void:
 	else:
 		txt("★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, "#ff8080")
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.1.0", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.1.1", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_intro() -> void:
 	var G = game.G
@@ -1217,7 +1223,7 @@ func draw_dev_menu(t: float) -> void:
 	rect(0, 0, HW, HH, Color(0.03, 0, 0, 0.9))
 	var cx = HW / 2
 	vhs_title("DEV", cx, 110, 44, "center")
-	txt("Night at Voxie's 2 v3.1.0 · for creators and testing", cx, 142, 16, "#ffb0b0", "center")
+	txt("Night at Voxie's 2 v3.1.1 · for creators and testing", cx, 142, 16, "#ffb0b0", "center")
 	btn(cx - 300, 190, 600, 54, "IN-GAME DEV PANEL: " + ("ON" if DEV.on else "OFF"), "dvon", func():
 		DEV.on = not DEV.on
 		game.st_set("v2_dev", DEV.on), true, 20, "#5dff8a")
@@ -1410,53 +1416,38 @@ func draw_mini(t: float) -> void:
 	MG.draw(t)
 	big_btn(HW - 150, 662, 120, 40, "SKIP ▶", "mskip", mini_done, true, 16, true)
 
-func newspaper(x0: float, y0: float, w: float, h: float, t: float) -> void:
-	var cx = HW / 2
-	rect(x0 + 8, y0 + 10, w, h, Color(0, 0, 0, 0.5))
-	rect(x0, y0, w, h, "#e6dfcb")
-	txt("VEČERNÍ ZPRAVODAJ", cx, y0 + 58, 46, "#111111", "center")
-	rect(x0 + 20, y0 + 72, w - 40, 3, "#111111")
-	txt("Sobota 15. července 2023 · Cena 25 Kč", cx, y0 + 94, 15, "#333333", "center")
-	rect(x0 + 20, y0 + 102, w - 40, 1, "#111111")
-	txt("VOXIE'S ARCADE BURNS DOWN", cx, y0 + 152, 40, "#111111", "center")
-	txt("Požár vypukl jen pár minut poté, co noční hlídač v 6:00 odešel z práce", cx, y0 + 182, 17, "#333333", "center")
-	var ix = x0 + 30
-	var iy = y0 + 200
-	var iw = 400.0
-	var ih = 270.0
-	var P2 = 10.0
-	rect(ix, iy, iw, ih, "#1a0e12")
-	rect(ix + 40, iy + 110, 320, 160, "#2a2026")
-	rect(ix + 40, iy + 100, 320, 12, "#3a2a30")
-	for i in 14:
-		rect(ix + 60 + (i % 7) * 42, iy + 130 + floor(i / 7.0) * 60, 26, 34, "#ffb030" if sin(t * 9 + i * 1.7) > 0.2 else "#ff6a1a")
-	txt("VOXIE'S", ix + 200, iy + 96, 26, "#ff8bea", "center")
-	for c in int(iw / P2):
-		var hg = 6 + int(floor((sin(t * 6 + c * 0.9) + sin(t * 3.3 + c * 2.1) + 2) * 3.5))
-		for r in hg:
-			var yy = iy + 100 - r * P2
-			if yy < iy:
-				continue
-			var fq = float(r) / hg
-			rect(ix + c * P2, yy, P2, P2, "#ffe46b" if fq < 0.35 else ("#ff8a1a" if fq < 0.7 else "#c0200a"))
-	draw_rect(Rect2(ix, iy, iw, ih), C("#111111"), false, 2)
-	txt("Foto: hasiči na místě v 6:12", ix, iy + ih + 20, 13, "#444444")
-	wrap_txt("Hasiči v troskách našli obleky dvou maskotů. Jeden z nich byl podle svědků ještě teplý. Pracovníci tvrdí, že slyšeli z trosek hrací skříňku. Policie hledá nočního hlídače, který podle záznamů opustil budovu v 6:00. Majitel herny je nezvěstný od roku 1997.", ix + iw + 30, iy + 14, w - iw - 90, 16, "#222222")
-	rect(x0 + 20, y0 + h - 70, w - 40, 1, "#111111")
-	txt("Týden poté ti zazvoní telefon…", cx, y0 + h - 30, 20, "#7a1010", "center")
-func draw_paper1(t: float) -> void:
+## noviny Maple Grove Record (stejné jako v jedničce), stránky jsou v ui/noviny
+var news_tex := {}
+func newspaper(page: String) -> float:
+	if not news_tex.has(page): news_tex[page] = load("res://ui/noviny/" + page + ".jpg")
+	var tx: Texture2D = news_tex[page]
+	var h: float = HH - 20.0
+	var w: float = h * tx.get_width() / tx.get_height()
+	rect(HW / 2 - w / 2 + 8, 20, w, h, Color(0, 0, 0, 0.5))
+	draw_texture_rect(tx, Rect2(HW / 2 - w / 2, 10, w, h), false)
+	return w
+
+func paper_in(page: String) -> float:
 	rect(0, 0, HW, HH, "#0a0608")
 	var k = game.ease_io(clampf(game.scene_t / 1.6, 0, 1))
 	var cx = HW / 2
 	save_()
 	translate(cx, HH / 2)
-	rotate_((1 - k) * -0.25 - 0.02)
+	rotate_((1 - k) * -0.25 - 0.012)
 	scale_(0.6 + 0.4 * k, 0.6 + 0.4 * k)
 	translate(-cx, -HH / 2)
-	newspaper(cx - 430, 30, 860, 660, t)
+	var w := newspaper(page)
 	restore_()
 	noise(0.04)
+	vignette(0.5)
+	return w
+
+func draw_paper1(_t: float) -> void:
+	var w := paper_in("pozar")
 	if game.scene_t > 2:
+		var tl := wrapt("A week later, your phone rings...", (HW - w) / 2 - 60, 20)
+		for i in tl.size():
+			txt(tl[i], 30, 620 + i * 28, 20, "#ff5050")
 		btn(HW - 260, HH - 80, 236, 56, "POKRAČOVAT ▶", "pp", func(): game.start_night(paper_n), true, 18)
 
 func _phone_panel(s: float, t: float) -> void:
@@ -1625,26 +1616,32 @@ func draw_cut(t: float) -> void:
 	if c.k != "photo":
 		btn(HW - 220, 24, 196, 44, "SKIP ▶", "cskip", func(): game.end_cut(3 if c.k == "hs" else 4), true, 16)
 
-func draw_news(t: float) -> void:
-	var N = game.D.NEWS.get(str(game.news_end), game.D.NEWS["1"])
-	rect(0, 0, HW, HH, "#0a0806")
-	var x = HW / 2 - 420
-	var y = 40.0
-	rect(x, y, 840, 600, "#d8d0bc")
-	txt("RANNÍ ZPRÁVY", x + 420, y + 56, 46, "#1a1410", "center")
-	rect(x + 30, y + 72, 780, 3, "#1a1410")
-	txt(N.h, x + 420, y + 124, 26 if N.h.length() > 36 else 30, "#000000", "center")
-	txt(N.sub, x + 420, y + 156, 17, "#3a2a1a", "center")
-	wrap_txt(N.b, x + 40, y + 200, 760, 17, "#1a1410")
-	wrap_txt(N.t + (" Hlídač se prý druhý den vrátil." if (game.news_end == 1 and game.SV.fin == "back") else ""), x + 40, y + 430, 760, 17, N.tc)
-	if game.scene_t > 3 and game.news_end in [1, 5]:
-		# po článku o zatčení: vězení, pravda o D. a springlock failure
-		btn(HW - 280, 652, 256, 54, "POKRAČOVAT ▶", "toprison", game.scenes.start_prison, true, 18, "#ff5050")
-	elif game.scene_t > 3 and game.news_end == 3:
-		btn(HW - 260, 652, 236, 54, "▶ ??? (EASTER EGG)", "egg3", game.scenes.start_prison, true, 16, "#8fe0ff")
+func draw_news(_t: float) -> void:
+	var n: int = clampi(game.news_end, 1, 5)
+	var w := paper_in("konec%d" % n)
+	var side: float = (HW - w) / 2
+	if game.scene_t > 2.5:
+		# název konce vlevo od novin
+		var E: PackedStringArray = T(game.D.NEWS[str(n)].l).split(": ")
+		save_()
+		alpha = clampf((game.scene_t - 2.5) / 1.0, 0, 1)
+		vhs_title(E[0], 30, 250, 34)
+		var ls := wrapt(E[E.size() - 1], side - 50, 24)
+		for i in ls.size():
+			vhs_text(ls[i], 30, 292 + i * 32, 24)
+		if n == 1 and game.SV.fin == "back":
+			var bl := wrapt("They say the guard came back the next day.", side - 50, 16)
+			for i in bl.size():
+				txt(bl[i], 30, 310 + ls.size() * 32 + i * 22, 16, "#ff8080")
+		restore_()
 	if game.scene_t > 3:
-		neon(N.l, HW / 2, y + 540, 30, N.c, 14)
-		btn(HW / 2 - 150, 652, 300, 54, "MENU", "nmenu", game.to_menu, true, 20)
+		var bw: float = minf(256.0, side - 40)
+		if n in [1, 5]:
+			# po článku o zatčení: vězení, pravda o D. a springlock failure
+			btn(HW - bw - 24, 580, bw, 54, "POKRAČOVAT ▶", "toprison", game.scenes.start_prison, true, 18)
+		elif n == 3:
+			btn(HW - bw - 24, 580, bw, 54, "▶ ??? (EASTER EGG)", "egg3", game.scenes.start_prison, true, 16)
+		btn(HW - bw - 24, 646, bw, 54, "MENU", "nmenu", game.to_menu, true, 20)
 
 # ---------------------------------------------------------------- VSTUP
 func _hit(p: Vector2):
