@@ -4,10 +4,10 @@ extends RefCounted
 const STAGE := Vector3(12.4, .4, -1.6)
 const T := {
 	10: {"id": "voxie", "kind": "voxie", "no": 1, "name": "VOXIE", "role": "THE STAR OF THE SHOW", "col": "#ff2bd6", "col2": "#ffb03a", "pos": STAGE, "head": 1.98, "r": .34, "eye": Vector3(.61, -.14, .50), "tilt": .30, "neck": 1.0, "set": "stage",
-		"facts": ["BUILT   1996", "HEIGHT  6 FT 7", "LIKES   CAKE, CHILDREN, BIRTHDAYS", "INSIDE  17 SPRINGLOCKS"], "bars": [["FUN", 5], ["DANCING", 4], ["SAFETY", 1]],
+		"facts": ["BUILT   1993", "HEIGHT  6 FT 7", "LIKES   CAKE, CHILDREN, BIRTHDAYS", "INSIDE  17 SPRINGLOCKS"], "bars": [["FUN", 5], ["DANCING", 4], ["SAFETY", 1]],
 		"unc": ["The Voxie suit is empty.", "The suit is empty at night.", "Then who asked us|to turn on the light?"], "warn": "IF VOXIE SMILES AT YOU,\nDO NOT SMILE BACK.", "last": "Someone's looking back at you.", "osd": "JUN 15 1997"},
 	11: {"id": "cocoa", "kind": "cocoa", "no": 2, "name": "COCOA", "role": "YOUR BEST FRIEND IN THE KITCHEN", "col": "#ff7a4a", "col2": "#7ff4ff", "pos": Vector3(11.4, 0, -.7), "head": 1.42, "r": .36, "eye": Vector3(.78, -.11, .66), "tilt": .30, "neck": 1.45, "set": "kitchen",
-		"facts": ["BUILT   JUNE 1997", "MODEL   VX84, NO SPRINGLOCKS", "LIKES   PIZZA, SINGING, HIDE AND SEEK", "VOICES  1"], "bars": [["FUN", 5], ["COOKING", 5], ["SLEEP", 0]],
+		"facts": ["BUILT   MAY 1997", "MODEL   VX84, NO SPRINGLOCKS", "LIKES   PIZZA, SINGING, HIDE AND SEEK", "VOICES  1"], "bars": [["FUN", 5], ["COOKING", 5], ["SLEEP", 0]],
 		"unc": ["Cocoa has 1 voice.", "Cocoa has 2 voices.", "Cocoa is nine years old."], "warn": "COCOA ALREADY KNOWS\nWHERE YOU ARE HIDING.", "last": "Dad? Is the party over?", "osd": "JUL 02 1997"},
 	12: {"id": "squirm", "kind": "squirm", "no": 3, "name": "SQUIRM", "role": "LEAD GUITAR", "col": "#3bff70", "col2": "#40a0ff", "pos": STAGE, "head": .86, "r": .36, "eye": Vector3(.56, -.02, .50), "tilt": .0, "neck": 1.0, "set": "stage",
 		"facts": ["BUILT   1997", "INSIDE  CHIP AND WIRES. NOBODY.", "LIKES   ROCK AND YOU", "FANS    1"], "bars": [["FUN", 5], ["LOUD", 5], ["PATIENCE", 5]],

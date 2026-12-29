@@ -70,7 +70,7 @@ const PRISON_SUB := [
 	[8.6, "Chief Král", "The prints on that gas can aren't yours. They belong to the old night guard. The one they call D."],
 	[13.0, "Chief Král", "And camera seven wasn't fully erased. He's on it. Carrying the can."],
 	[17.2, "Chief Král", "You're free to go. I'm sorry. Now we're going after him."],
-	[21.8, "", "The trail led to a warehouse outside town. Everything left of Voxie's was moved there."],
+	[21.8, "", "August 2024. D. escaped on the way to court. The trail led to Voxie's old warehouse."],
 	[25.4, "Chief Král", "Police! Stop! There's no other way out of this warehouse!"],
 	[28.6, "", "Arcade cabinets, pizzeria tables, stage props… and among them, Hollow Bunny."],
 	[31.4, "D.", "They won't find me here... nobody will find me in this."],
@@ -968,7 +968,7 @@ func draw(h, t: float) -> void:
 				h.txt("It was D. You were just the one meant to return to the scene of the crime.", h.HW / 2, 340, 19, "#dddddd", "center")
 				h.txt("D. stayed trapped inside Hollow Bunny. That is how Hollow Hare was born.", h.HW / 2, 374, 19, "#ff8080", "center")
 				h.txt("A new owner bought the warehouse, with him still inside.", h.HW / 2, 408, 18, "#ffb030", "center")
-				h.txt("Next year it opens as a horror attraction: FRIGHTS & HIDES.", h.HW / 2, 436, 18, "#ffb030", "center")
+				h.txt("October 2024. It opens as a horror attraction: FRIGHTS & HIDES.", h.HW / 2, 436, 18, "#ffb030", "center")
 			if st > 61.5:
 				h.big_btn(h.HW / 2 - 150, 490, 300, 56, "MENU", "pmenu", end_prison, true, 20, true)
 		else:

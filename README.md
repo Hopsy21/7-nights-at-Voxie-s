@@ -82,14 +82,14 @@ O týden později. Policie hledá žháře a D. ti volá, že ho v troskách dr�
 Jaro 1997. Jsi malá Ema ve svém pokojíku a venku je bouřka. Chodí za tebou Nightmare Voxie, Nightmare Hollow Bunny a Dark Nighttime. Minihry vysvětlí, jak to všechno začalo.
 
 ### ★ Verze Original Story
-Přestavěné verze všech čtyř dílů, podle kterých je psaný příběh níže. Zdrojové projekty jsou ve složkách `NaV1_OriginalStory` až `NaV4_OriginalStory`. APK v tabulce nahoře jsou zatím starší verze s původním příběhem.
+Přestavěné verze všech čtyř dílů, podle kterých je psaný příběh níže. Zdrojové projekty jsou ve složkách `NaV1_OriginalStory` až `NaV4_OriginalStory`. Hry v tabulce nahoře jsou starší verze s původním příběhem.
 
-| Díl | Verze |
-|:---:|:---:|
-| 1 | 3.8.0 |
-| 2 | 3.4.0 |
-| 3 | 3.5.0 |
-| 4 | 2.9.0 |
+| Díl | Verze | Stáhnout | Velikost |
+|:---:|:---:|---|---:|
+| 1 | 3.8.1 | [`SevenNightsAtVoxies1_OriginalStory.apk`](APKs/SevenNightsAtVoxies1_OriginalStory.apk) | 96 MB |
+| 2 | 3.4.1 | [`SevenNightsAtVoxies2_OriginalStory.apk`](APKs/SevenNightsAtVoxies2_OriginalStory.apk) | 95 MB |
+| 3 | 3.5.1 | [`SevenNightsAtVoxies3_OriginalStory.apk`](APKs/SevenNightsAtVoxies3_OriginalStory.apk) | 78 MB |
+| 4 | 2.9.0 | [`SevenNightsAtVoxies4_OriginalStory.apk`](APKs/SevenNightsAtVoxies4_OriginalStory.apk) | 77 MB |
 
 - **Kousky Eminy kresby:** v každém díle jsou čtyři. Kdo je najde všechny, odemkne ve čtyřce tajný konec **HOME**.
 - **Achievementy**, **vzácné události** na kamerách, **VHS kazety** a minihry.
@@ -103,7 +103,7 @@ Přestavěné verze všech čtyř dílů, podle kterých je psaný příběh ní
 ## 📲 Stažení a instalace
 
 1. Otevři složku [`APKs/`](APKs/)
-2. Klikni na hru, např. `SevenNightsAtVoxies1.apk`
+2. Klikni na hru, např. `SevenNightsAtVoxies1_OriginalStory.apk`
 3. Vpravo nahoře klikni na **Download** (ikona šipky dolů)
 4. Na telefonu otevři stažený soubor
 5. Pokud se Android zeptá, povol **Instalaci z neznámých zdrojů**
@@ -111,14 +111,14 @@ Přestavěné verze všech čtyř dílů, podle kterých je psaný příběh ní
 
 ✅ Každá hra má vlastní ID aplikace (`cz.voxies.sevennights.nav1` … `nav4`) → instalují se **vedle sebe** a nepřepisují staré verze (Night at Voxie's / Remastered).
 
-⚠️ APK jsou uložené přes **Git LFS**. Stahuj tlačítkem *Download* – `git clone` bez Git LFS stáhne jen malé zástupné soubory místo her.
+Verze Original Story mají vlastní ID (`cz.voxies.sevennights.nav1os` … `nav4os`), takže mohou být v telefonu spolu se staršími. Novou verzi instaluj přes starou, postup zůstane.
 
 | Soubor | Velikost |
 |---|---:|
-| `SevenNightsAtVoxies1.apk` | ~86 MB |
-| `SevenNightsAtVoxies2.apk` | ~106 MB |
-| `SevenNightsAtVoxies3.apk` | ~83 MB |
-| `SevenNightsAtVoxies4.apk` | ~74 MB |
+| `SevenNightsAtVoxies1.apk` | 63 MB |
+| `SevenNightsAtVoxies2.apk` | 82 MB |
+| `SevenNightsAtVoxies3.apk` | 78 MB |
+| `SevenNightsAtVoxies4.apk` | 50 MB |
 
 ---
 
@@ -271,7 +271,8 @@ Podrobný kánon: [`LORE.md`](LORE.md)
 │   ├── SevenNightsAtVoxies1.apk
 │   ├── SevenNightsAtVoxies2.apk
 │   ├── SevenNightsAtVoxies3.apk
-│   └── SevenNightsAtVoxies4.apk
+│   ├── SevenNightsAtVoxies4.apk
+│   └── SevenNightsAtVoxies1–4_OriginalStory.apk
 │
 ├── NaV0_Original_HTML/    úplně první HTML verze hry
 ├── NaV1/ … NaV4/          zdrojové projekty dílů 1–4 (Godot 4.3)

@@ -23,5 +23,5 @@ func _draw() -> void:
 		R.call(14, 14, 132, 18, Color("#2a0f3a"))
 		draw_string(ThemeDB.fallback_font, Vector2(46, 28), "VOXIE'S", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#ffb030"))
 	draw_rect(Rect2(14, 14, 132, 142), Color(0.6, 0.45, 0.2, 0.18))
-	var cap = ["Pódium 1996", "Emy 9. narozeniny", "Táta, Ema a já"][idx]
+	var cap = ["Stage, 1996", "Ema is 9, 1996", "Dad, Ema and me"][idx]
 	draw_string(ThemeDB.fallback_font, Vector2(14, 184), cap, HORIZONTAL_ALIGNMENT_LEFT, 132, 14, Color("#3a2a1a"))

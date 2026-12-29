@@ -1783,7 +1783,7 @@ func grab(id: String) -> void:
 			G.inv.append(id)
 			G.photos += 1
 			audio.sfx("pick")
-			say("Našel jsi fotku (" + str(G.photos) + "/3): " + ["Vojtěch s Emou na pódiu, 1996.", "Ema s Cocoou na oslavě narozenin.", "Rodinná fotka před hernou. „Táta, Ema a já.“"][int(id.right(1))], 5)
+			say("Našel jsi fotku (" + str(G.photos) + "/3): " + ["Vojtěch s Emou na pódiu, 1996.", "Ema s plyšovou Cocoou, 9. narozeniny, 1996.", "Rodinná fotka před hernou. „Táta, Ema a já.“"][int(id.right(1))], 5)
 
 ## NOVÉ: dát Voxiemu fotky – na noc ho uklidní (a s kresbou i rukou podanou ukončí příběh dál)
 func give_photos() -> void:

@@ -537,7 +537,7 @@ const ARTICLES := [
 	{"q": [1, 0], "p": "f_kral", "t": "Chief Kral: It was deliberate. We are looking for an arsonist", "d": "07-17-2023 · Police Department", "b": "Police chief Kral confirmed the Voxie's fire was set on purpose. \"We found a gasoline can in storage and traces of accelerant across the floor. Somebody deleted the camera 7 footage before the fire,\" Kral said. Police are looking for the night guard who left the building at 6:00."},
 	{"q": [1], "p": "f_auto", "t": "Kral: The arsonist returns to the scene", "d": "07-21-2023 · Maple Grove Record", "b": "\"The guard is still around. Witnesses saw him at the burnt arcade at night, with a flashlight,\" said Chief Kral. A reward has been offered. A former night guard from 1997, known only as D., told police he had \"never seen\" the new guard."},
 	{"q": [2, 0], "p": "f_pred", "t": "1997: Arcade owner vanishes after party", "d": "06-16-1997 · Archive", "b": "Voxie's Fun Factory owner Mr. Vojtech never came home after the birthday party on June 14th. Police found only his car in the parking lot. The arcade was closed, the animatronics left inside. The office key was never found."},
-	{"q": [3, 2], "p": "f_kresba", "t": "Search for nine-year-old Ema called off", "d": "06-30-1997 · Archive", "b": "Police have ended the search for nine-year-old Ema, who disappeared during a party at Voxie's. Witnesses say she was last seen near the animatronic rabbit Cocoa. The girl's father, the arcade owner, is also missing."},
+	{"q": [3, 2], "p": "f_kresba", "t": "Search for nine-year-old Ema called off", "d": "06-30-1997 · Archive", "b": "Police have ended the search for nine-year-old Ema, who disappeared at Voxie's in early May. She was last seen near the ball pit. Her father, the arcade owner, has been missing since the party on June 14th."},
 	{"q": [4, 5], "t": "Voxie's Fun Factory: a history (1980-2023)", "d": "Encyclopedia of Arcades", "b": "1980 - the first Voxie and the yellow rabbit Hollow Bunny, both springlock animatronics, were shut down due to unstable spring locks (Voxie supposedly moved on his own at night). 1993 - reopened, Voxie as a springlock costume; a prototype nicknamed Glitch ended up in storage. 1997 - Cocoa joins. June 14, 1997 - the party, the owner disappears. 2023 - the fire."},
 	{"q": [5, 4], "t": "Hollow Bunny: the yellow springlock from 1980", "d": "Fan forum · post by ema_fan", "b": "Hollow Bunny was a yellow springlock animatronic, same type as Voxie. Shut down in 1980 because the spring locks kept releasing on their own, it stood in storage for years. But in the photos from the 1997 party it stands in the corner of the arcade - and nobody remembers who moved it there."},
 ]
@@ -797,7 +797,7 @@ const INV_INFO := {
 	"draw": ["🖍", "Dětská kresba", "Ohořelá kresba z bludiště. Medvěd a malá holka. Podepsáno: „TÁTA“. Dej ji Voxiemu při podání ruky."],
 	"head": ["🐰", "Cocoina hlava", "Ohořelá hlava Cocoy. Z krku visí kabely. Uvnitř je škrábanec: EMA, 9 LET."],
 	"photo0": ["📷", "Fotka: pódium 1996", "Pan Vojtěch s Emou na pódiu. Ještě bez obleku."],
-	"photo1": ["📷", "Fotka: Emy narozeniny", "Ema s Cocoou na oslavě. Cocoa vypadá, jako by se usmívala."],
+	"photo1": ["📷", "Fotka: Emy narozeniny", "Ema s plyšovou Cocoou, 1996. Cocoa vypadá, jako by se usmívala."],
 	"photo2": ["📷", "Fotka: rodina", "Rodinná fotka před hernou. Na zadní straně: „Táta, Ema a já.“"],
 }
 func draw_inventory(t: float) -> void:
@@ -938,7 +938,7 @@ func draw_menu(t: float) -> void:
 	else:
 		txt("★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, "#ff8080")
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.4.0", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.4.1", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_intro() -> void:
 	var G = game.G
@@ -1233,7 +1233,7 @@ func draw_dev_menu(t: float) -> void:
 	rect(0, 0, HW, HH, Color(0.03, 0, 0, 0.9))
 	var cx = HW / 2
 	vhs_title("DEV", cx, 110, 44, "center")
-	txt("Night at Voxie's 2 v3.4.0 · for creators and testing", cx, 142, 16, "#ffb0b0", "center")
+	txt("Night at Voxie's 2 v3.4.1 · for creators and testing", cx, 142, 16, "#ffb0b0", "center")
 	btn(cx - 300, 190, 600, 54, "IN-GAME DEV PANEL: " + ("ON" if DEV.on else "OFF"), "dvon", func():
 		DEV.on = not DEV.on
 		game.st_set("v2_dev", DEV.on), true, 20, "#5dff8a")

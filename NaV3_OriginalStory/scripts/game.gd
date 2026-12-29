@@ -1254,7 +1254,7 @@ const EX := [
 	["burnt", "HOLLOW HARE (BURNT)", "after the fire of night 7", "What was left when Frights & Hides burned to the ground. Charred cloth, a black springlock skeleton, half of the head gone. When it fell apart, there was a man inside. D. can finally rest.", 1.3, 3.3],
 	["cocoa", "COCOA'S HEAD", "exhibit · glass case", "The burnt head of Cocoa. In 1997 the soul of little Ema was trapped inside her. The guard saw her that night.", 1.25, 1.6],
 	["squirm", "SQUIRM'S HEAD", "exhibit · glass case", "The burnt head of Squirm, with the hole where D. drove the guitar in. When the head burns, his old stage hologram plays one last time.", 1.25, 1.6],
-	["ema", "EMA", "the girl from the party", "She disappeared on her birthday, June 14, 1997. Sometimes she runs past the office door. She is not trying to scare you. She is looking for the way out.", 0.9, 2.6],
+	["ema", "EMA", "the girl from Voxie's", "She disappeared in May 1997, a month before her tenth birthday. Sometimes she runs past the office door. She is not trying to scare you. She is looking for the way out.", 0.9, 2.6],
 	["vojtech", "MR. VOJTECH", "founder of Voxie's Fun Factory", "Ema's father. He put on the Voxie suit to save her party and the springlocks closed. He waited in there for twenty-six years for somebody to let him go.", 1.2, 3.0],
 ]
 var ex_light: OmniLight3D
@@ -1262,7 +1262,8 @@ var ex_lore := false
 const LORE := [
 	["1980", "VoxieWorks builds the first springlock suits: Voxie Bear and the yellow Hollow Bunny. The locks give way on their own. Both are shut down and locked in storage."],
 	["1993", "Mr. Vojtech opens Voxie's Fun Factory. Voxie returns as a springlock suit."],
-	["June 14, 1997", "Ema's birthday party. Ema disappears. Mr. Vojtech puts on the Voxie suit and the locks close. The guard D. has the key to the office, and does not open it."],
+	["May 1997", "Ema disappears at Voxie's. The police find nothing."],
+	["June 14, 1997", "Her father still holds her birthday party. Mr. Vojtech puts on the Voxie suit and the locks close. The guard D. has the key to the office, and does not open it."],
 	["1997", "At home, little Tomas asks his father why he stays at work so long. D. tries to tell him. He can't. They fight, and D. leaves for good."],
 	["2023", "A new guard survives seven nights. D. tears the animatronics apart and fires him. On July 15 at 6:01 AM the building goes up in flames. The guard gets the blame."],
 	["August 2024", "D. is finally arrested and escapes from the transport. He hides in Mr. Vojtech's storage, inside the Hollow Bunny. The locks give way, one after another."],

@@ -94,7 +94,7 @@ hrac_13.mp3   I left at six in the morning. Minutes later the whole place was in
 hrac_14.mp3   The police thought it was me.
 
 -- Vyprávění před nocí 3
-hrac_15.mp3   In ninety-seven, little Ema disappeared at her birthday party.
+hrac_15.mp3   In ninety-seven, little Ema disappeared.
 hrac_16.mp3   Her soul ended up in the Cocoa suit. I saw her. She talked to me.
 hrac_17.mp3   And her dad, Mr. Vojtech, stayed inside the Voxie suit.
 

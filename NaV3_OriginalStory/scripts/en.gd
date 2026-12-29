@@ -53,7 +53,7 @@ const T := {
 "Zámky mě rozdrtily.": "The locks crushed me.", "Jsem mrtvý. A pořád tu jsem.": "I'm dead. And I'm still here.", "Hoří to! Ne! Ne!": "It's burning! No! No!", "Já nejsem Vojtěch.": "I am not Vojtech.",
 "Děkuji, žes mě nenechal jako duši v tomhle obleku.": "Thank you for not leaving my soul in this suit.",
 "Před týdnem jsem ještě hlídal hernu Voxie's.": "Not long ago I was still guarding Voxie's.", "V šest ráno jsem odešel. Za pár minut stála celá v plamenech.": "I left at six in the morning. Minutes later the whole place was in flames.",
-"Policie si myslela, že jsem to byl já.": "The police thought it was me.", "V roce devadesát sedm zmizela na oslavě malá Ema.": "In ninety-seven, little Ema disappeared at her birthday party.",
+"Policie si myslela, že jsem to byl já.": "The police thought it was me.", "V roce devadesát sedm zmizela na oslavě malá Ema.": "In ninety-seven, little Ema disappeared.",
 "Její duše skončila v kostýmu Cocoy. Viděl jsem ji. Mluvila se mnou.": "Her soul ended up in the Cocoa suit. I saw her. She talked to me.",
 "A její táta, pan Vojtěch, zůstal v obleku Voxieho.": "And her dad, Mr. Vojtech, stayed inside the Voxie suit.", "Hlídač D. tehdy věděl všechno. Měl klíč od kanceláře.": "The guard, D., knew everything back then. He had the key to the office.",
 "Po požáru ho zatkli. Utekl jim při převozu k soudu.": "They arrested him after the fire. He escaped on the way to court.", "Schoval se ve skladu pana Vojtěcha. Do starého obleku Hollow Bunnyho.": "He hid in Mr. Vojtech's storage. Inside the old Hollow Bunny suit.",

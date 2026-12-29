@@ -751,7 +751,7 @@ func draw_menu(t: float) -> void:
 	if game.st_get("voxies_secret", false):
 		txt("🪓 Secret ending: Liberation", 64, 664, 17, "#ff6b6b")
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.8.0", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.8.1", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_warning(t: float) -> void:
 	rect(0, 0, HW, HH, "#0a0a0c")
@@ -1341,7 +1341,7 @@ func draw_dev_menu(t: float) -> void:
 	scanlines()
 	var cx = HW / 2
 	txt("🛠 DEV TOOLS", cx, 80, 44, "#5dff8a", "center")
-	txt("7 Nights at Voxie's 1 v3.8.0 · for creators and testing", cx, 110, 16, "#9fffb8", "center")
+	txt("7 Nights at Voxie's 1 v3.8.1 · for creators and testing", cx, 110, 16, "#9fffb8", "center")
 	big_btn(cx - 420, 140, 400, 50, "IN-GAME DEV PANEL: " + ("ON" if DEV.on else "OFF"), "dvon", func():
 		DEV.on = not DEV.on
 		game.st_set("voxies_dev", DEV.on), true, 18)

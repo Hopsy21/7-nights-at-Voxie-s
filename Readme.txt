@@ -61,17 +61,17 @@
   |  stačí otevřít v prohlížeči. Složka: NaV0_Original_HTML/               |
   +------------------------------------------------------------------------+
 
-  DÍL 1  ·  Voxie's Fun Factory   (Original Story 3.8.0)
+  DÍL 1  ·  Voxie's Fun Factory   (Original Story 3.8.1)
    Červenec 2023. Nastupuješ jako noční hlídač do staré herny. Voxie,
    Cocoa a Squirm se v noci hýbou a správce D. ti neříká všechno. Po
    sedmé noci herna shoří.
 
-  DÍL 2  ·  Broken Voxie   (Original Story 3.4.0)
+  DÍL 2  ·  Broken Voxie   (Original Story 3.4.1)
    O týden později. Policie hledá žháře a D. ti volá, že ho v troskách
    drží Burnt Voxie. Vracíš se do vyhořelé herny, kde čekají i Shadow
    Cocoa a Broken Squirm.
 
-  DÍL 3  ·  Frights & Hides   (Original Story 3.5.0)
+  DÍL 3  ·  Frights & Hides   (Original Story 3.5.1)
    Říjen 2024. Tomáš Kroupa vystavuje zbytky herny ve strašidelném domě.
    Hlídáš ho a jeden exponát, Hollow Hare, stojí každou noc jinde.
 
@@ -86,7 +86,8 @@
    je najde všechny, odemkne ve čtyřce tajný konec HOME. Hry jsou
    anglicky, české titulky se zapínají v nastavení.
 
-   APK ve složce APKs/ jsou zatím starší verze s původním příběhem.
+   APK ve složce APKs/ s koncovkou _OriginalStory jsou tyto nové verze.
+   Soubory bez ní jsou starší verze s původním příběhem.
 
    Doporučené pořadí hraní: 1 -> 2 -> 3 -> 4
    (Díl 4 je prequel - nejvíc dává smysl, až znáš první tři.)
@@ -108,15 +109,19 @@
      -> instalují se VEDLE SEBE a nepřepisují staré verze
         (Night at Voxie's / Remastered).
 
-   ! APK jsou uložené přes Git LFS. Stahuj tlačítkem "Download".
-     Klonování přes "git clone" bez Git LFS stáhne jen malé
-     zástupné soubory místo her.
+   Verze Original Story mají vlastní ID (nav1os ... nav4os) a mohou být
+   v telefonu spolu se staršími. Novou verzi instaluj přes starou,
+   postup zůstane.
 
    Velikosti:
-     SevenNightsAtVoxies1.apk ........ cca  86 MB
-     SevenNightsAtVoxies2.apk ........ cca 106 MB
-     SevenNightsAtVoxies3.apk ........ cca  83 MB
-     SevenNightsAtVoxies4.apk ........ cca  74 MB
+     SevenNightsAtVoxies1.apk ................ 63 MB
+     SevenNightsAtVoxies1_OriginalStory.apk .. 96 MB
+     SevenNightsAtVoxies2.apk ................ 82 MB
+     SevenNightsAtVoxies2_OriginalStory.apk .. 95 MB
+     SevenNightsAtVoxies3.apk ................ 78 MB
+     SevenNightsAtVoxies3_OriginalStory.apk .. 78 MB
+     SevenNightsAtVoxies4.apk ................ 50 MB
+     SevenNightsAtVoxies4_OriginalStory.apk .. 77 MB
 
 
 ==========================================================================
@@ -328,7 +333,8 @@
    │   ├── SevenNightsAtVoxies1.apk
    │   ├── SevenNightsAtVoxies2.apk
    │   ├── SevenNightsAtVoxies3.apk
-   │   └── SevenNightsAtVoxies4.apk
+   │   ├── SevenNightsAtVoxies4.apk
+   │   └── SevenNightsAtVoxies1 až 4_OriginalStory.apk
    │
    ├── NaV0_Original_HTML/    úplně první HTML verze hry
    ├── NaV1/                  zdrojový projekt dílu 1 (Godot 4.3)
