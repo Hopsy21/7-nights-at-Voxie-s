@@ -61,47 +61,32 @@
   |  stačí otevřít v prohlížeči. Složka: NaV0_Original_HTML/               |
   +------------------------------------------------------------------------+
 
-  +------------------------------------------------------------------------+
-  |  DÍL 1  ·  7 NIGHT'S AT VOXIE'S 1                        verze 3.0.0   |
-  |           "Voxie's Fun Factory"                                        |
-  +------------------------------------------------------------------------+
-  |  Rok 2023. Nastupuješ jako noční hlídač do opuštěné herny.             |
-  |  Voxie Bear a Cocoa se v noci hýbou. Volný pohyb po herně, kamery,     |
-  |  dveře, baterka, stamina - a 7 nocí, po kterých herna vyhoří.          |
-  |  Bonus: tajný easter egg "Po zavíračce" a minihry.                     |
-  |  Soubor: APKs/SevenNightsAtVoxies1.apk                                 |
-  +------------------------------------------------------------------------+
+  DÍL 1  ·  Voxie's Fun Factory   (Original Story 3.8.0)
+   Červenec 2023. Nastupuješ jako noční hlídač do staré herny. Voxie,
+   Cocoa a Squirm se v noci hýbou a správce D. ti neříká všechno. Po
+   sedmé noci herna shoří.
 
-  +------------------------------------------------------------------------+
-  |  DÍL 2  ·  7 NIGHT'S AT VOXIE'S 2                        verze 2.7.0   |
-  |           "Broken Voxie"                                               |
-  +------------------------------------------------------------------------+
-  |  Vyhořelá budova herny. Ve skladu čeká Hollow Bunny a ze trosek        |
-  |  vylézá rozbitý, ohořelý Voxie. Hledáš stopy - kresby, e-maily,        |
-  |  články - a příběh končí zatčením.                                     |
-  |  Soubor: APKs/SevenNightsAtVoxies2.apk                                 |
-  +------------------------------------------------------------------------+
+  DÍL 2  ·  Broken Voxie   (Original Story 3.4.0)
+   O týden později. Policie hledá žháře a D. ti volá, že ho v troskách
+   drží Burnt Voxie. Vracíš se do vyhořelé herny, kde čekají i Shadow
+   Cocoa a Broken Squirm.
 
-  +------------------------------------------------------------------------+
-  |  DÍL 3  ·  7 NIGHT'S AT VOXIE'S 3                        verze 1.1.0   |
-  |           "Frights & Hides"                                            |
-  +------------------------------------------------------------------------+
-  |  Hororová atrakce Frights & Hides pana Kroupy. V budově se skrývá      |
-  |  Hollow Hare - zkroucený králík s D. uvnitř. Stínové postavy,          |
-  |  větrání, audio lákadla. 7. noc: požár.                                |
-  |  Soubor: APKs/SevenNightsAtVoxies3.apk                                 |
-  +------------------------------------------------------------------------+
+  DÍL 3  ·  Frights & Hides   (Original Story 3.5.0)
+   Říjen 2024. Tomáš Kroupa vystavuje zbytky herny ve strašidelném domě.
+   Hlídáš ho a jeden exponát, Hollow Hare, stojí každou noc jinde.
 
-  +------------------------------------------------------------------------+
-  |  DÍL 4  ·  7 NIGHT'S AT VOXIE'S 4                        verze 1.0.0   |
-  |           "Nightmare"                                                  |
-  +------------------------------------------------------------------------+
-  |  Jaro 1997. Hraješ za malou Emu v jejím domě. Nightmare Voxie a        |
-  |  Nightmare Hollow Bunny přicházejí z jejích nočních můr. Dveře,        |
-  |  baterka, skříň, postel. Minihry odhalují vzpomínky, které             |
-  |  vysvětlí celou sérii.                                                 |
-  |  Soubor: APKs/SevenNightsAtVoxies4.apk                                 |
-  +------------------------------------------------------------------------+
+  DÍL 4  ·  Nightmare   (Original Story 2.9.0)
+   Jaro 1997. Jsi malá Ema ve svém pokojíku a venku je bouřka. Chodí za
+   tebou Nightmare Voxie, Nightmare Hollow Bunny a Dark Nighttime.
+   Minihry vysvětlí, jak to všechno začalo.
+
+   Original Story jsou přestavěné verze všech čtyř dílů, podle kterých
+   je psaný příběh níže. Zdrojové projekty: NaV1_OriginalStory až
+   NaV4_OriginalStory. V každém díle jsou čtyři kousky Eminy kresby; kdo
+   je najde všechny, odemkne ve čtyřce tajný konec HOME. Hry jsou
+   anglicky, české titulky se zapínají v nastavení.
+
+   APK ve složce APKs/ jsou zatím starší verze s původním příběhem.
 
    Doporučené pořadí hraní: 1 -> 2 -> 3 -> 4
    (Díl 4 je prequel - nejvíc dává smysl, až znáš první tři.)
@@ -154,27 +139,39 @@
   [5]  POSTAVY
 ==========================================================================
 
+   (Popisy prozrazují příběh.)
+
    LIDÉ
    ----
-   ● Pan Vojtěch ...... Majitel herny Voxie's Fun Factory, Emin táta.
-   ● Ema .............. Jeho malá dcera (9 let v roce 1997).
-   ● D. ............... Noční hlídač herny v roce 1997. Má temné tajemství.
-   ● Pan Kroupa ....... Majitel atrakce Frights & Hides. Syn D.
-   ● Děti ............. Anička, Tomáš a Ella - návštěvníci herny.
+   ● Pan Vojtěch ....... Majitel herny, Emin táta. Zemřel ve Voxiem a jeho
+                         duše v něm zůstala.
+   ● Ema ............... Jeho dcera, v květnu 1997 jí bylo devět. Její
+                         duše je v Cocoe.
+   ● D. ................ Pomocník z dílny, pak noční hlídač a v roce 2023
+                         správce. Zabil Emu, nechal zemřít Vojtěcha a
+                         zapálil hernu.
+   ● Tomáš Kroupa ...... Syn D. V roce 1997 mu bylo osm, v roce 2024
+                         vlastní Frights & Hides.
+   ● Hlídač ............ Postava hráče v dílech 1, 2 a 3.
+   ● Náčelník Král ..... Policista, který hlídače zatkne a pak očistí.
+   ● Anička a Ela ...... Děti z oslavy. Aničku schovala Cocoa v trubkách.
 
    ANIMATRONICI
    ------------
-   ● Voxie Bear ....... Hnědý springlock medvěd, maskot herny.
-                        Verze: klasický, Broken/ohořelý, Shadow, Nightmare.
-   ● Cocoa ............ Králičí maskotka z roku 1997 s velkýma očima.
-                        Verze: klasická, Shadow, plyšová, utržená hlava.
-   ● Hollow Bunny ..... Žlutý springlock králík z roku 1980,
-                        odstavený kvůli nestabilním zámkům.
-   ● Hollow Hare ...... Zelenošedý, rozpadlý Hollow Bunny s D. uvnitř.
-                        Verze: normální a shořelá.
-   ● Nightmare Voxie
-     & Nightmare
-     Hollow Bunny ..... Zrůdy z Eminých nočních můr.
+   ● Voxie Bear ........ Springlock medvěd z roku 1979, hvězda pódia.
+                         Uvnitř je pan Vojtěch. Verze: klasický, Burnt,
+                         Shadow, Nightmare.
+   ● Cocoa ............. Králičí maskotka z roku 1997. Uvnitř je Ema.
+                         Verze: klasická, Shadow, plyšová, utržená hlava.
+   ● Squirm ............ Kytarista z roku 1997. Verze: klasický, Broken.
+   ● Hollow Bunny ...... Žlutý springlock králík z roku 1980, odstavený
+                         kvůli zámkům. Potají ho nosil D. Verze: normální,
+                         Nightmare.
+   ● Hollow Hare ....... Hollow Bunny s mrtvým D. uvnitř. Verze: normální,
+                         ohořelý.
+   ● DJ Rewind / Dark Nighttime  Čtyřruký DJ, kterého nakreslila Ema. V
+                         nočních můrách se mění v Dark Nighttime. Verze:
+                         hodný, noční můra.
 
    Všechny 3D modely najdeš ve složce  postavy/  (.glb + textury).
 
@@ -185,94 +182,138 @@
 
    !!! POZOR - SPOILERY CELÉ SÉRIE !!!
 
-   ~~~ Počátky (1979 - 1980) ~~~
+   ~~~ Počátky (1979–1980) ~~~
 
-   Herna Voxie's Fun Factory má svého maskota - kostičkového medvěda
-   Voxieho. V roce 1979 je původní verze nahrazena zlatým "springlock"
-   oblekem, ve kterém se dá chodit jako v kostýmu i nechat ho hýbat
-   samotného. O rok později přibude žlutý králík Hollow Bunny.
+   Dílna VoxieWorks postaví v roce 1979 medvěda Voxieho, springlock
+   oblek, který se dá nosit jako kostým, nebo nechat hýbat samotný. O
+   rok později přibude žlutý králík Hollow Bunny.
 
-   V roce 1980 jsou oba obleky odstaveny. Springlocky - pružinové zámky,
-   které drží mechaniku uvnitř - jsou nestabilní. Kdo je v obleku,
-   když povolí, už z něj nevyleze.
+   Pružinové zámky ale povolují samy. Pan Vojtěch oba obleky ještě v
+   roce 1980 odstaví. Jeho pomocník z dílny, D., si potají nechá klíč.
 
-   ~~~ Hlídač D. (1980 - 1997) ~~~
+   ~~~ Herna a odmítnutý společník (1993–1997) ~~~
 
-   Noční hlídač D. si Hollow Bunnyho obléká dál. Pár zámků ještě drží.
-   V obleku chodí za malou Emou, dcerou majitele, a hraje s ní na
-   schovávanou. Dokonce sám dělá zvuk "zapínání", aby Ema věřila, že
-   je to opravdový animatronik.
+   V roce 1993 pan Vojtěch otevře hernu Voxie's Fun Factory a Voxie se
+   vrátí na pódium. Začátkem roku 1997 za ním přijde D. a chce být
+   spoluvlastníkem. Vojtěch odmítne a nabídne mu jen místo nočního
+   hlídače.
 
-   D. se na Emu dívá podezřele dlouho. Ema to cítí - a řekne tátovi,
-   ať už jdou do auta.
+   D. si začne potají oblékat Hollow Bunnyho a hraje si s Vojtěchovou
+   devítiletou dcerou Emou na schovávanou. Zvuk zapínání dělá sám, aby
+   věřila, že je to opravdový robot.
 
-   ~~~ Noční můry (jaro 1997) - DÍL 4 ~~~
+   ~~~ Noční můry (duben–květen 1997) – Díl 4 ~~~
 
-   Emu sedm nocí trápí noční můry: Nightmare Voxie a Nightmare Hollow
-   Bunny. Jako by ji něco varovalo.
+   Emu sedm nocí trápí noční můry: Nightmare Voxie, Nightmare Hollow
+   Bunny a Dark Nighttime, zkažená podoba DJ Rewinda, kterého si sama
+   nakreslila. Sedmou noc už ví, kdo je v obleku.
 
-   Den po poslední noční můře je Ema v herně u Hollow Bunnyho.
-   Najednou všechno zhasne.
-   D. Emu zabije.
+   Druhý den zhasnou v herně světla. D. v obleku Hollow Bunnyho odvede
+   Emu k míčkovému bazénku. Tam zemře. Její táta projde kolem a nic
+   nenajde. Nic nenajde ani policie.
 
-   Policie po ní pátrá, ale pátrání po čase ukončí.
+   ~~~ Cocoa (květen 1997) ~~~
 
-   ~~~ Cocoa (1997) ~~~
+   D. sestaví novou maskotku, králičí Cocou, a Emu do ní ukryje. Pan
+   Vojtěch se dívá:
 
-   D. v dílně herny poprvé sestaví novou maskotku - králičí Cocou.
-   Kovová kostra, nohy, tělo, hlava. Pan Vojtěch se dívá:
-       "Ema by ji milovala. Kdyby tu byla."
-   Když odejde, uvnitř se něco probudí:
-       "Tati? ... Kde to jsem?"
-   Emina duše je v Cocoe.
+       „Ema by ji milovala. Kdyby tu byla.“
+
+   Když odejde, uvnitř se někdo probudí:
+
+       „Tati? Kde to jsem?“
 
    ~~~ Oslava (14. 6. 1997) ~~~
 
-   Pan Vojtěch uspořádá oslavu Eminých narozenin, i když je Ema stále
-   nezvěstná. Sám si oblékne Voxieho. Springlocky povolí a oblek ho
-   nepustí. D. jeho tělo vyhodí do popelnice. Pan Vojtěch je od té
-   doby nezvěstný - a jeho duše zůstala ve Voxiem.
+   Pan Vojtěch věří na duše a Emu pořád vídá. Uspořádá proto oslavu
+   jejích desátých narozenin, kterých se nedožila, a sám vystoupí ve
+   Voxiem. D. předem povolil dva zámky a uprostřed večera zhasne. Oblek
+   se sevře a Vojtěch v něm zemře.
 
-   ~~~ Nový hlídač (2023) - DÍL 1 ~~~
+   D. v noci vyhodí tělo do popelnice. Do obleku přijde kovová kostra,
+   ale Vojtěchova duše zůstane ve Voxiem. Cocoa ve tmě schová Eminu
+   kamarádku Aničku do trubek a tu najdou živou.
 
-   Herna dávno nefunguje. Nový noční hlídač nastoupí na 7 nocí.
-   Voxie a Cocoa se v noci hýbou - otec a dcera, oba uvěznění.
-   Hlídač přežije. Po jeho odchodu herna vyhoří.
+   Venku u zadních dveří čeká na tátu osmiletý Tomáš, syn D. Slyší
+   Vojtěcha křičet. Doma se ptá, D. ho okřikne a po pár týdnech zmizí.
 
-   ~~~ Trosky (2023) - DÍL 2 ~~~
+   ~~~ Nový hlídač (červenec 2023) – Díl 1 ~~~
 
-   Ve vyhořelé budově zůstal ohořelý Voxie a ve skladu Hollow Bunny.
-   Stopy - kresba "TÁTA", e-maily, články - vedou k pravdě.
-   D. je zatčen.
+   Do herny nastoupí nový noční hlídač. Voxie, Cocoa a kytarista Squirm
+   se v noci hýbou. Otec a dcera jsou pořád uvnitř.
 
-   ~~~ Hollow Hare - DÍL 3 ~~~
+   D. tu teď dělá správce. Hlídače vyhodí a v noci se s animatroniky
+   vypořádá sám: Cocoe utrhne hlavu, Voxieho rozbije a Squirmovi vrazí
+   do hlavy kytaru a vyrve mu oči. 15. července 2023 krátce po šesté
+   ráno hernu zapálí a vinu nechá na hlídači.
 
-   Šest týdnů před otevřením Frights & Hides D. uteče z převozu
-   a schová se ve starém Hollow Bunnym. Springlocky povolí.
-   Vznikne Hollow Hare - napůl člověk, napůl stroj.
+   ~~~ Trosky (červenec 2023) – Díl 2 ~~~
 
-   Frights & Hides patří panu Kroupovi. Sedmou noc vypukne požár
-   a Hollow Hare shoří.
+   O týden později hlídači zavolá D., že ho v troskách drží Burnt Voxie.
+   Hlídač se vrátí a sedm nocí čelí Burnt Voxiemu, Shadow Cocoe a Broken
+   Squirmovi. D. tam nikdy nebyl.
 
-   Hasiči hasí trosky. Pan Kroupa stojí u ruin:
-       "D. byl můj otec. Tohle ti neodpustím."
+   Cestou domů hlídače zatkne náčelník Král. Otisky na kanystru a záznam
+   kamery 7 ale ukážou na D. a hlídač je volný.
+
+   ~~~ Hollow Hare (srpen 2024) ~~~
+
+   Dopadený D. uteče při převozu k soudu a ukryje se ve skladu, kam
+   odvezli zbytky herny. Vleze si do Hollow Bunnyho. Zámky povolí jeden
+   po druhém. Vznikne Hollow Hare: oblek, který chodí, a D. je pořád
+   uvnitř.
+
+   ~~~ Frights & Hides (říjen 2024) – Díl 3 ~~~
+
+   Tomáš Kroupa koupí všechno, co přežilo požár, a otevře strašidelný
+   dům Frights & Hides. Netuší, kdo je v králíkovi, kterého vystavuje.
+   Hlídat nastoupí stejný hlídač jako dřív.
+
+   Muzeum chce králíka koupit i s D. uvnitř. Sedmou noc proto hlídač ve
+   čtyři ráno škrtne sirkou. Dům se zřítí a z ohořelého Hollow Hara
+   zbydou kosti, odznak a klíč. Kroupa je pozná:
+
+       „D. byl můj otec. Tohle ti neodpustím.“
+
+   ~~~ HOME (listopad 2024) – tajný konec Dílu 4 ~~~
+
+   Mezi otcovými věcmi Tomáš najde Eminu kresbu roztrženou na čtyři
+   kusy. Po sedmadvaceti letech ji přinese zpátky do jejího pokoje a
+   omluví se za tátu i za to, že nikdy nikomu nic neřekl.
+
+       „Tati? Už oslava skončila?“
+
+       „Ano, zlatíčko. Teď můžeme jít domů.“
+
+   Přestane pršet. Ema, pan Vojtěch i Tomáš konečně najdou klid.
 
 
 ==========================================================================
   [7]  ČASOVÁ OSA
 ==========================================================================
 
-   1979 ............ Původní Voxie nahrazen zlatou springlock verzí
-   1980 ............ Voxie a Hollow Bunny odstaveni (vadné springlocky)
-   1980 - 1997 ..... D. nosí Hollow Bunnyho, hraje si s Emou
-   jaro 1997 ....... Eminy noční můry  .......................... [DÍL 4]
-   jaro 1997 ....... D. zabije Emu
-   1997 ............ Sestavení Cocoy - Emina duše uvnitř
-   14. 6. 1997 ..... Oslava; pan Vojtěch zemře ve Voxiem
-   2023 ............ Nový hlídač, 7 nocí, herna vyhoří .......... [DÍL 1]
-   2023 ............ Vyhořelá budova, zatčení D. ................ [DÍL 2]
-   později ......... Útěk D., vznik Hollow Hare
-   později ......... Frights & Hides, požár, Kroupa .............. [DÍL 3]
+   1979 ................. VoxieWorks postaví springlock Voxieho
+   1980 ................. Přibude Hollow Bunny; oba obleky odstaveny, D.
+                          si nechá klíč  [DÍL 4 (minihra)]
+   1993 ................. Pan Vojtěch otevře Voxie's Fun Factory
+   začátek 1997 ......... D. chce být spoluvlastníkem, dostane jen místo
+                          nočního hlídače  [DÍL 4 (minihra)]
+   březen–duben 1997 .... D. v Hollow Bunnym si hraje s Emou na
+                          schovávanou  [DÍL 4]
+   duben–květen 1997 .... Eminy noční můry  [DÍL 4]
+   začátek května 1997 .. Ema zemře v míčkovém bazénku  [DÍL 1, 4]
+   květen 1997 .......... D. sestaví Cocou, Ema se v ní probudí  [DÍL 4]
+   14. 6. 1997 .......... Oslava; pan Vojtěch zemře ve Voxiem  [DÍL 1]
+   noc po oslavě ........ Malý Tomáš se ptá táty, co se stalo  [DÍL 3]
+   30. 6. 1997 .......... Policie ukončí pátrání, herna se zavře  [DÍL 2]
+   červenec 2023 ........ Nový hlídač, 7 nocí  [DÍL 1]
+   15. 7. 2023 .......... D. zapálí hernu  [DÍL 1, 2, 3]
+   konec července 2023 .. Trosky; hlídač zatčen a očištěn  [DÍL 2]
+   srpen 2024 ........... D. uteče a zemře v obleku: Hollow Hare  [DÍL 2,
+                          3]
+   říjen 2024 ........... Frights & Hides, požár, Kroupa pozná otce  [DÍL
+                          3]
+   listopad 2024 ........ HOME, tajný konec  [DÍL 4]
 
    Podrobný kánon: LORE.md
 
@@ -293,6 +334,7 @@
    ├── NaV1/                  zdrojový projekt dílu 1 (Godot 4.3)
    ├── NaV2/                  zdrojový projekt dílu 2
    ├── NaV3/                  zdrojový projekt dílu 3
+   ├── NaV1_OriginalStory/ až NaV4_OriginalStory/   nový příběh
    ├── NaV4/                  zdrojový projekt dílu 4
    │     ├── scripts/         herní kód (GDScript)
    │     ├── models/          3D modely a textury

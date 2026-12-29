@@ -15,7 +15,8 @@ Tenhle dokument je hlavní zdroj pravdy pro příběh všech čtyř dílů. **Po
 - **Hollow Hare** – Hollow Bunny s D. uvnitř po selhání springlocků (NaV3).
 - **DJ Rewind** – hodný čtyřruký loutkový DJ, kterého si Ema vymyslela a nakreslila. Obrázek visí v jejím pokojíku. V nočních můrách je to jen převlek.
 - **Dark Nighttime** – skutečná podoba DJ Rewind v Eminých nočních můrách: prasklá maska, tesáky z klavírních kláves, zuby v gramofonu. Nejdřív se tváří jako DJ Rewind a tančí na ukolébavku. Když utichne, promění se, prochází pokojem a hledá Emu. Najde každého, kdo není schovaný pod postelí.
-- **Pan Kroupa** – majitel Frights & Hides. **Syn D.**
+- **Pan Kroupa (Tomáš)** – majitel Frights & Hides. **Syn D.** V roce 1997 mu bylo osm a noc po oslavě se táty ptal, co se stalo.
+- **Náčelník Král** – zatkne hlídače a po výsledcích z laboratoře ho pustí.
 
 ## Časová osa
 | Kdy | Co se stalo | Díl |
@@ -29,12 +30,14 @@ Tenhle dokument je hlavní zdroj pravdy pro příběh všech čtyř dílů. **Po
 | začátek května 1997 | Den po sedmé noci zhasnou v herně světla. D. v obleku Hollow Bunnyho vezme Emu do **míčkového bazénku**. Tam zemře (udusí se) a zůstane schovaná pod míčky. Táta projde kolem. Policie nic nenajde. | konec 4 |
 | květen 1997 | D. sestaví Cocou, pan Vojtěch se dívá („Ema by ji milovala. Kdyby tu byla.“). Emu předtím přenese z bazénku do Cocoy. **Ema se uvnitř probudí.** Vojtěch si nahraje dvě kazety: Cocoa se dívá jejíma očima a D. se usmívá. | 4, 2 |
 | 14. 6. 1997 | Oslava Eminých 10. narozenin, kterých se nedožila. Vojtěch ji uspořádal kvůli ní, protože ji pořád vídal. Pan Vojtěch vystupuje ve Voxiem. Zhasnou světla, zámky povolí a **D. ho nechá zemřít**. Tělo vyhodí do popelnice a oblek dostane kovovou kostru, duše v něm ale zůstane. Cocoa schová Aničku v trubkách, tu najdou. | 1 |
+| noc po oslavě 1997 | Malý Tomáš se ptá D., co se stalo. Za pár týdnů D. zmizí. | 3 |
 | 30. 6. 1997 | Policie ukončí pátrání po Emě. Herna se zavře. | 2 |
 | 8.–14. 7. 2023 | Nový hlídač, 7 nocí. D. je tu denní správce. Poslední noc D. hernu zapálí kvůli pojistce a důkazům. | **1** |
-| srpen 2023 | Vyhořelá budova, Burnt Voxie, Shadow Cocoa a Broken Squirm. D. láká hráče telefonem. Zatknou hráče, otisky na kanystru ale patří D. a hráče pustí. | **2** |
-| podzim 2023 | D. zatknou, uteče z převozu a schová se do Hollow Bunnyho. Zámky povolí → **Hollow Hare**. | konec 2 |
-| 2024 (6 týdnů po útěku) | Frights & Hides pana Kroupy. Sedmou noc požár, Hollow Hare shoří. | **3** |
-| po požáru 2024 | Pan Kroupa u ruin: **„D. byl můj otec.“** Konec příběhu. | 3 |
+| konec července 2023 | Vyhořelá budova, Burnt Voxie, Shadow Cocoa a Broken Squirm. D. láká hráče telefonem. Zatknou hráče, otisky na kanystru ale patří D. a hráče pustí. | **2** |
+| srpen 2024 | Dopadený D. uteče z převozu a schová se do Hollow Bunnyho. Zámky povolí → **Hollow Hare**. | konec 2 |
+| říjen 2024 (6 týdnů po útěku) | Frights & Hides pana Kroupy. Sedmou noc požár, Hollow Hare shoří. | **3** |
+| po požáru 2024 | Pan Kroupa u ruin: **„D. byl můj otec.“** | 3 |
+| listopad 2024 | **HOME:** Tomáš najde v otcových věcech roztrženou Eminu kresbu a vrátí ji do jejího pokoje. Ema, Vojtěch i Tomáš najdou klid. Konec příběhu. | 4 (tajný konec) |
 
 Herní pořadí: 1 → 2 → 3 → 4. Čtyřka je návrat do roku 1997, který všechno vysvětlí.
 
