@@ -1,0 +1,248 @@
+{
+ "burnt": {
+  "no": 1,
+  "name": "BURNT VOXIE",
+  "role": "STILL THE STAR OF THE SHOW",
+  "col": "#ff5a1e",
+  "col2": "#ffc04a",
+  "model": "burnt_voxie",
+  "h": 2.15,
+  "set": "ruin",
+  "secret": "old_voxie_endo",
+  "flash": [
+   82.5,
+   86.5,
+   90.5
+  ],
+  "facts": [
+   "BUILT   1996",
+   "BURNED  JULY 15, 2023",
+   "LIKES   CAKE. NOT CANDLES.",
+   "ARMS    1"
+  ],
+  "bars": [
+   [
+    "FUN",
+    5
+   ],
+   [
+    "DANCING",
+    2
+   ],
+   [
+    "WARMTH",
+    5
+   ]
+  ],
+  "unc": [
+   "This tape was recorded|after the fire.",
+   "There was no power|in the building.",
+   "Nobody was holding the camera."
+  ],
+  "warn": "IF YOU SMELL SMOKE,\nHE ALREADY FOUND YOU.",
+  "last": "Somebody lit it. This was planned.",
+  "osd": "JUL 16 2023",
+  "song": {
+   "bpm": 126,
+   "style": "swing",
+   "voice": "",
+   "second": false,
+   "v": [
+    "Lights1 went1 out1 and1 smoke1 came1 in1",
+    "Candles2 melted2 on1 my1 skin1",
+    "Still1 I1 dance1 from1 wall1 to1 wall1",
+    "Can1 you1 hear1 me1 down1 the1 hall1"
+   ],
+   "c": [
+    "Voxie2 Voxie2 that's1 my1 name1",
+    "Half1 of1 me1 is1 still1 in1 flame1",
+    "Little2 candle2 in1 my1 hand1",
+    "Someone2 lit1 it1 this1 was1 planned1"
+   ]
+  },
+  "eyes": [
+   [
+    -0.136,
+    1.756,
+    0.25,
+    0.055
+   ],
+   [
+    0.132,
+    1.756,
+    0.25,
+    0.055
+   ]
+  ],
+  "face": [
+   0,
+   1.72,
+   0.2,
+   0.27
+  ]
+ },
+ "shadow": {
+  "no": 2,
+  "name": "SHADOW COCOA",
+  "role": "SHE IS NOT IN THE KITCHEN",
+  "col": "#8a5cff",
+  "col2": "#c8a8ff",
+  "model": "cocoa",
+  "h": 1.75,
+  "set": "kitchen",
+  "secret": "cocoa_endo",
+  "flash": [
+   82.5,
+   86.5,
+   90.5
+  ],
+  "facts": [
+   "BUILT   NEVER",
+   "SEEN    ONLY IN SMOKE",
+   "LIKES   YOUR CHAIR",
+   "VOICES  1"
+  ],
+  "bars": [
+   [
+    "FUN",
+    1
+   ],
+   [
+    "HIDING",
+    5
+   ],
+   [
+    "LIGHT",
+    0
+   ]
+  ],
+  "unc": [
+   "Cocoa burned in the kitchen.",
+   "This is not Cocoa.",
+   "She is what the smoke|remembers."
+  ],
+  "warn": "DO NOT COUNT TO TEN.\nSHE IS ALREADY HIDING.",
+  "last": "She was nine. She won't be ten.",
+  "osd": "JUL 17 2023",
+  "song": {
+   "bpm": 92,
+   "style": "smoke",
+   "voice": "en-us+f3",
+   "second": true,
+   "v": [
+    "Smoke1 is1 soft1 and1 smoke1 is1 grey1",
+    "Come1 and1 find1 me1 far1 away2",
+    "I1 am1 standing2 by1 your1 chair1",
+    "Turn1 the1 light1 on1 no1 one's1 there1"
+   ],
+   "c": [
+    "Hee1 hee1 Cocoa2 lost1 her1 face1",
+    "Only2 shadow2 fills1 the1 space1",
+    "Count1 to1 ten1 and1 count1 again2",
+    "She1 was1 nine1 she1 won't1 be1 ten1"
+   ]
+  },
+  "eyes": [
+   [
+    -0.158,
+    1.378,
+    0.38,
+    0.13
+   ],
+   [
+    0.16,
+    1.378,
+    0.38,
+    0.13
+   ]
+  ],
+  "face": [
+   0,
+   1.288,
+   0.3,
+   0.37
+  ]
+ },
+ "broken": {
+  "no": 3,
+  "name": "BROKEN SQUIRM",
+  "role": "LEAD GUITAR. NO HANDS.",
+  "col": "#ff2a2a",
+  "col2": "#4aff80",
+  "model": "broken_squirm",
+  "h": 1.95,
+  "set": "ruin",
+  "secret": "squirm_endo",
+  "flash": [
+   82.5,
+   86.5,
+   90.5
+  ],
+  "facts": [
+   "BUILT   1997",
+   "ARMS    0",
+   "EYES    0",
+   "GUITAR  INSIDE HIS HEAD"
+  ],
+  "bars": [
+   [
+    "FUN",
+    5
+   ],
+   [
+    "LOUD",
+    5
+   ],
+   [
+    "PAIN",
+    5
+   ]
+  ],
+  "unc": [
+   "We switched off the stage.",
+   "We switched off the power.",
+   "He asked if we liked the show."
+  ],
+  "warn": "CLAP.\nPLEASE CLAP.",
+  "last": "Number one fan... don't you go.",
+  "osd": "JUL 18 2023",
+  "song": {
+   "bpm": 144,
+   "style": "rock",
+   "voice": "",
+   "second": false,
+   "v": [
+    "Lost1 my1 arms1 but1 not1 my1 song1",
+    "Been1 on1 stage1 the1 whole1 night1 long1",
+    "Strings1 are1 stuck1 inside2 my1 head1",
+    "They1 all1 think1 that1 I1 am1 dead1"
+   ],
+   "c": [
+    "Number2 one1 fan1 don't1 you1 go1",
+    "I1 can1 finish2 one1 more1 show1",
+    "I've1 no1 eyes1 but1 I1 can1 hear1",
+    "Every2 footstep2 you1 are1 near1"
+   ]
+  },
+  "eyes": [
+   [
+    -0.112,
+    1.16,
+    0.4,
+    0.065
+   ],
+   [
+    0.188,
+    1.166,
+    0.4,
+    0.065
+   ]
+  ],
+  "face": [
+   0.044,
+   1.11,
+   0.35,
+   0.3
+  ]
+ }
+}

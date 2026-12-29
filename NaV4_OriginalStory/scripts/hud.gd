@@ -291,6 +291,8 @@ func _draw() -> void:
 		"mini": game.mini.draw(self)
 		"build": draw_build(t)
 		"end": draw_finale(t)
+		"tape":
+			if game.tape: game.tape.draw(self)
 		"extras": draw_extras(t)
 		"settings": draw_settings(t)
 		"devmenu": draw_devmenu(t)
@@ -354,7 +356,7 @@ func draw_menu(t: float) -> void:
 	txt("★ All 7 nights survived" + (" · Custom Night best " + str(cb) + " / 120" if cb > 0 else "") if done else "★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, R_HOT)
 	txt("Secrets " + str(game.st_get("v4_pieces", []).size()) + " / 5", 64, 666, 15, R_SOFT)
 	vhs_osd(game.scene_t)
-	txt("Ver. 2.7.1", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 2.8.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_settings(t: float) -> void:
 	var g = game
@@ -735,7 +737,7 @@ func draw_build(t: float) -> void:
 
 # ---------------------------------------------------------------- Extras a Dev
 func draw_extras(t: float) -> void:
-	var tabs = [["chars", "CHARACTERS"], ["mini", "MINIGAMES"], ["secrets", "SECRETS"], ["scenes", "SCENES"]]
+	var tabs = [["chars", "CHARACTERS"], ["mini", "MINIGAMES"], ["secrets", "SECRETS"], ["tapes", "TAPES"], ["scenes", "SCENES"]]
 	if game.ex_page != "chars":
 		rect(0, 0, HW, HH, Color(0.03, 0.0, 0.06, 0.93))
 	noise(0.04)
@@ -753,6 +755,7 @@ func draw_extras(t: float) -> void:
 		"chars": _ex_chars()
 		"mini": _ex_mini()
 		"secrets": _ex_secrets()
+		"tapes": _ex_tapes()
 		"scenes": _ex_scenes()
 
 func _ex_chars() -> void:
@@ -1056,3 +1059,39 @@ func _key(e: InputEventKey) -> void:
 		game.turn(-1)
 	elif k == "d":
 		game.turn(1)
+
+# ---------------------------------------------------------------- Extras: VHS kazety
+func _ex_tapes() -> void:
+	var D: Dictionary = preload("res://scripts/tapes.gd").list()
+	vhs_title("VOXIE'S SHOW TAPES", 60, 142, 28)
+	var i := 0
+	var w: float = (HW - 120.0 - 40.0) / 3.0
+	for k in D:
+		var c: Dictionary = D[k]
+		var x: float = 60.0 + i * (w + 20.0)
+		_panel(x, 170, w, 400)
+		# kazeta: černé tělo, štítek, okénko a cívky
+		var cx := x + 24.0
+		var cw := w - 48.0
+		rect(cx, 194, cw, 190, "#17151c")
+		rect(cx + 6, 200, cw - 12, 178, "#24212c")
+		rect(cx + 18, 210, cw - 36, 62, "#efe6d0")
+		rect(cx + 18, 210, cw - 36, 12, Color(c.col))
+		var sz := 26.0
+		while tw(c.name, sz) > cw - 60: sz -= 1
+		txt(c.name, cx + cw / 2, 254, sz, "#201820", "center")
+		rect(cx + cw * .22, 288, cw * .56, 74, "#0b0a0e")
+		for s in [.34, .66]:
+			var o := Vector2(cx + cw * s, 325)
+			draw_circle(o, 30.0 if s < .5 else 20.0, C("#3a2a20"))
+			draw_circle(o, 13.0, C("#e8e4f0"))
+			for q in 6:
+				var a: float = q * TAU / 6 + game.t_now * 1.2
+				draw_line(o + Vector2(cos(a), sin(a)) * 7.0, o + Vector2(cos(a), sin(a)) * 13.0, C("#0b0a0e"), 3.0)
+		txt("TAPE No. %d" % int(c.no), x + 24, 420, 18, c.col)
+		var rs := 16.0
+		while tw(c.role, rs) > cw: rs -= 1
+		txt(c.role, x + 24, 446, rs, "#b8a8cc")
+		big_btn(x + 24, 474, cw, 60, "▶ PLAY", "tp" + k, func(): game.play_tape(k), true, 20, true)
+		i += 1
+	txt("Recorded in one take. Do not adjust your set.", HW / 2, 612, 16, "#b8a8cc", "center")

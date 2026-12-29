@@ -112,7 +112,7 @@ func stop_menu_song() -> void:
 # ------------------------------------------------------------------ hlídač zvuku
 ## Volá se každý snímek: písnička z menu ani hlasy nesmí přesáhnout do jiné scény.
 const MENU_OK := ["menu", "extras", "custom", "settings", "devmenu", "loading"]
-const QUIET := ["menu", "extras", "custom", "settings", "devmenu", "mini", "win", "news", "ending", "end"]
+const QUIET := ["menu", "extras", "custom", "settings", "devmenu", "mini", "tape", "win", "news", "ending", "end"]
 const HUSH := ["menu", "extras", "custom", "settings", "devmenu", "win"]     # tady nová věta nikdy nezačíná s příchodem
 var _g_key := ""
 var _g_line = null

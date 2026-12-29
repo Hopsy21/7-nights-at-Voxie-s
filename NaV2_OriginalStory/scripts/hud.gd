@@ -272,6 +272,8 @@ func _draw() -> void:
 		"loading":
 			rect(0, 0, HW, HH, "#000000")
 		"menu": draw_menu(t)
+		"tape":
+			if game.tape: game.tape.draw(self)
 		"extras": draw_extras(t)
 		"devmenu": draw_dev_menu(t)
 		"intro": draw_intro()
@@ -932,7 +934,7 @@ func draw_menu(t: float) -> void:
 	else:
 		txt("★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, "#ff8080")
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.2.1", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.3.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_intro() -> void:
 	var G = game.G
@@ -1223,7 +1225,7 @@ func draw_dev_menu(t: float) -> void:
 	rect(0, 0, HW, HH, Color(0.03, 0, 0, 0.9))
 	var cx = HW / 2
 	vhs_title("DEV", cx, 110, 44, "center")
-	txt("Night at Voxie's 2 v3.2.1 · for creators and testing", cx, 142, 16, "#ffb0b0", "center")
+	txt("Night at Voxie's 2 v3.3.0 · for creators and testing", cx, 142, 16, "#ffb0b0", "center")
 	btn(cx - 300, 190, 600, 54, "IN-GAME DEV PANEL: " + ("ON" if DEV.on else "OFF"), "dvon", func():
 		DEV.on = not DEV.on
 		game.st_set("v2_dev", DEV.on), true, 20, "#5dff8a")
@@ -1250,7 +1252,7 @@ const EX_CHARS := [
 ]
 const EX_SCENES := [["PHONE CALL FROM D.", "home"], ["DRIVE TO VOXIE'S", "drive"], ["COMPUTER BOOT", "boot"], ["THE LAST NIGHT", "stage"], ["PULLED OVER", "cop"], ["PRISON & SPRINGLOCK", "prison"]]
 func draw_extras(t: float) -> void:
-	var tabs = [["chars", "CHARACTERS"], ["map", "MAP"], ["mini", "MINIGAMES"], ["scenes", "SCENES"]]
+	var tabs = [["chars", "CHARACTERS"], ["map", "MAP"], ["mini", "MINIGAMES"], ["tapes", "TAPES"], ["scenes", "SCENES"]]
 	if EX.page != "chars":
 		rect(0, 0, HW, HH, Color(0.03, 0.0, 0.0, 0.93))
 	vhs_title("EXTRAS", 40, 62, 40)
@@ -1267,6 +1269,7 @@ func draw_extras(t: float) -> void:
 		"chars": _ex_chars()
 		"map": _ex_map()
 		"mini": _ex_mini()
+		"tapes": _ex_tapes()
 		"scenes": _ex_scenes()
 
 func _panel(x: float, y: float, w: float, h: float) -> void:
@@ -1771,3 +1774,39 @@ func _key(e: InputEventKey) -> void:
 		game.toggle_mon()
 	if k == "f" and not G.out:
 		G.flash = true
+
+# ---------------------------------------------------------------- Extras: VHS kazety
+func _ex_tapes() -> void:
+	var D: Dictionary = preload("res://scripts/tapes.gd").list()
+	vhs_title("VOXIE'S SHOW TAPES", 60, 142, 28)
+	var i := 0
+	var w: float = (HW - 120.0 - 40.0) / 3.0
+	for k in D:
+		var c: Dictionary = D[k]
+		var x: float = 60.0 + i * (w + 20.0)
+		_panel(x, 170, w, 400)
+		# kazeta: černé tělo, štítek, okénko a cívky
+		var cx := x + 24.0
+		var cw := w - 48.0
+		rect(cx, 194, cw, 190, "#17151c")
+		rect(cx + 6, 200, cw - 12, 178, "#24212c")
+		rect(cx + 18, 210, cw - 36, 62, "#efe6d0")
+		rect(cx + 18, 210, cw - 36, 12, Color(c.col))
+		var sz := 26.0
+		while tw(c.name, sz) > cw - 60: sz -= 1
+		txt(c.name, cx + cw / 2, 254, sz, "#201820", "center")
+		rect(cx + cw * .22, 288, cw * .56, 74, "#0b0a0e")
+		for s in [.34, .66]:
+			var o := Vector2(cx + cw * s, 325)
+			draw_circle(o, 30.0 if s < .5 else 20.0, C("#3a2a20"))
+			draw_circle(o, 13.0, C("#e8e4f0"))
+			for q in 6:
+				var a: float = q * TAU / 6 + game.t_now * 1.2
+				draw_line(o + Vector2(cos(a), sin(a)) * 7.0, o + Vector2(cos(a), sin(a)) * 13.0, C("#0b0a0e"), 3.0)
+		txt("TAPE No. %d" % int(c.no), x + 24, 420, 18, c.col)
+		var rs := 16.0
+		while tw(c.role, rs) > cw: rs -= 1
+		txt(c.role, x + 24, 446, rs, "#c8a8a8")
+		big_btn(x + 24, 474, cw, 60, "▶ PLAY", "tp" + k, func(): game.play_tape(k), true, 20, true)
+		i += 1
+	txt("Recorded in one take. Do not adjust your set.", HW / 2, 612, 16, "#c8a8a8", "center")

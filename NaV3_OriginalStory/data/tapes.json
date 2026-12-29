@@ -1,0 +1,247 @@
+{
+ "hare": {
+  "no": 1,
+  "name": "HOLLOW HARE",
+  "role": "OUR OLDEST EXHIBIT",
+  "col": "#9ab83a",
+  "col2": "#ffe08a",
+  "model": "hollow_hare_nav3os",
+  "h": 2.35,
+  "set": "museum",
+  "secret": "kostra_D_nav3os",
+  "flash": [
+   66.0,
+   82.5,
+   90.5
+  ],
+  "facts": [
+   "BUILT   1980",
+   "FOUND   IN A WALL",
+   "LIKES   OPEN DOORS",
+   "INSIDE  ONE MAN"
+  ],
+  "bars": [
+   [
+    "FUN",
+    0
+   ],
+   [
+    "PATIENCE",
+    5
+   ],
+   [
+    "SPRINGS",
+    5
+   ]
+  ],
+  "unc": [
+   "Exhibit 1 is a costume.",
+   "Exhibit 1 weighs more|than a costume should.",
+   "Exhibit 1 is not|behind the glass."
+  ],
+  "warn": "DO NOT TOUCH THE EXHIBIT.\nTHE EXHIBIT MAY TOUCH YOU.",
+  "last": "There is still a man within.",
+  "osd": "OCT 12 2024",
+  "song": {
+   "bpm": 84,
+   "style": "march",
+   "voice": "",
+   "second": false,
+   "v": [
+    "Hop1 hop1 hop1 on1 rusty2 springs1",
+    "Something2 in1 the1 old1 suit1 sings1",
+    "Forty2 years1 and1 still1 I1 grin1",
+    "There1 is1 still1 a1 man1 within2"
+   ],
+   "c": [
+    "Hollow2 Hollow2 Hollow2 Hare1",
+    "Touch1 the1 glass1 if1 you1 would1 dare1",
+    "He1 went1 in1 and1 he1 stayed1 in1",
+    "Thirty2 springs1 beneath2 his1 skin1"
+   ]
+  },
+  "eyes": [
+   [
+    -0.074,
+    1.62,
+    0.3,
+    0.065
+   ],
+   [
+    0.182,
+    1.654,
+    0.3,
+    0.065
+   ]
+  ],
+  "face": [
+   0.052,
+   1.61,
+   0.25,
+   0.3
+  ]
+ },
+ "svoxie": {
+  "no": 2,
+  "name": "SHADOW VOXIE",
+  "role": "YOU ARE JUST TIRED",
+  "col": "#5a6aff",
+  "col2": "#b0c0ff",
+  "model": "shadow_voxie_nav3os",
+  "h": 2.2,
+  "set": "museum",
+  "secret": "duch_vojtecha",
+  "flash": [
+   82.5,
+   86.5,
+   90.5
+  ],
+  "facts": [
+   "BUILT   IN YOUR HEAD",
+   "SEEN    BY YOU",
+   "LIKES   WHEN YOU BLINK",
+   "WITNESSES  0"
+  ],
+  "bars": [
+   [
+    "FUN",
+    2
+   ],
+   [
+    "REAL",
+    0
+   ],
+   [
+    "CLOSE",
+    5
+   ]
+  ],
+  "unc": [
+   "The camera was pointed|at an empty room.",
+   "Play the tape again.|The room is empty.",
+   "So who are you looking at?"
+  ],
+  "warn": "YOU HAVE NOT BLINKED\nFOR ELEVEN SECONDS.",
+  "last": "Blink again and you're not here.",
+  "osd": "OCT 14 2024",
+  "song": {
+   "bpm": 76,
+   "style": "dream",
+   "voice": "",
+   "second": false,
+   "v": [
+    "I1 am1 only2 in1 your1 eyes1",
+    "Every2 breath1 will1 make1 me1 rise1",
+    "Blink1 one1 time1 and1 I1 am1 near1",
+    "Blink1 again2 and1 you're1 not1 here1"
+   ],
+   "c": [
+    "Voxie2 Voxie2 black1 as1 night1",
+    "Do1 not1 look1 for1 me1 in1 light1",
+    "What1 you1 see1 is1 just1 the1 air1",
+    "What1 you1 hear1 is1 in1 your1 chair1"
+   ]
+  },
+  "eyes": [
+   [
+    -0.15,
+    1.784,
+    0.27,
+    0.08
+   ],
+   [
+    0.116,
+    1.784,
+    0.27,
+    0.08
+   ]
+  ],
+  "face": [
+   -0.014,
+   1.734,
+   0.2,
+   0.3
+  ]
+ },
+ "advert": {
+  "no": 3,
+  "name": "FRIGHTS & HIDES",
+  "role": "OPENING SOON. BRING THE FAMILY.",
+  "col": "#4be05a",
+  "col2": "#ffd23c",
+  "model": "pan_kroupa_nav3os",
+  "h": 1.86,
+  "set": "museum",
+  "secret": "D_nav3os",
+  "flash": [
+   82.5,
+   90.5
+  ],
+  "facts": [
+   "HOST     MR. KROUPA",
+   "EXHIBITS 5",
+   "EXITS    1",
+   "VISITORS LEFT  ???"
+  ],
+  "bars": [
+   [
+    "FUN",
+    5
+   ],
+   [
+    "SCARES",
+    5
+   ],
+   [
+    "EXITS",
+    1
+   ]
+  ],
+  "unc": [
+   "Mr. Kroupa bought|the suit by phone.",
+   "He did not ask|who was wearing it.",
+   "He never asked|where his father was."
+  ],
+  "warn": "THE MUSEUM IS CLOSED.\nWHY ARE YOU INSIDE?",
+  "last": "Nothing here has let him go.",
+  "osd": "OCT 01 2024",
+  "song": {
+   "bpm": 126,
+   "style": "jingle",
+   "voice": "",
+   "second": false,
+   "v": [
+    "Come1 to1 Frights1 and1 Hides1 today2",
+    "See1 the1 things1 they1 locked1 away2",
+    "Real1 old1 suits1 and1 real1 old1 fears1",
+    "Sleeping2 here1 for1 thirty2 years1"
+   ],
+   "c": [
+    "Frights1 and1 Hides1 bring1 mum1 and1 dad1",
+    "Best1 scare1 that1 you've1 ever2 had1",
+    "Nothing2 here1 can1 hurt1 you1 though1",
+    "Nothing2 here1 has1 let1 him1 go1"
+   ]
+  },
+  "eyes": [
+   [
+    -0.084,
+    1.66,
+    0.16,
+    0.045
+   ],
+   [
+    0.076,
+    1.66,
+    0.16,
+    0.045
+   ]
+  ],
+  "face": [
+   0,
+   1.634,
+   0.1,
+   0.19
+  ]
+ }
+}

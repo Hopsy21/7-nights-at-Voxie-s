@@ -1,0 +1,248 @@
+{
+ "rewind": {
+  "no": 1,
+  "name": "DJ REWIND",
+  "role": "FOUR HANDS, ONE NIGHT",
+  "col": "#d05cff",
+  "col2": "#ffe14a",
+  "model": "dj_rewind",
+  "h": 2.35,
+  "set": "disco",
+  "secret": "dark_nighttime",
+  "flash": [
+   82.5,
+   86.5,
+   90.5
+  ],
+  "facts": [
+   "BUILT   DRAWN BY EMA",
+   "HANDS   4",
+   "LIKES   YOUR LULLABY",
+   "MASK    1"
+  ],
+  "bars": [
+   [
+    "FUN",
+    5
+   ],
+   [
+    "MUSIC",
+    5
+   ],
+   [
+    "MASK",
+    1
+   ]
+  ],
+  "unc": [
+   "Ema drew him with crayons.",
+   "She drew the mask first.",
+   "She did not want to draw|what was under it."
+  ],
+  "warn": "KEEP THE LULLABY PLAYING.\nHE HAS STOPPED DANCING.",
+  "last": "Take his mask off. Say goodbye.",
+  "osd": "OCT 31 1997",
+  "song": {
+   "bpm": 124,
+   "style": "disco",
+   "voice": "",
+   "second": false,
+   "v": [
+    "Rewind2 rewind2 play1 that1 track1",
+    "Every2 dream1 is1 coming2 back1",
+    "Four1 quick1 hands1 upon2 the1 wheel1",
+    "Tell1 me1 how1 the1 bad1 dreams1 feel1"
+   ],
+   "c": [
+    "D1 J1 Rewind2 spins1 all1 night1",
+    "Hide1 your1 toes1 and1 hold1 on1 tight1",
+    "When1 the1 lullaby3 runs1 dry1",
+    "Take1 his1 mask1 off1 say1 goodbye2"
+   ]
+  },
+  "eyes": [
+   [
+    -0.134,
+    1.908,
+    0.2,
+    0.075
+   ],
+   [
+    0.088,
+    1.908,
+    0.2,
+    0.075
+   ]
+  ],
+  "face": [
+   -0.024,
+   1.84,
+   0.15,
+   0.24
+  ]
+ },
+ "nvoxie": {
+  "no": 2,
+  "name": "NIGHTMARE VOXIE",
+  "role": "DADDY IS LATE AGAIN",
+  "col": "#ff3a5a",
+  "col2": "#ffb03a",
+  "model": "nightmare_voxie",
+  "h": 2.35,
+  "set": "bedroom",
+  "secret": "pan_vojtech_nav4os",
+  "flash": [
+   82.5,
+   86.5,
+   90.5
+  ],
+  "facts": [
+   "BUILT   OUT OF WAITING",
+   "TEETH   TOO MANY",
+   "LIKES   WINDOWS",
+   "INSIDE  NOBODY. DADDY?"
+  ],
+  "bars": [
+   [
+    "FUN",
+    0
+   ],
+   [
+    "HUNGRY",
+    5
+   ],
+   [
+    "DADDY",
+    0
+   ]
+  ],
+  "unc": [
+   "Daddy works at Voxie's.",
+   "Daddy did not come home.",
+   "Voxie came home."
+  ],
+  "warn": "IT IS WEARING\nHIS NAME TAG.",
+  "last": "Every night I wear his name.",
+  "osd": "JUN 14 1997",
+  "song": {
+   "bpm": 88,
+   "style": "growl",
+   "voice": "",
+   "second": false,
+   "v": [
+    "Big1 black1 bear1 without2 a1 show1",
+    "Standing2 where1 the1 curtains2 blow1",
+    "Daddy's2 late1 and1 mummy2 cries1",
+    "Hungry2 teeth1 and1 empty2 eyes1"
+   ],
+   "c": [
+    "Voxie2 Voxie2 that's1 not1 me1",
+    "I1 am1 what1 you1 would1 not1 see1",
+    "All1 the1 years1 he1 never2 came1",
+    "Every2 night1 I1 wear1 his1 name1"
+   ]
+  },
+  "eyes": [
+   [
+    -0.206,
+    1.774,
+    0.42,
+    0.075
+   ],
+   [
+    0.096,
+    1.814,
+    0.42,
+    0.075
+   ]
+  ],
+  "face": [
+   -0.044,
+   1.7,
+   0.35,
+   0.34
+  ]
+ },
+ "nbunny": {
+  "no": 3,
+  "name": "NIGHTMARE BUNNY",
+  "role": "HE KNOWS THE GAME",
+  "col": "#ffe14a",
+  "col2": "#9a5cff",
+  "model": "nightmare_hollow_bunny",
+  "h": 2.6,
+  "set": "bedroom",
+  "secret": "D_nav3os",
+  "flash": [
+   66.0,
+   82.5,
+   90.5
+  ],
+  "facts": [
+   "BUILT   OUT OF ONE MEMORY",
+   "HIDES   BEHIND YOU",
+   "LIKES   HIDE AND SEEK",
+   "SECRETS 1"
+  ],
+  "bars": [
+   [
+    "FUN",
+    1
+   ],
+   [
+    "HIDING",
+    5
+   ],
+   [
+    "TRUST",
+    0
+   ]
+  ],
+  "unc": [
+   "Close your eyes|and count to ten.",
+   "He counted too.",
+   "He never said|\"ready or not\"."
+  ],
+  "warn": "LOOK UNDER THE BED.\nDO NOT LOOK BEHIND YOU.",
+  "last": "Now you know. And now I know.",
+  "osd": "MAY 30 1997",
+  "song": {
+   "bpm": 80,
+   "style": "hop",
+   "voice": "",
+   "second": false,
+   "v": [
+    "Hop1 hop1 right1 behind2 your1 head1",
+    "Quickly2 quickly2 under2 bed1",
+    "I1 know1 all1 the1 games1 you1 play1",
+    "I1 was1 there1 that1 summer2 day1"
+   ],
+   "c": [
+    "Hollow2 Bunny2 counts1 to1 ten1",
+    "No1 one1 saw1 her1 after2 then1",
+    "Now1 you1 know1 and1 now1 I1 know1",
+    "Where1 the1 quiet2 children2 go1"
+   ]
+  },
+  "eyes": [
+   [
+    -0.1,
+    1.74,
+    0.42,
+    0.07
+   ],
+   [
+    0.188,
+    1.69,
+    0.42,
+    0.07
+   ]
+  ],
+  "face": [
+   0.04,
+   1.65,
+   0.35,
+   0.34
+  ]
+ }
+}

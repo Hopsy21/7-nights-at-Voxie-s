@@ -175,7 +175,7 @@ func _vhs_tick(dt: float) -> void:
 		vhs_S = S
 		vhs_glitch = 1.0
 	vhs_glitch = move_toward(vhs_glitch, 0.0, dt * 2.2)
-	vhs.visible = st_get("vhs_on", true) and S in ["menu", "custom", "settings", "extras", "devmenu", "dead", "win", "fired", "firemem", "memory"]
+	vhs.visible = st_get("vhs_on", true) and S in ["menu", "custom", "settings", "extras", "devmenu", "dead", "win", "fired", "firemem", "memory", "tape"]
 	var amt: float = st_get("vhs_amt", 1.0) * (0.6 if S in ["firemem", "memory"] else 1.0)
 	vhs.material.set_shader_parameter("amt", amt)
 	vhs.material.set_shader_parameter("glitch", (vhs_glitch * 0.8 + (0.35 if randf() < 0.01 else 0.0)) * minf(1.0, amt))
@@ -1443,6 +1443,7 @@ func _process(delta: float) -> void:
 		"play": play_tick(dt)
 		"scare", "collapse": tick_lines(dt)
 		"extras": extras_tick(dt)
+		"tape": tape_tick(dt)
 		"memory": memory_tick(dt)
 		"firemem": fire_memory_tick(dt)
 		"end7": end7_tick(dt)
@@ -1999,3 +2000,31 @@ func _water() -> CPUParticles3D:
 	q.material = wm
 	w.mesh = q
 	return w
+
+# ---------------------------------------------------------------- VHS kazety (Extras)
+var tape = null
+func play_tape(k: String) -> void:
+	audio.stop_menu_song()
+	if ex_node:
+		ex_node.queue_free()
+		ex_node = null
+		ex_key = ""
+	if ex_light:
+		ex_light.visible = false
+	_ex_lights(false)
+	S = "tape"
+	scene_t = 0.0
+	tape = preload("res://scripts/tapes.gd").new()
+	add_child(tape)
+	tape.start(self, k)
+func tape_tick(dt: float) -> void:
+	if tape == null:
+		return
+	tape.tick(dt)
+	if tape.done:
+		tape.finish()
+		tape = null
+		S = "extras"
+		scene_t = 0.0
+		audio.start_menu_song()
+		ex_page = "tapes"

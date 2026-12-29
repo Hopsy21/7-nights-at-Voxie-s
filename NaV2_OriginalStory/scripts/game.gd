@@ -2366,7 +2366,7 @@ func _vhs_tick(dt: float) -> void:
 		vhs_S = S
 		vhs_glitch = 1.0
 	vhs_glitch = move_toward(vhs_glitch, 0.0, dt * 2.2)
-	vhs.visible = st_get("vhs_on", true) and S in ["menu", "custom", "settings", "extras", "devmenu", "dead", "win"]
+	vhs.visible = st_get("vhs_on", true) and S in ["menu", "custom", "settings", "extras", "devmenu", "dead", "win", "tape"]
 	var amt: float = st_get("vhs_amt", 1.0)
 	vhs.material.set_shader_parameter("amt", amt)
 	vhs.material.set_shader_parameter("glitch", (vhs_glitch * 0.8 + (0.35 if randf() < 0.01 else 0.0)) * minf(1.0, amt))
@@ -2380,6 +2380,8 @@ func _process(delta: float) -> void:
 	update(dt)
 	if replaying and S != replay_s:
 		back_to_extras()
+	if S == "tape":
+		tape_tick(dt)
 	audio.guard(S, S + (str(hud.MG.n) if S == "mini" and hud.MG else ""), speech if S == "play" else null)
 	render(t_now, dt)
 
@@ -2997,3 +2999,24 @@ func make_map() -> void:
 		err = doc.write_to_filesystem(st, "res://models/broken_map.glb")
 	print("MAKEMAP ", err)
 	get_tree().quit()
+
+# ---------------------------------------------------------------- VHS kazety (Extras)
+var tape = null
+func play_tape(k: String) -> void:
+	audio.stop_menu_song()
+	S = "tape"
+	scene_t = 0.0
+	tape = preload("res://scripts/tapes.gd").new()
+	add_child(tape)
+	tape.start(self, k)
+func tape_tick(dt: float) -> void:
+	if tape == null:
+		return
+	tape.tick(dt)
+	if tape.done:
+		tape.finish()
+		tape = null
+		S = "extras"
+		scene_t = 0.0
+		audio.start_menu_song()
+		hud.EX.page = "tapes"
