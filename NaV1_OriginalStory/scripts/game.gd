@@ -1723,6 +1723,8 @@ func phone_line() -> void:
 			audio.play_file(cf.f, 0.9, 0.3)
 			c["full"] = true
 		d = cf.dur * float(text.length()) / float(cf.chars) - 0.4
+		if cf.has("at") and c.i < cf.at.size():
+			d = float(cf.at[c.i]) - 0.4   # přesné délky vět
 	else:
 		d = audio.voice("phone|" + text, 0.35, 0.3, false)
 	c.dur = maxf(3.0, d + 0.4)

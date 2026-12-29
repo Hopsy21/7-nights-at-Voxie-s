@@ -86,7 +86,7 @@ Přestavěné verze všech čtyř dílů, podle kterých je psaný příběh ní
 
 | Díl | Verze | Stáhnout | Velikost |
 |:---:|:---:|---|---:|
-| 1 | 3.8.1 | [`SevenNightsAtVoxies1_OriginalStory.apk`](APKs/SevenNightsAtVoxies1_OriginalStory.apk) | 96 MB |
+| 1 | 3.8.2 | [`SevenNightsAtVoxies1_OriginalStory.apk`](APKs/SevenNightsAtVoxies1_OriginalStory.apk) | 96 MB |
 | 2 | 3.4.1 | [`SevenNightsAtVoxies2_OriginalStory.apk`](APKs/SevenNightsAtVoxies2_OriginalStory.apk) | 95 MB |
 | 3 | 3.5.1 | [`SevenNightsAtVoxies3_OriginalStory.apk`](APKs/SevenNightsAtVoxies3_OriginalStory.apk) | 78 MB |
 | 4 | 2.9.0 | [`SevenNightsAtVoxies4_OriginalStory.apk`](APKs/SevenNightsAtVoxies4_OriginalStory.apk) | 77 MB |

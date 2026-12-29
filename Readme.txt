@@ -61,7 +61,7 @@
   |  stačí otevřít v prohlížeči. Složka: NaV0_Original_HTML/               |
   +------------------------------------------------------------------------+
 
-  DÍL 1  ·  Voxie's Fun Factory   (Original Story 3.8.1)
+  DÍL 1  ·  Voxie's Fun Factory   (Original Story 3.8.2)
    Červenec 2023. Nastupuješ jako noční hlídač do staré herny. Voxie,
    Cocoa a Squirm se v noci hýbou a správce D. ti neříká všechno. Po
    sedmé noci herna shoří.
