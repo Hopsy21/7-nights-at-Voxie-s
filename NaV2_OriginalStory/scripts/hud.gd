@@ -934,7 +934,7 @@ func draw_menu(t: float) -> void:
 	else:
 		txt("★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, "#ff8080")
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.3.0", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.3.1", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_intro() -> void:
 	var G = game.G
@@ -1225,7 +1225,7 @@ func draw_dev_menu(t: float) -> void:
 	rect(0, 0, HW, HH, Color(0.03, 0, 0, 0.9))
 	var cx = HW / 2
 	vhs_title("DEV", cx, 110, 44, "center")
-	txt("Night at Voxie's 2 v3.3.0 · for creators and testing", cx, 142, 16, "#ffb0b0", "center")
+	txt("Night at Voxie's 2 v3.3.1 · for creators and testing", cx, 142, 16, "#ffb0b0", "center")
 	btn(cx - 300, 190, 600, 54, "IN-GAME DEV PANEL: " + ("ON" if DEV.on else "OFF"), "dvon", func():
 		DEV.on = not DEV.on
 		game.st_set("v2_dev", DEV.on), true, 20, "#5dff8a")
@@ -1598,9 +1598,10 @@ func draw_cut(t: float) -> void:
 		if ct >= s[0] and ct < s[0] + 3:
 			cur = s
 	if cur:
-		panel(HW / 2 - 380, 600, 760, 62)
+		var bw = maxf(380, cur[2].length() * 6.6 + 24)
+		panel(HW / 2 - bw, 600, bw * 2, 62)
 		if cur[1] != "":
-			txt(cur[1], HW / 2 - 364, 620, 14, "#d0a0ff" if (cur[1] == "Cocoa" or cur[1] == "Ema") else "#ff8080")
+			txt(cur[1], HW / 2 - bw + 16, 620, 14, "#d0a0ff" if (cur[1] == "Cocoa" or cur[1] == "Ema") else "#ff8080")
 		txt(cur[2], HW / 2, 648, 20, "#ffffff", "center")
 	if c.k == "hs":
 		if ct > 16:
@@ -1616,7 +1617,7 @@ func draw_cut(t: float) -> void:
 		if a > 0:
 			rect(0, 0, HW, HH, Color(0, 0, 0, a))
 		if ct > 5 and ct < 9.6:
-			rect(0, 0, HW, HH, Color(1, 0.31, 0, clampf((ct - 5) / 8, 0, 0.35)))
+			rect(0, 0, HW, HH, Color(1, 0.31, 0, clampf((ct - 5) / 30, 0, 0.09)))
 	if c.k != "photo":
 		btn(HW - 220, 24, 196, 44, "SKIP ▶", "cskip", func(): game.end_cut(3 if c.k == "hs" else 4), true, 16)
 

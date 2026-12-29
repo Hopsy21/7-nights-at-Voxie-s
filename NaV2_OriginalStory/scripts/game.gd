@@ -101,11 +101,7 @@ var draw3d: MeshInstance3D
 var photo_nodes := []
 var hand: Node3D
 var insp_light: OmniLight3D
-var ghosts := []
-var fl_mm: MultiMeshInstance3D
-var fl_pos := PackedVector3Array()
-var fl_vel := PackedFloat32Array()
-var out_ground: MeshInstance3D
+var ohen
 
 var hud
 var scenes
@@ -917,36 +913,8 @@ func _build_items() -> void:
 	_box(Vector3(0.07, 0.07, 0.4), sk, Vector3(0, 0, -0.15), hand)
 	_box(Vector3(0.1, 0.04, 0.12), sk, Vector3(0, 0, -0.38), hand)
 	hand.visible = false
-	for g in [[1.85, Color("#9fc0ff"), false], [1.1, Color("#ffa0d0"), true]]:
-		ghosts.append(_make_ghost(g[0], g[1], g[2]))
-	# plameny (konec 4)
-	var mm = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.instance_count = 900
-	mm.visible_instance_count = 0
-	var fq = QuadMesh.new()
-	fq.size = Vector2(1.2, 1.2)
-	var fm = StandardMaterial3D.new()
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fm.albedo_texture = _flame_tex()
-	fm.disable_fog = true
-	fq.material = fm
-	mm.mesh = fq
-	fl_mm = MultiMeshInstance3D.new()
-	fl_mm.multimesh = mm
-	add_child(fl_mm)
-	fl_pos.resize(900)
-	fl_vel.resize(900)
-	out_ground = MeshInstance3D.new()
-	var pm = PlaneMesh.new()
-	pm.size = Vector2(120, 80)
-	out_ground.mesh = pm
-	out_ground.material_override = _mat("#0b0b0e", 1.0)
-	add_child(out_ground)
-	out_ground.visible = false
+	ohen = preload("res://scripts/ohen.gd").new()
+	add_child(ohen)
 
 ## herna: ohořelé tělo Cocoy bez hlavy, hlava vedle něj a spálená fotka Emy s tátou
 const COC_REST := Vector3(16.6, 0.0, -9.25)
@@ -1056,45 +1024,6 @@ func _make_photo(i: int) -> Node3D:
 	q.material_override = m
 	g.add_child(q)
 	g.set_meta("tex", sv.get_texture())
-	return g
-
-func _make_ghost(h: float, col: Color, pig: bool) -> Node3D:
-	var g = Node3D.new()
-	var m = StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(col.r, col.g, col.b, 0)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	var bd = MeshInstance3D.new()
-	var cy = CylinderMesh.new()
-	cy.top_radius = h * 0.13
-	cy.bottom_radius = h * 0.2
-	cy.height = h * 0.6
-	bd.mesh = cy
-	bd.material_override = m
-	bd.position.y = h * 0.45
-	g.add_child(bd)
-	var hd = MeshInstance3D.new()
-	var sp = SphereMesh.new()
-	sp.radius = h * 0.12
-	sp.height = h * 0.24
-	hd.mesh = sp
-	hd.material_override = m
-	hd.position.y = h * 0.87
-	g.add_child(hd)
-	if pig:
-		for x in [-1, 1]:
-			var p = MeshInstance3D.new()
-			var s2 = SphereMesh.new()
-			s2.radius = h * 0.05
-			s2.height = h * 0.1
-			p.mesh = s2
-			p.material_override = m
-			p.position = Vector3(x * h * 0.13, h * 0.93, 0)
-			g.add_child(p)
-	g.set_meta("mat", m)
-	g.visible = false
-	add_child(g)
 	return g
 
 # ====================================================================
@@ -2026,10 +1955,8 @@ func end_cut(n: int) -> void:
 	COC.visible = false
 	hand.visible = false
 	draw3d.visible = false
-	fl_mm.multimesh.visible_instance_count = 0
-	out_ground.visible = false
-	for g in ghosts:
-		g.visible = false
+	ohen.stop()
+	building.visible = true
 	fire_light.light_energy = 0
 	can_hand.visible = false
 	exit_g.visible = false
@@ -2934,9 +2861,7 @@ func cut_pose(t: float, dt: float) -> void:
 		exit_g.visible = false
 		VOX.visible = false
 		COC.visible = false
-		var n = int(floor((900 if outside else 520) * clampf((ct - 2.8) / 6, 0, 1)))
-		var mm = fl_mm.multimesh
-		mm.visible_instance_count = n
+		building.visible = not outside
 		if not outside:
 			cam.position = Vector3(p.x + ((randf() - 0.5) * 0.03 if ct > 5 else 0.0), 1.5, p.z)
 			var pk = ease_io(clampf(ct / 3.2, 0, 1))
@@ -2944,47 +2869,21 @@ func cut_pose(t: float, dt: float) -> void:
 			can_hand.visible = ct < 3.6
 			can_hand.position = Vector3(0.32, -0.4, -0.65)
 			can_hand.rotation = Vector3(0, 0.4, -1.2 * sin(clampf(ct / 3, 0, 1) * PI))
+			ohen.burn_room(Vector3(p.x, 0, p.z), clampf((ct - 2.8) / 5.5, 0, 1))
 			fire_light.position = Vector3(p.x, 1.4, p.z)
-			fire_light.light_energy = 70 * clampf((ct - 3) / 4, 0, 1) * (0.8 + randf() * 0.4) * LK
+			fire_light.light_energy = 20 * clampf((ct - 3) / 4, 0, 1) * (0.8 + randf() * 0.4) * LK
 			flash.light_energy = 10 * LK
-			for i in n:
-				var y = fl_pos[i].y
-				if fl_vel[i] == 0 or y > 3.6:
-					var a = randf() * TAU
-					var r = sqrt(randf()) * 8
-					fl_pos[i] = Vector3(p.x + cos(a) * r, randf() * 0.3, p.z + sin(a) * r)
-					fl_vel[i] = 0.8 + randf() * 1.6
-				fl_pos[i].y += fl_vel[i] * dt
-				mm.set_instance_transform(i, Transform3D(Basis(), fl_pos[i]))
 		else:
 			can_hand.visible = false
-			out_ground.visible = true
-			out_ground.position = Vector3(-16, -0.02, door - 10)
-			cam.position = Vector3(-16, 1.65, door + 7.5 - ct * 0.04)
-			cam.look_at(Vector3(-16, 2.8, door - 12))
-			fire_light.position = Vector3(-16, 3, door - 3)
-			fire_light.light_energy = 120 * (0.8 + randf() * 0.4) * LK
+			fire_light.light_energy = 0
 			flash.light_energy = 0
-			env.ambient_light_energy = 0.5
-			for i in n:
-				var y = fl_pos[i].y
-				if fl_vel[i] == 0 or y > 5 or c.lim != 1:
-					fl_pos[i] = Vector3(randf_range(-26, 8), randf() * 1.5, randf_range(door - 30, door))
-					fl_vel[i] = 1 + randf() * 1.8
-				fl_pos[i].y += fl_vel[i] * dt
-				mm.set_instance_transform(i, Transform3D(Basis(), fl_pos[i]))
-			c.lim = 1
-			var gk = ease_io(clampf((ct - 11.6) / 2, 0, 1))
-			var turn = ease_io(clampf((ct - 14) / 1.2, 0, 1))
-			var fade = 1 - clampf((ct - 21.5) / 2.5, 0, 1)
-			for j in 2:
-				var g: Node3D = ghosts[j]
-				var x = [-17.1, -15.4][j]
-				g.visible = true
-				g.position = Vector3(x, sin(ct * 1.3 + x) * 0.05, door + 3.6)
-				g.rotation.y = PI * (1 - turn)
-				var gm: StandardMaterial3D = g.get_meta("mat")
-				gm.albedo_color.a = 0.5 * gk * fade
+			ohen.position = Vector3(-16, 0, door - 5.0)
+			ohen.burn_out(ct)
+			var o: Vector3 = ohen.position
+			var ck = ease_io(clampf((ct - 10.4) / 3.6, 0, 1))
+			var uk = ease_io(clampf((ct - 21.0) / 3.0, 0, 1))
+			cam.position = o + Vector3(0.9 * (1 - ck), 1.75 - 0.2 * ck, 13.6 - 1.1 * ck)
+			cam.look_at(o + Vector3(0, 2.3 - 0.5 * ck + 2.2 * uk, 0))
 
 ## nástroj: uloží celou zbořenou mapu (budova + díra + suť + kancelář s novým monitorem) do jednoho GLB
 func make_map() -> void:
