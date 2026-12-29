@@ -90,9 +90,11 @@ func rr(x: float, y: float, w: float, h: float, r: float, fill, stroke = null, l
 
 const EN = preload("res://scripts/en.gd")
 func tw(s: String, size: float) -> float:
+	s = game.extra.cs(s)
 	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size)).x
 
 func txt(s: String, x: float, y: float, size: float, col, align := "left") -> void:
+	s = game.extra.cs(s)
 	var w = tw(s, size)
 	var xx = x
 	if align == "center":
@@ -116,6 +118,7 @@ func neon(s: String, x: float, y: float, size: float, col, blur := 18.0, align :
 	alpha = a0
 
 func wrapt(s: String, max_w: float, size: float) -> Array:
+	s = game.extra.cs(s)
 	var lines = []
 	var line = ""
 	for w in s.split(" "):
@@ -294,6 +297,7 @@ func _draw() -> void:
 		"collapse": draw_collapse(t)
 		"dead", "win", "fired": draw_end(g.S)
 	HW = hw0
+	game.extra.draw_toast(self)
 	if g.st_get("show_fps", false):
 		txt(str(int(Engine.get_frames_per_second())) + " FPS", 10, HH - 8, 14, R_HOT)
 
@@ -332,7 +336,7 @@ func draw_menu(t: float) -> void:
 		big_btn(280, y + 318, 200, 42, "QUIT", "quit", func(): get_tree().quit(), true, 18)
 	txt("★ Frights & Hides burned to the ground." if done else "★ Nights unlocked: " + str(un) + " / 7", 64, 632, 17, R_HOT)
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.4.0", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.5.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_settings(t: float) -> void:
 	var g = game
@@ -367,6 +371,8 @@ func draw_settings(t: float) -> void:
 	txt("SHOW FPS:", 30, 336, 14, "#f2f2f2")
 	_chk(30, 346, g.st_get("show_fps", false), "ON", "fps", func(): flip.call("show_fps", false))
 	# ---- ZVUK ----
+	txt("CZECH SUBTITLES:", 330, 336, 14, "#f2f2f2")
+	_chk(330, 346, g.extra.cs_on, "ON", "cssub", g.extra.flip_cs)
 	vhs_title("AUDIO SETTINGS", 30, 414, 30, "left", R_MAIN)
 	var vols = [["MASTER VOLUME", "vol_master"], ["SFX VOLUME", "vol_sfx"], ["AMBIENCE VOLUME", "vol_amb"], ["JUMPSCARE VOLUME", "vol_scare"], ["VOICES VOLUME", "vol_voice"], ["MUSIC VOLUME", "vol_music"]]
 	for i in vols.size():
@@ -508,7 +514,7 @@ func draw_scene(st: float) -> void:
 	if F.get("card_txt"):
 		rect(0, 0, HW, HH, "#000000")
 		var y = HH / 2 - 30.0
-		for l in F.card_txt.split("\n"):
+		for l in game.extra.cs(F.card_txt).split("\n"):
 			txt(l, HW / 2, y, 28, "#d8e8d8", "center")
 			y += 44
 	subs()
@@ -831,6 +837,8 @@ func cam_app(wx: float, wy: float, ww: float, wh: float, t: float) -> void:
 	if G.monA >= 1:
 		draw_texture_rect(game.feed_vp.get_texture(), Rect2(fx, fy, fw, fh), false, Color(0.85, 1.0, 0.85, alpha))
 	noise_rect(0.07 + G.staticT * 3 + (G.hall * 0.6) if game.st_get("cam_vfx", true) else 0.0, fx, fy, fw, fh)
+	if G.monA >= 1 and not fake:
+		game.extra.view(self, Rect2(fx, fy, fw, fh), game.feed_cam, G.cam)
 	# halucinace: na kameře se na okamžik objeví zelené oči
 	if G.hall > 0.2:
 		for s in [-1, 1]:
@@ -971,7 +979,8 @@ func noise_rect(a: float, x: float, y: float, w: float, h: float) -> void:
 
 # ---------------------------------------------------------------- extras a dev
 func draw_extras(t: float) -> void:
-	var tabs = [["chars", "CHARACTERS"], ["tapes", "TAPES"], ["scenes", "SCENES"], ["lore", "STORY"]]
+	var tabs = [["chars", "CHARACTERS"], ["tapes", "TAPES"], ["scenes", "SCENES"], ["lore", "STORY"], ["awards", "AWARDS"], ["art", "DRAWING"]]
+	var tb: float = (HW - 194 - 220) / tabs.size()
 	if game.ex_page != "chars":
 		rect(0, 0, HW, HH, Color(0.0, 0.035, 0.01, 0.94))
 	noise(0.04)
@@ -979,14 +988,16 @@ func draw_extras(t: float) -> void:
 	vhs_title("EXTRAS", 40, 62, 40)
 	for i in tabs.size():
 		var id: String = tabs[i][0]
-		big_btn(250 + i * 170, 26, 160, 44, tabs[i][1], "ext" + id, func():
+		big_btn(220 + i * tb, 26, tb - 8, 44, tabs[i][1], "ext" + id, func():
 			game.ex_page = id
 			game.audio.sfx("click"), true, 17, true)
 		if game.ex_page == id:
-			rect(250 + i * 170, 72, 160, 4, R_HOT)
+			rect(220 + i * tb, 72, tb - 8, 4, R_HOT)
 	big_btn(HW - 180, 26, 160, 44, "← MENU", "exb", game.to_menu, true, 17, true)
 	match game.ex_page:
 		"chars": _ex_chars()
+		"awards": game.extra.page_awards(self)
+		"art": game.extra.page_art(self)
 		"lore": _ex_lore()
 		"tapes": _ex_tapes()
 		"scenes": _ex_scenes()
@@ -1077,7 +1088,7 @@ func draw_devmenu(t: float) -> void:
 	N.append(["CUSTOM", func(): game.start_custom()])
 	_dev_row(190, "START A NIGHT", N, 8)
 	_dev_row(290, "SCENES", [["1 · THE FIRE", func(): game.play_scene("1")], ["3 · WHY SO LATE, DAD?", func(): game.play_scene("3")], ["4 · THE NIGHT I WAS FIRED", func(): game.play_scene("4")], ["7 · THE ENDING", func(): game.play_scene("end")]], 4)
-	_dev_row(390, "PROGRESS", [["RESET PROGRESS", func():
+	_dev_row(390, "PROGRESS", [["FIND ALL PIECES", game.extra.dev_all], ["RESET PROGRESS", func():
 		for k in ["v3_night", "v3_end", "v3_cn_best", "v3_cn_stars", "v3_cust"]:
 			game.store.erase(k)
 		game.st_set("v3_night", 1)

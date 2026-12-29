@@ -43,6 +43,7 @@ var screen_mat: StandardMaterial3D
 var red_light: OmniLight3D
 var coffee_led: MeshInstance3D
 var DEV := {"god": false, "freeze": false, "fps": false, "on": false, "panel": false}
+var extra
 var CUST := {"hare": 10, "sv": 5, "sd": 5, "vx": 5}
 const CN := preload("res://scripts/cn.gd")
 const CN_PRESETS := [["CUSTOM", {}], ["THE OLD SUIT", {"hare": 30, "sv": 0, "sd": 0, "vx": 0}], ["SHADOWS", {"hare": 0, "sv": 25, "sd": 25, "vx": 0}], ["PROTECT THE BEAR", {"hare": 15, "sv": 0, "sd": 0, "vx": 30}],
@@ -111,6 +112,10 @@ func _ready() -> void:
 	CUST = st_get("v3_cust", CUST)
 	hud = preload("res://scripts/hud.gd").new()
 	hud.game = self
+	extra = preload("res://scripts/extra.gd").new()
+	extra.game = self
+	extra.part = 3
+	add_child(extra)
 	var pl = CanvasLayer.new()
 	pl.layer = 0
 	add_child(pl)
@@ -149,7 +154,7 @@ var visit
 var vhs: ColorRect
 var vhs_glitch := 0.0
 var vhs_S := ""
-const SETTINGS := ["vhs_on", "vhs_amt", "vol_master", "vol_sfx", "vol_amb", "vol_voice", "vol_music", "gfx_q", "show_fps", "sick", "vol_scare", "look_sens", "cam_vfx"]
+const SETTINGS := ["vhs_on", "vhs_amt", "vol_master", "vol_sfx", "vol_amb", "vol_voice", "vol_music", "gfx_q", "show_fps", "cs_subs", "sick", "vol_scare", "look_sens", "cam_vfx"]
 func apply_settings() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, st_get("vol_master", 1.0))))
 	var q: int = st_get("gfx_q", 2)
@@ -161,8 +166,10 @@ func reset_settings() -> void:
 	for k in SETTINGS:
 		store.erase(k)
 	st_set("vhs_on", true)
+	extra.refresh_cs()
 	apply_settings()
 func reset_progress() -> void:
+	extra.reset()
 	for k in store.keys():
 		if not k in SETTINGS:
 			store.erase(k)
@@ -1209,6 +1216,8 @@ func collapse() -> void:
 	audio.sfx("powerdown", 0.6)
 func win_night() -> void:
 	audio.stop_ambient()
+	if G.night >= 7 or (report_done() and sys.task_done()):
+		extra.on_win()
 	if G.night == 7:
 		st_set("v3_end", true)
 		audio.sfx("burnlong", 1.0)

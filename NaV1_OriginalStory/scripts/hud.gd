@@ -108,9 +108,11 @@ func rr(x: float, y: float, w: float, h: float, r: float, fill, stroke = null, l
 	draw_style_box(sb, Rect2(x, y, w, h))
 
 func tw(s: String, size: float) -> float:
+	s = game.extra.cs(s)
 	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size)).x
 
 func txt(s: String, x: float, y: float, size: float, col, align := "left") -> void:
+	s = game.extra.cs(s)
 	var w = tw(s, size)
 	var xx = x
 	if align == "center":
@@ -123,6 +125,7 @@ func neon(s: String, x: float, y: float, size: float, col, blur := 18.0, align :
 	vhs_title(s, x, y, size, align, col)
 
 func wrapt(s: String, max_w: float, size: float) -> Array:
+	s = game.extra.cs(s)
 	var lines = []
 	var line = ""
 	for w in s.split(" "):
@@ -361,6 +364,7 @@ func _draw() -> void:
 		draw_ending()
 	if g.tcard != null:
 		draw_tcard(g.tcard)
+	g.extra.draw_toast(self)
 	if g.st_get("show_fps", false):
 		txt(str(Engine.get_frames_per_second()) + " FPS", HW - 12, HH - 8, 14, "#7cff6b", "right")
 
@@ -456,6 +460,7 @@ func draw_hud(t: float) -> void:
 			noise(0.05 + G.camStatic * 0.5 + (0.15 if randf() < 0.015 else 0.0))
 		else:
 			noise(G.camStatic * 0.5)
+		game.extra.view(self, Rect2(0, 0, HW, HH), game.cams3d[G.cam].cam, G.cam)
 		if G.camStatic > 0.9:
 			rect(0, 0, HW, HH, Color(0, 0, 0, 0.5))
 		vignette(0.6)
@@ -746,7 +751,7 @@ func draw_menu(t: float) -> void:
 	if game.st_get("voxies_secret", false):
 		txt("🪓 Secret ending: Liberation", 64, 664, 17, "#ff6b6b")
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.7.1", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.8.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_warning(t: float) -> void:
 	rect(0, 0, HW, HH, "#0a0a0c")
@@ -821,6 +826,8 @@ func draw_settings(t: float) -> void:
 	txt("SHOW FPS:", 30, 326, 14, "#f2f2f2")
 	_chk(30, 336, g.st_get("show_fps", false), "ON", "fps", func(): flip.call("show_fps", false))
 	# ---- ZVUK ----
+	txt("CZECH SUBTITLES:", 330, 326, 14, "#f2f2f2")
+	_chk(330, 336, g.extra.cs_on, "ON", "cssub", g.extra.flip_cs)
 	vhs_title("AUDIO SETTINGS", 30, 408, 30)
 	var vols = [["MASTER VOLUME", "vol_master"], ["SFX VOLUME", "vol_sfx"], ["AMBIENCE VOLUME", "vol_amb"], ["JUMPSCARE VOLUME", "vol_scare"], ["VOICES VOLUME", "vol_voice"], ["PHONE GUY VOLUME", "vol_phone"], ["CAMERAS VOLUME", "vol_cams"], ["MUSIC VOLUME", "vol_music"]]
 	for i in vols.size():
@@ -840,8 +847,9 @@ func draw_settings(t: float) -> void:
 	txt(rl, cx, 304, 18, "#ff3b3b" if armed else "#ffe46b")
 	add_btn(cx, 284, 320, 28, "resetsave", func():
 		if armed:
-			for k2 in ["voxies_night", "voxies_n7", "voxies_beaten", "voxies_cn_stars", "voxies_custom"]:
+			for k2 in ["voxies_night", "voxies_n7", "voxies_beaten", "voxies_cn_stars", "voxies_custom", "voxies_secret"]:
 				g.store.erase(k2)
+			g.extra.reset()
 			g.progress = 1
 			g.beaten = false
 			g.st_set("voxies_night", 1)
@@ -858,9 +866,10 @@ func draw_settings(t: float) -> void:
 		g.scene_t = 0.0
 		g.audio.sfx("click"), true, 18)
 	big_btn(cx, 410, 300, 44, "RESET SETTINGS", "reset", func():
-		for k3 in ["vhs_on", "vhs_amt", "vol_master", "vol_sfx", "vol_amb", "vol_scare", "vol_voice", "vol_phone", "vol_cams", "vol_music", "cam_sens", "gfx_q", "cam_vfx", "show_fps"]:
+		for k3 in ["vhs_on", "vhs_amt", "vol_master", "vol_sfx", "vol_amb", "vol_scare", "vol_voice", "vol_phone", "vol_cams", "vol_music", "cam_sens", "gfx_q", "cam_vfx", "show_fps", "cs_subs"]:
 			g.store.erase(k3)
 		g.st_set("vhs_on", true)
+		g.extra.refresh_cs()
 		g.apply_gfx()
 		AudioServer.set_bus_volume_db(0, 0.0), true, 18)
 	txt("7 Nights at Voxie's #1 · Fun Factory Interactive", cx, 500, 13, "#9a9a9a")
@@ -968,7 +977,7 @@ func draw_win() -> void:
 	if game.scene_t > 2:
 		txt("Custom Night survived! (" + str(game.CUSTOM.v) + "/" + str(game.CUSTOM.c) + ")" if G.night == 8 else "Night " + str(G.night) + " survived!", HW / 2, 400, 34, "#ffe46b", "center")
 		if G.night == 8:
-			big_btn(HW / 2 - 200, 460, 400, 56, "ZNOVU", "again", func(): game.new_game(8))
+			big_btn(HW / 2 - 200, 460, 400, 56, "PLAY AGAIN", "again", func(): game.new_game(8))
 		elif G.night == 5 or G.night == 7:
 			big_btn(HW / 2 - 200, 460, 400, 56, "CONTINUE", "end", func():
 				game.scene_ = "ending"
@@ -1007,7 +1016,7 @@ func draw_news(t: float) -> void:
 	if not news_secret:
 		# nový článek: Maple Grove Record
 		if news_img == null:
-			news_img = load("res://ui/clanek_pozar.png")
+			news_img = load("res://ui/clanek_pozar.jpg")
 		var ih2 = HH - 30.0
 		var iw2 = ih2 * news_img.get_width() / news_img.get_height()
 		rect(cx - iw2 / 2 + 8, 25, iw2, ih2, Color(0, 0, 0, 0.5))
@@ -1033,7 +1042,7 @@ func draw_news(t: float) -> void:
 	rect(x0 + 20, y0 + 72, w - 40, 3, "#111111")
 	txt("Saturday, July 15, 2023 · $1.50", cx, y0 + 94, 15, "#333333", "center")
 	rect(x0 + 20, y0 + 102, w - 40, 1, "#111111")
-	txt("HERNA VOXIE'S LEHLA POPELEM", cx, y0 + 152, 40, "#111111", "center")
+	txt("VOXIE'S BURNS TO THE GROUND", cx, y0 + 152, 40, "#111111", "center")
 	txt("The fire broke out minutes after the night guard left work at 6:00", cx, y0 + 182, 17, "#333333", "center")
 	var ix = x0 + 30
 	var iy = y0 + 200
@@ -1332,7 +1341,7 @@ func draw_dev_menu(t: float) -> void:
 	scanlines()
 	var cx = HW / 2
 	txt("🛠 DEV TOOLS", cx, 80, 44, "#5dff8a", "center")
-	txt("7 Nights at Voxie's 1 v3.7.1 · for creators and testing", cx, 110, 16, "#9fffb8", "center")
+	txt("7 Nights at Voxie's 1 v3.8.0 · for creators and testing", cx, 110, 16, "#9fffb8", "center")
 	big_btn(cx - 420, 140, 400, 50, "IN-GAME DEV PANEL: " + ("ON" if DEV.on else "OFF"), "dvon", func():
 		DEV.on = not DEV.on
 		game.st_set("voxies_dev", DEV.on), true, 18)
@@ -1377,28 +1386,34 @@ func draw_dev_menu(t: float) -> void:
 	if DEV.msgT > 0:
 		DEV.msgT -= game.frame_dt
 		txt("✓ " + DEV.msg, cx, 580, 18, "#5dff8a", "center")
+	big_btn(cx + 170, 610, 250, 52, "FIND ALL PIECES", "dvx", game.extra.dev_all, true, 16)
 	big_btn(cx - 150, 610, 300, 52, "← MENU", "dvb", func():
 		game.scene_ = "menu"
 		game.scene_t = 0.0, true, 20)
 
 # ---------- EXTRAS ----------
 func draw_extras(t: float) -> void:
-	var tabs = [["chars", "CHARACTERS"], ["map", "MAP"], ["mini", "MINIGAMES"], ["tapes", "TAPES"], ["ends", "ENDINGS"], ["song", "SONG"]]
+	var tabs = [["chars", "CHARACTERS"], ["map", "MAP"], ["mini", "MINIGAMES"], ["tapes", "TAPES"], ["ends", "ENDINGS"], ["song", "SONG"], ["awards", "AWARDS"], ["art", "DRAWING"]]
+	var tb: float = (HW - 194 - 262) / tabs.size()
 	if EX.page != "chars":
 		rect(0, 0, HW, HH, Color(0.03, 0.016, 0.055, 0.9))
 		scanlines()
 	neon("★ EXTRAS", 40, 60, 38, "#ffe46b", 16, "left")
 	for i in tabs.size():
 		var id: String = tabs[i][0]
-		big_btn(262 + i * 138, 26, 130, 44, tabs[i][1], "ext" + id, func():
+		big_btn(262 + i * tb, 26, tb - 6, 44, tabs[i][1], "ext" + id, func():
 			EX.page = id
-			EX.scare = -1.0, true, 15)
+			EX.scare = -1.0, true, 15, true)
 		if EX.page == id:
-			rect(262 + i * 138, 72, 130, 4, "#ffe46b")
+			rect(262 + i * tb, 72, tb - 6, 4, "#ffe46b")
 	big_btn(HW - 180, 26, 160, 44, "← MENU", "exb", func():
 		game.scene_ = "menu"
 		game.scene_t = 0.0
 		game.menu_spots(), true, 17)
+	if EX.page == "awards":
+		game.extra.page_awards(self)
+	elif EX.page == "art":
+		game.extra.page_art(self)
 	if EX.page == "chars":
 		var b: Dictionary = game.T.BIOS[EX.idx]
 		var x = HW - 520

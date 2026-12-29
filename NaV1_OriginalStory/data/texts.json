@@ -238,7 +238,7 @@
    "t": "Hee hee! No one has said that to me for so long. In ninety-seven, I had my very first performance. And my last one, right away.",
    "o": [
     [
-     "Co se tehdy stalo?",
+     "What happened back then?",
      "what"
     ],
     [
@@ -323,7 +323,7 @@
   "Night 7: the axe is in Parts & Service. Three hits = secret ending.",
   "Voxie: flash the light for 1–3 seconds and turn it off. Staring too long makes him angry.",
   "Cocoa: just shine the light on her. When she knocks, don't ignore her.",
-  "Kroky zleva = Voxie, zprava = Cocoa.",
+  "Steps from the left = Voxie, from the right = Cocoa.",
   "Cocoa warns you over the speakers when Voxie is coming.",
   "Closed doors stop both of them, but power drains faster.",
   "If someone is at the door while you're on the cameras, they attack as soon as you lower the tablet."
@@ -671,7 +671,7 @@
  "REP_WORK": {
   "rep_inspect": {
    "need": 5,
-   "label": "Kontrola Cocoy",
+   "label": "Inspect Cocoa",
    "msg": "Scanning Cocoa… stay with her."
   },
   "rep_open": {
@@ -706,7 +706,7 @@
   },
   "rep_boot": {
    "need": 6,
-   "label": "Restart Cocoy",
+   "label": "Restart Cocoa",
    "msg": "Booting the core. Stay with her!"
   }
  },

@@ -419,6 +419,7 @@ func _lyrics(h, W: float, H: float, q: Array) -> void:
 	for w in ws: full += w.left(-1) + " "
 	var x: float = W / 2 - h.tw(full, 32) / 2
 	h.rect(x - 22, H - 122, h.tw(full, 32) + 36, 50, Color(0, 0, 0, .55))
+	h.game.extra.cs_song(h, full, H - 48)
 	var b := 0
 	for w in ws:
 		var s: String = w.left(-1) + " "
@@ -474,7 +475,7 @@ func _card(h, W: float, H: float) -> void:
 			h.txt(c.name, x0 + 54, 206 + sz * .36, sz, "#ffffff")
 			h.txt(c.role, x0 + 56, 304, _fit(h, c.role, W * .44, 24.0), c.col2)
 			for i in c.facts.size():
-				var s: String = c.facts[i]
+				var s: String = h.game.extra.cs(c.facts[i])
 				h.txt(s.left(int(maxf(0, ct - .7 - i * .55) * 46)), x0 + 56, 354 + i * 34, 21, "#ffffff")
 			for i in c.bars.size():
 				var y: float = 500.0 + i * 36
@@ -483,11 +484,11 @@ func _card(h, W: float, H: float) -> void:
 					for j in 5: h.rect(x0 + 200 + j * 46, y, 38, 22, Color(c.col) if j < c.bars[i][1] else Color(1, 1, 1, .14))
 		"say":
 			h.rect(0, 0, W, H, "#050506")
-			var ls: PackedStringArray = card.s.split("|")
+			var ls: PackedStringArray = h.game.extra.cs(card.s).split("|")
 			for i in ls.size(): h.txt(ls[i], W / 2 + randf_range(-.6, .6), H / 2 + (i - (ls.size() - 1) * .5) * 52, 34, Color(.86, .90, .84, clampf(ct / .5, 0, 1)), "center")
 		"warn":
 			h.rect(0, 0, W, H, "#d8d8d0" if int(ct * 14) % 9 else "#8a0c0c")
 			h.rect(30, 30, W - 60, H - 60, "#0a0a0a")
 			h.txt("WARNING", W / 2, 230, 92, "#d8d8d0" if int(ct * 3) % 2 == 0 else "#c01818", "center")
-			var ls: PackedStringArray = card.s.split("\n")
+			var ls: PackedStringArray = h.game.extra.cs(card.s).split("\n")
 			for i in ls.size(): h.txt(ls[i], W / 2, 370 + i * 62, 42, "#d8d8d0", "center")

@@ -103,7 +103,7 @@ func start() -> void:
 	puddle.scale = Vector3.ONE * 0.4
 	game.hint("You are Mr. Vojtěch – inside Voxie. The office smells of gasoline… Go there through the west hall.")
 	G.dinter = [{"id": "e_stop", "x": 2.0, "z": -1.2, "r": 2.6, "label": "✋ ZASTAVIT D."}]
-	game.WORK["e_stop"] = {"need": 0, "x": 2.0, "z": -1.2, "label": "Zastavit D."}
+	game.WORK["e_stop"] = {"need": 0, "x": 2.0, "z": -1.2, "label": "Stop D."}
 
 func start_cocoa() -> void:
 	_base("cocoa")
@@ -219,7 +219,7 @@ func _upd_cocoa(dt: float) -> void:
 			E.gsaid = true
 			ghost.visible = true
 			game.audio.sfx("sl_glitch")
-			_say_ghost("Pozor, Emo! Za tebou je D.!")
+			_say_ghost("Watch out, Ema! D. is right behind you!")
 		if E.phT > 2.2 and not E.get("gsaid2", false):
 			E.gsaid2 = true
 			game.say_later(1.6, func(): if E.ph == "look": _say_ghost("Turn around… and run.", 2.6))
@@ -277,10 +277,10 @@ func _upd_cocoa(dt: float) -> void:
 				m.emission_enabled = false
 			Input.vibrate_handheld(600)
 			game.say_later(0.01, func(): if E.ph == "rip": _say_pain("Ema", "AAAH! It hurts! Let me go!", Color("#ffb0d8"), 0.45))
-			game.say_later(0.46, func(): if E.ph == "rip": _say_pain("Ema", "Au! Au! Moje hlava!", Color("#ffb0d8"), 0.45))
+			game.say_later(0.46, func(): if E.ph == "rip": _say_pain("Ema", "Ow! Ow! My head!", Color("#ffb0d8"), 0.45))
 			game.say_later(0.91, func(): if E.ph == "rip": _say_pain("Cocoa", "Ema… I feel it too… it hurts…", Color("#ff9a7a"), 0.45))
 			game.say_later(1.31, func(): if E.ph == "rip": _say_pain("Ema", "No, no, NO! Please, stop!", Color("#ffb0d8"), 0.45))
-			game.say_later(1.71, func(): if E.ph == "rip": _say_pain("Ema", "Mami! Tati! Pomoc!", Color("#ffb0d8"), 0.45))
+			game.say_later(1.71, func(): if E.ph == "rip": _say_pain("Ema", "Mom! Dad! Help!", Color("#ffb0d8"), 0.45))
 			game.say_later(2.0599999999999996, func(): if E.ph == "rip": _say_pain("Cocoa", "Hold on… please, hold on…", Color("#ff9a7a"), 0.45))
 			game.say_later(2.4099999999999997, func(): if E.ph == "rip": _say_pain("Ema", "I don't want to die! Let me go!", Color("#ffb0d8"), 0.45))
 			game.say_later(2.76, func(): if E.ph == "rip": _say_pain("Ema", "AAAAAAAH!", Color("#ffb0d8"), 0.45))

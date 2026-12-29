@@ -625,6 +625,7 @@ func _lyrics(h, W: float, H: float) -> void:
 		full += w.left(-1) + ("" if w.contains("-") else " ")
 	var x: float = W / 2 - h.tw(full, 32) / 2
 	h.rect(x - 22, H - 122, h.tw(full, 32) + 36, 50, Color(0, 0, 0, 0.55))
+	h.game.extra.cs_song(h, full, H - 48)
 	var b := 0
 	for w in ws:
 		var s: String = w.left(-1) + ("" if w.contains("-") else " ")
@@ -674,7 +675,7 @@ func _card(h, W: float, H: float) -> void:
 			h.txt(c.name, x0_ + 54, 206 + sz * .36, sz, "#ffffff")
 			h.txt(c.role, x0_ + 56, 304, 24, c.col2)
 			for i in c.facts.size():
-				var s: String = c.facts[i]
+				var s: String = h.game.extra.cs(c.facts[i])
 				h.txt(s.left(int(maxf(0, ct - .7 - i * .55) * 46)), x0_ + 56, 354 + i * 34, 21, "#ffffff")
 			for i in c.bars.size():
 				var y: float = 512.0 + i * 38
@@ -686,16 +687,16 @@ func _card(h, W: float, H: float) -> void:
 			h.rect(0, 0, W, 120, "#2a3a8a")
 			h.txt("STAFF TRAINING · SPRINGLOCK SUITS", 50, 74, 28, "#ffffff")
 			h.txt(card.t, W / 2, 270, 64, "#c02030", "center")
-			var ls: PackedStringArray = card.s.split("\n")
+			var ls: PackedStringArray = h.game.extra.cs(card.s).split("\n")
 			for i in ls.size(): h.txt(ls[i], W / 2, 380 + i * 54, 36, "#20202c", "center")
 			h.txt("VOXIE'S FUN FACTORY · 1997", W / 2, H - 50, 20, "#807868", "center")
 		"say":
 			h.rect(0, 0, W, H, "#050506")
-			var ls: PackedStringArray = card.s.split("|")
+			var ls: PackedStringArray = h.game.extra.cs(card.s).split("|")
 			for i in ls.size(): h.txt(ls[i], W / 2 + randf_range(-.6, .6), H / 2 + (i - (ls.size() - 1) * .5) * 52, 34, Color(.86, .90, .84, clampf(ct / .5, 0, 1)), "center")
 		"warn":
 			h.rect(0, 0, W, H, "#d8d8d0" if int(ct * 14) % 9 else "#8a0c0c")
 			h.rect(30, 30, W - 60, H - 60, "#0a0a0a")
 			h.txt("WARNING", W / 2, 230, 92, "#d8d8d0" if int(ct * 3) % 2 == 0 else "#c01818", "center")
-			var ls: PackedStringArray = card.s.split("\n")
+			var ls: PackedStringArray = h.game.extra.cs(card.s).split("\n")
 			for i in ls.size(): h.txt(ls[i], W / 2, 370 + i * 62, 44, "#d8d8d0", "center")

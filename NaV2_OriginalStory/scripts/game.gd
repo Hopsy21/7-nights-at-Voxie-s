@@ -30,6 +30,7 @@ var t_now := 0.0
 var frame_dt := 1.0 / 60
 var speech = null
 var store := {}
+var extra
 var CUST := {"v": 10, "c": 10, "s": 10}
 const CN := preload("res://scripts/cn.gd")
 const CN_PRESETS := [["CUSTOM", {}], ["THE HOLE", {"v": 30, "c": 0, "s": 0}], ["DEAD BATTERY", {"v": 0, "c": 30, "s": 0}], ["BROKEN GUITAR", {"v": 0, "c": 0, "s": 30}],
@@ -126,7 +127,7 @@ func _ready() -> void:
 	D.FIN_SUB.append([36.4, "", "V rohu pizzerie stál žlutý králík. Hollow Bunny."])
 	D.FIN_SUB.append([38.6, "", "Springlock z roku osmdesát, odstavený kvůli zámkům… a přesto za tebou otočil hlavu."])
 	D.FIN_SUB.sort_custom(func(a, b): return a[0] < b[0])
-	D.BIOS.append({"name": "HOLLOW BUNNY", "sub": "springlock animatronik · 1980 · kostičkový remodel (nepoškozený)", "col": "#ffe46b", "text": "Žlutý králík z kostiček. Springlock animatronik stejně jako Voxie: chodil sám, ale dal se i obléknout jako kostým. V roce 1980 ho odstavili kvůli nestabilním pružinovým zámkům a zavřeli do skladu. Pan Vojtěch ho chtěl v roce 1997 vyndat na Eminu oslavu. Na fotkách z té noci stojí sám v rohu herny. Po požáru ho hasiči nenašli."})
+	D.BIOS.append({"name": "HOLLOW BUNNY", "sub": "springlock animatronic · 1980 · undamaged", "col": "#ffe46b", "text": "A yellow springlock rabbit. Like Voxie, he could walk on his own or be worn as a costume. He was shut down in 1980 because of unstable springlocks and locked in storage. Mr. Vojtech wanted to bring him out for Ema's party in 1997. In the photos from that night he stands alone in the corner. After the fire, the firefighters never found him."})
 	_load_store()
 	menu_night = st_get("v2_night", 1)
 	CUST = st_get("v2r_cust", CUST)
@@ -145,6 +146,10 @@ func _ready() -> void:
 	scenes.build()
 	hud = preload("res://scripts/hud.gd").new()
 	hud.game = self
+	extra = preload("res://scripts/extra.gd").new()
+	extra.game = self
+	extra.part = 2
+	add_child(extra)
 	var pl = CanvasLayer.new()
 	pl.layer = 0
 	add_child(pl)
@@ -1467,6 +1472,7 @@ func begin_play() -> void:
 			vojtech("start", {"force": true}))
 
 func win_night() -> void:
+	extra.on_win()
 	var n: int = G.night
 	S = "win"
 	scene_t = 0.0

@@ -919,7 +919,7 @@ func draw(h, t: float) -> void:
 		return
 	if S.k == "stage":
 		if st > 15.4 and st < 20.8:
-			h.txt("▶ PLAY   JUL 08 1997", 40, 60, 24, "#ffffff")
+			h.txt("▶ PLAY   JUN 08 1997", 40, 60, 24, "#ffffff")
 			h.noise(0.03)
 		elif (st > 14.6 and st < 15.4) or (st > 20.8 and st < 21.4):
 			h.noise(0.22)

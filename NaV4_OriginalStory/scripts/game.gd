@@ -83,6 +83,10 @@ func _ready() -> void:
 	add_child(build)
 	hud = preload("res://scripts/hud.gd").new()
 	hud.game = self
+	extra = preload("res://scripts/extra.gd").new()
+	extra.game = self
+	extra.part = 4
+	add_child(extra)
 	var pl = CanvasLayer.new()
 	pl.layer = 0
 	add_child(pl)
@@ -116,7 +120,7 @@ func _ready() -> void:
 var vhs: ColorRect
 var vhs_glitch := 0.0
 var vhs_S := ""
-const SETTINGS := ["vhs_on", "vhs_amt", "vol_master", "vol_sfx", "vol_amb", "vol_voice", "vol_music", "gfx_q", "show_fps"]
+const SETTINGS := ["vhs_on", "vhs_amt", "vol_master", "vol_sfx", "vol_amb", "vol_voice", "vol_music", "gfx_q", "show_fps", "cs_subs"]
 func apply_settings() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, st_get("vol_master", 1.0))))
 	var q: int = st_get("gfx_q", 2)
@@ -128,8 +132,10 @@ func reset_settings() -> void:
 	for k in SETTINGS:
 		store.erase(k)
 	st_set("vhs_on", true)
+	extra.refresh_cs()
 	apply_settings()
 func reset_progress() -> void:
+	extra.reset()
 	for k in store.keys():
 		if not k in SETTINGS:
 			store.erase(k)
@@ -418,6 +424,7 @@ func talking(who: String) -> bool:
 
 # ------------------------------------------------------------------ noc
 const CN_DEF := {"vox": 5, "bun": 5, "dn": 5, "weakBat": 0, "storm": 0, "noLull": 0, "preset": 0}
+var extra
 var CUSTOM := CN_DEF.duplicate()
 const CN := preload("res://scripts/cn.gd")
 const CN_PRESETS := [["CUSTOM", {}], ["KNOCK KNOCK", {"vox": 30, "bun": 0, "dn": 0}], ["HIDE AND SEEK", {"vox": 0, "bun": 30, "dn": 0}], ["PUPPET SHOW", {"vox": 0, "bun": 0, "dn": 30}],
@@ -1119,6 +1126,7 @@ func jumpscare(who: String) -> void:
 	audio.sfx("scare", 1.3)
 	audio.sfx({"vox": "scare_v", "bun": "scare_c", "dn": "scare_d"}[who], 1.1)
 func win_night() -> void:
+	extra.on_win()
 	Q.clear()
 	line = null
 	rain_player.stop()
@@ -1146,7 +1154,27 @@ func win_night() -> void:
 	menu_night = mini(7, n + 1)
 	after = [MINI[n]] + ([G.secret] if G.has("secret") else []) + ["win"]
 	next_after()
+## tajný konec za hotovou kresbu
+var home
+func start_home() -> void:
+	audio.stop_menu_song()
+	S = "home"
+	scene_t = 0.0
+	_hide_all()
+	for q in [d7_bunny, d7_light]:
+		if q:
+			q.visible = false
+	torch.light_energy = 0
+	home = preload("res://scripts/home.gd").new()
+	home.game = self
+	add_child(home)
+	home.start()
+	rain_player.play()
+
 func to_menu() -> void:
+	if home:
+		home.stop()
+		home = null
 	Q.clear()
 	line = null
 	S = "menu"
@@ -1180,6 +1208,8 @@ func _process(delta: float) -> void:
 	match S:
 		"play": play_tick(dt)
 		"d7": d7_tick(dt)
+		"home":
+			if home: home.tick(dt)
 		"d4": d4_tick(dt)
 		"build":
 			build.tick(dt)

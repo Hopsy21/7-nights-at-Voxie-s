@@ -123,7 +123,7 @@ func build(k: String, col: Color, col2: Color, id: String) -> void:
 		"kitchen": _kitchen(col)
 		"museum": _museum(col, col2, id)
 		"disco": _disco(col, col2)
-		"bedroom": _bedroom()
+		"bedroom": _bedroom(id == "nbunny")
 
 func _burnt_shell(wall) -> void:
 	var w := mat(wall)
@@ -272,10 +272,21 @@ func _disco(col: Color, col2: Color) -> void:
 	ball.add_child(sm)
 	amb = .34
 
-func _bedroom() -> void:
+func _bedroom(dark := false) -> void:
 	var r: Node3D = load("res://models/ema_room.glb").instantiate()
 	r.position = -Vector3(.1, 0, -.9)
 	add_child(r)
+	if dark:        # světlé stěny by žluté světlo vybílilo a noční můra by se ztratila
+		var done := {}
+		for m in r.find_children("*", "MeshInstance3D", true, false):
+			for i in m.mesh.get_surface_count():
+				var o = m.get_active_material(i)
+				if not o is BaseMaterial3D:
+					continue
+				if not done.has(o):
+					done[o] = o.duplicate()
+					done[o].albedo_color = Color(o.albedo_color.r * .22, o.albedo_color.g * .20, o.albedo_color.b * .30, o.albedo_color.a)
+				m.set_surface_override_material(i, done[o])
 	parts(Vector3(0, 1.2, .4), Vector3(1.8, 1.0, 1.2), 18, 6.0, .012, Color(.8, .8, 1, .3), .04)
 	amb = .10
 

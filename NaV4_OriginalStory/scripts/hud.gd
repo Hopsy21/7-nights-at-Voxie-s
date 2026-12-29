@@ -91,10 +91,11 @@ func rr(x: float, y: float, w: float, h: float, r: float, fill, stroke = null, l
 
 const EN = preload("res://scripts/en.gd")
 func tw(s: String, size: float) -> float:
+	s = game.extra.cs(EN.t(s))
 	return font.get_string_size(EN.t(s), HORIZONTAL_ALIGNMENT_LEFT, -1, int(size)).x
 
 func txt(s: String, x: float, y: float, size: float, col, align := "left") -> void:
-	s = EN.t(s)
+	s = game.extra.cs(EN.t(s))
 	var w = tw(s, size)
 	var xx = x
 	if align == "center":
@@ -118,6 +119,7 @@ func neon(s: String, x: float, y: float, size: float, col, blur := 18.0, align :
 	alpha = a0
 
 func wrapt(s: String, max_w: float, size: float) -> Array:
+	s = game.extra.cs(EN.t(s))
 	var lines = []
 	var line = ""
 	for w in s.split(" "):
@@ -291,6 +293,8 @@ func _draw() -> void:
 		"mini": game.mini.draw(self)
 		"build": draw_build(t)
 		"end": draw_finale(t)
+		"home":
+			if game.home: game.home.draw(self)
 		"tape":
 			if game.tape: game.tape.draw(self)
 		"extras": draw_extras(t)
@@ -304,7 +308,7 @@ func _draw() -> void:
 			if game.S == "d7" and game.G.d7 == 3:
 				rect(0, 0, HW, HH, Color(0, 0, 0, clampf(game.G.d7t / 0.9, 0, 1)))
 			subs()
-			btn(HW - 220, 24, 196, 44, "PŘESKOČIT ▶", "d7skip", func():
+			btn(HW - 220, 24, 196, 44, "SKIP ▶", "d7skip", func():
 				game.Q.clear()
 				game.line = null
 				if game.S == "d4":
@@ -316,6 +320,7 @@ func _draw() -> void:
 		"scare": draw_scare(t)
 		"dead", "win": draw_end(game.S)
 	HW = hw0
+	game.extra.draw_toast(self)
 	if game.st_get("show_fps", false):
 		txt(str(int(Engine.get_frames_per_second())) + " FPS", 10, HH - 8, 14, R_HOT)
 
@@ -356,7 +361,7 @@ func draw_menu(t: float) -> void:
 	txt("★ All 7 nights survived" + (" · Custom Night best " + str(cb) + " / 120" if cb > 0 else "") if done else "★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, R_HOT)
 	txt("Secrets " + str(game.st_get("v4_pieces", []).size()) + " / 5", 64, 666, 15, R_SOFT)
 	vhs_osd(game.scene_t)
-	txt("Ver. 2.8.0", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 2.9.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_settings(t: float) -> void:
 	var g = game
@@ -386,6 +391,8 @@ func draw_settings(t: float) -> void:
 	_slider(30, 226, 300, "VHS INTENSITY", "vhs_amt", 1.0, 0.0, 2.0)
 	txt("SHOW FPS:", 30, 290, 14, "#f2f2f2")
 	_chk(30, 302, g.st_get("show_fps", false), "ON", "fps", func(): flip.call("show_fps", false))
+	txt("CZECH SUBTITLES:", 330, 290, 14, "#f2f2f2")
+	_chk(330, 302, g.extra.cs_on, "ON", "cssub", g.extra.flip_cs)
 	vhs_title("AUDIO SETTINGS", 30, 396, 30)
 	var vols = [["MASTER VOLUME", "vol_master"], ["SFX VOLUME", "vol_sfx"], ["STORM VOLUME", "vol_amb"], ["VOICES VOLUME", "vol_voice"], ["MUSIC VOLUME", "vol_music"]]
 	for i in vols.size():
@@ -441,6 +448,8 @@ func draw_play(t: float) -> void:
 		rect(0, 0, HW, HH, Color(0.75, 0.82, 1.0, 0.07 if fmod(G.flash, 0.12) > 0.05 else 0.0))
 	if D.stage in [2, 3]:
 		noise(0.03 + 0.05 * D.peek)
+	if not under and G.hide < 0.05 and absf(angle_difference(G.yaw, game.VIEWS[G.view])) < 0.2:
+		game.extra.view(self, Rect2(0, 0, HW, HH), game.cam, G.view)
 	txt(clock_s(), HW - 24, 56, 44, "#ffffff", "right")
 	txt(nname(), HW - 24, 84, 18, "#b080ff", "right")
 	# baterka
@@ -487,7 +496,7 @@ func subs() -> void:
 	var y0 = HH - 132 - h
 	rr(HW / 2 - 360, y0, 720, h, 10, Color(0.05, 0.0, 0.08, 0.8), Color(0.71, 0.36, 1.0, 0.8), 2)
 	rect(HW / 2 - 360, y0, 5, h, R_HOT)
-	var nm = {"E": ["Ema", "#ffb0d8"], "D": ["Hollow Bunny", "#ffe46b"], "H": ["???", "#ff4060"], "NV": ["Nightmare Voxie", "#ff5040"], "NB": ["Nightmare Hollow Bunny", "#ffe46b"], "DN": ["Dark Nighttime", "#ff4030"], "DJ": ["DJ Rewind", "#c090ff"], "F": ["Mr. Vojtech", "#9fd0ff"], "G": ["D.", "#c0c0c0"], "K": ["Pan Kroupa", "#ffb060"]}.get(l.who, ["", "#ffffff"])
+	var nm = {"T": ["Tomas", "#7fc0ff"], "V": ["Mr. Vojtech", "#9fd0ff"], "E": ["Ema", "#ffb0d8"], "D": ["Hollow Bunny", "#ffe46b"], "H": ["???", "#ff4060"], "NV": ["Nightmare Voxie", "#ff5040"], "NB": ["Nightmare Hollow Bunny", "#ffe46b"], "DN": ["Dark Nighttime", "#ff4030"], "DJ": ["DJ Rewind", "#c090ff"], "F": ["Mr. Vojtech", "#9fd0ff"], "G": ["D.", "#c0c0c0"], "K": ["Mr. Kroupa", "#ffb060"]}.get(l.who, ["", "#ffffff"])
 	txt(nm[0], HW / 2 - 344, y0 + 18, 14, nm[1])
 	for i in ls.size():
 		var o = Vector2(randf_range(-2, 2), randf_range(-2, 2)) if l.who == "H" else Vector2.ZERO
@@ -733,11 +742,12 @@ func draw_build(t: float) -> void:
 				txt("TAP TO MOVE", HW / 2, 120, 30, "#ffb0d8", "center")
 				restore_()
 	subs()
-	btn(HW - 170, 20, 150, 40, "PŘESKOČIT ▶", "bskip", B.skip, true, 14)
+	btn(HW - 170, 20, 150, 40, "SKIP ▶", "bskip", B.skip, true, 14)
 
 # ---------------------------------------------------------------- Extras a Dev
 func draw_extras(t: float) -> void:
-	var tabs = [["chars", "CHARACTERS"], ["mini", "MINIGAMES"], ["secrets", "SECRETS"], ["tapes", "TAPES"], ["scenes", "SCENES"]]
+	var tabs = [["chars", "CHARACTERS"], ["mini", "MINIGAMES"], ["secrets", "SECRETS"], ["tapes", "TAPES"], ["scenes", "SCENES"], ["awards", "AWARDS"], ["art", "DRAWING"]]
+	var tb: float = (HW - 194 - 220) / tabs.size()
 	if game.ex_page != "chars":
 		rect(0, 0, HW, HH, Color(0.03, 0.0, 0.06, 0.93))
 	noise(0.04)
@@ -745,14 +755,16 @@ func draw_extras(t: float) -> void:
 	vhs_title("EXTRAS", 40, 62, 40)
 	for i in tabs.size():
 		var id: String = tabs[i][0]
-		big_btn(250 + i * 170, 26, 160, 44, tabs[i][1], "ext" + id, func():
+		big_btn(220 + i * tb, 26, tb - 8, 44, tabs[i][1], "ext" + id, func():
 			game.ex_page = id
 			game.audio.sfx("click"), true, 17, true)
 		if game.ex_page == id:
-			rect(250 + i * 170, 72, 160, 4, R_HOT)
+			rect(220 + i * tb, 72, tb - 8, 4, R_HOT)
 	big_btn(HW - 180, 26, 160, 44, "← MENU", "exb", game.to_menu, true, 17, true)
 	match game.ex_page:
 		"chars": _ex_chars()
+		"awards": game.extra.page_awards(self)
+		"art": game.extra.page_art(self)
 		"mini": _ex_mini()
 		"secrets": _ex_secrets()
 		"tapes": _ex_tapes()
@@ -895,7 +907,7 @@ func draw_devmenu(t: float) -> void:
 	_dev_row(454, "SCENES AND ENDINGS", [["HOLLOW BUNNY", func(): play_scene("d4")], ["YOUR FAULT", func(): play_scene("d7")], ["D. BUILDS COCOA", func(): play_scene("build")], ["ENDING", func():
 		game.new_night(7)
 		game.S = "end"
-		game.scene_t = 0.0], ["RESET PROGRESS", func():
+		game.scene_t = 0.0], ["FIND ALL PIECES", game.extra.dev_all], ["RESET PROGRESS", func():
 		for k in ["v4_night", "v4_end", "v4_pieces", "v4_tape", "v4_good", "v4_cn_best", "v4_cn_stars", "v4_custom"]:
 			game.store.erase(k)
 		game.st_set("v4_night", 1)

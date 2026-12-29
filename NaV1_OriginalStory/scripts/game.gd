@@ -41,6 +41,7 @@ var killer = null
 var progress = 1
 var beaten = false
 var speech = null
+var extra
 var CUSTOM = {"v": 20, "c": 12, "s": 12, "o": 10, "cocPassive": false, "voxBoth": false, "damaged": false, "preset": 0}
 var DEV = {"on": false, "panel": false, "god": false, "freeze": false, "noclip": false, "map": true, "msg": "", "msgT": 0.0}
 var store = {}
@@ -136,6 +137,10 @@ func _ready() -> void:
 	egg.setup()
 	hud = preload("res://scripts/hud.gd").new()
 	hud.game = self
+	extra = preload("res://scripts/extra.gd").new()
+	extra.game = self
+	extra.part = 1
+	add_child(extra)
 	var layer = CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
@@ -1456,7 +1461,7 @@ func say_a(a: Dictionary, kind: String, o := {}) -> void:
 	var key = ("C" if a.id == "C" else ("Vc" if creep else "V")) + "|" + text
 	var dur: float = audio.voice(key, vol, pan, radio)
 	d.ch.C["talk"] = t_now + dur
-	speech = {"who": d.ch.name + (" (reproduktor)" if o.get("speaker", false) else ""), "text": text, "t": 0.0, "dur": maxf(dur, 1.6), "col": Color("#ffc9a0") if d.nice else Color("#ff8bea"), "heard": vol > 0.2 or o.get("speaker", false)}
+	speech = {"who": d.ch.name + (" (speaker)" if o.get("speaker", false) else ""), "text": text, "t": 0.0, "dur": maxf(dur, 1.6), "col": Color("#ffc9a0") if d.nice else Color("#ff8bea"), "heard": vol > 0.2 or o.get("speaker", false)}
 
 func say_later(sec: float, f: Callable) -> void:
 	get_tree().create_timer(sec).timeout.connect(f)
@@ -1680,6 +1685,7 @@ func jumpscare(a: Dictionary) -> void:
 	Input.vibrate_handheld(700)
 
 func win() -> void:
+	extra.on_win()
 	scene_ = "win"
 	scene_t = 0.0
 	audio.set_buzz(false)
@@ -2094,7 +2100,7 @@ func take_pizza() -> void:
 	audio.sfx("ding_pizza")
 	if randf() < 0.5:
 		G.power = minf(100, G.power + 25)
-		G.pzMsg = "Pizza! Cocoa ti dobila baterii: +25 % proudu."
+		G.pzMsg = "Pizza! Cocoa recharged your battery: +25 % power."
 	else:
 		G.pzCalm = 45.0
 		G.pzMsg = "Pizza! Voxie will be calmer for 45 s."
@@ -2316,7 +2322,7 @@ func hit_voxie() -> void:
 	set_spot(VOX, "1B")
 	start_walk(a, from)
 	a.speed = 2.6
-	hint("Hit " + str(G.hits) + "/3! Voxie ustoupil.")
+	hint("Hit " + str(G.hits) + "/3! Voxie backed off.")
 
 func can_hit() -> bool:
 	return G.axe and roam.on and not G.vox.off and VOX.root.position.distance_to(roam_cam.position) < 3.2
@@ -3934,7 +3940,7 @@ func _shots_egg() -> void:
 	day.start_day(4)
 	await _wait(0.3)
 	day._fx("argue_setup", {})
-	speech = {"who": "D.", "text": "Cocoo, nech toho.", "t": 0.0, "dur": 9.0, "col": Color.WHITE, "heard": true}
+	speech = {"who": "D.", "text": "Cocoa, stop it.", "t": 0.0, "dur": 9.0, "col": Color.WHITE, "heard": true}
 	roam.pos = RM(Vector3(15.3, 1.6, -3.2))
 	roam.yaw = 0.0
 	roam.pitch = -0.15

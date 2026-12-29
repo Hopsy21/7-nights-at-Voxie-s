@@ -116,11 +116,12 @@ func T(s: String) -> String:
 	return r
 
 func tw(s: String, size: float) -> float:
+	s = game.extra.cs(T(s))
 	s = T(s)
 	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size)).x
 
 func txt(s: String, x: float, y: float, size: float, col, align := "left") -> void:
-	s = T(s)
+	s = game.extra.cs(T(s))
 	var w = tw(s, size)
 	var xx = x
 	if align == "center":
@@ -144,7 +145,7 @@ func neon(s: String, x: float, y: float, size: float, col, blur := 18.0, align :
 	alpha = a0
 
 func wrapt(s: String, max_w: float, size: float) -> Array:
-	s = T(s)
+	s = game.extra.cs(T(s))
 	var lines = []
 	var line = ""
 	for w in s.split(" "):
@@ -297,6 +298,7 @@ func _draw() -> void:
 				rect(0, 0, HW, HH, Color(0, 0, 0, clampf((g.scene_t - 1.7) * 2.5, 0, 0.7)))
 		"dead": draw_dead()
 		"win": draw_end(true)
+	game.extra.draw_toast(self)
 	if g.st_get("show_fps", false):
 		txt(str(Engine.get_frames_per_second()) + " FPS", HW - 12, HH - 10, 14, "#ffff60", "right")
 
@@ -469,11 +471,13 @@ func cam_window(G, wx: float, wy: float, ww: float, wh: float, t: float) -> void
 		if G.monA >= 1:
 			draw_texture_rect(game.feed_vp.get_texture(), Rect2(fx, fy, fw, fh), false, Color(0.8, 1.0, 0.85, alpha))
 		noise_rect((0.06 + G.staticT) if game.st_get("cam_vfx", true) else 0.0, fx, fy, fw, fh)
+		if G.monA >= 1:
+			game.extra.view(self, Rect2(fx, fy, fw, fh), game.feed_cam, G.cam)
 	txt("CAM " + G.cam + " – " + game.CAMS[G.cam], fx + 10, fy + 24, 17, "#ffffff")
 	txt("REC", fx + fw - 64, fy + 24, 15, "#ffffff")
 	if sin(t * 4) > 0:
 		circle(fx + fw - 76, fy + 18, 6, "#ff2020")
-	txt("2023-06-%02d  %s" % [21 + G.night, clock_s()], fx + 10, fy + fh - 12, 14, "#ffffff")
+	txt("2023-07-%02d  %s" % [21 + G.night, clock_s()], fx + 10, fy + fh - 12, 14, "#ffffff")
 	# panel s mapou
 	var mx = fx + fw + 20
 	var my = fy
@@ -529,9 +533,9 @@ const TAPES_D := [
 ]
 const SEARCH := ["Voxie's fire", "Chief Kral arsonist", "Vojtech missing", "Ema 1997", "Voxie history 1980", "Hollow Bunny"]
 const ARTICLES := [
-	{"q": [0, 1], "p": "f_bud", "t": "Fire destroys Voxie's Fun Factory", "d": "06-15-2023 · Maple Grove Record", "b": "The fire broke out only minutes after the night guard left work at 6:00 AM. According to firefighters, the flames spread from storage into the arcade and onto the stage. The roof above the arcade collapsed at 6:11. Two mascot suits were found inside. The owner has been missing since 1997."},
-	{"q": [1, 0], "p": "f_kral", "t": "Chief Kral: It was deliberate. We are looking for an arsonist", "d": "06-17-2023 · Police Department", "b": "Police chief Kral confirmed the Voxie's fire was set on purpose. \"We found a gasoline can in storage and traces of accelerant across the floor. Somebody deleted the camera 7 footage before the fire,\" Kral said. Police are looking for the night guard who left the building at 6:00."},
-	{"q": [1], "p": "f_auto", "t": "Kral: The arsonist returns to the scene", "d": "06-21-2023 · Maple Grove Record", "b": "\"The guard is still around. Witnesses saw him at the burnt arcade at night, with a flashlight,\" said Chief Kral. A reward has been offered. A former night guard from 1997, known only as D., told police he had \"never seen\" the new guard."},
+	{"q": [0, 1], "p": "f_bud", "t": "Fire destroys Voxie's Fun Factory", "d": "07-15-2023 · Maple Grove Record", "b": "The fire broke out only minutes after the night guard left work at 6:00 AM. According to firefighters, the flames spread from storage into the arcade and onto the stage. The roof above the arcade collapsed at 6:11. Two mascot suits were found inside. The owner has been missing since 1997."},
+	{"q": [1, 0], "p": "f_kral", "t": "Chief Kral: It was deliberate. We are looking for an arsonist", "d": "07-17-2023 · Police Department", "b": "Police chief Kral confirmed the Voxie's fire was set on purpose. \"We found a gasoline can in storage and traces of accelerant across the floor. Somebody deleted the camera 7 footage before the fire,\" Kral said. Police are looking for the night guard who left the building at 6:00."},
+	{"q": [1], "p": "f_auto", "t": "Kral: The arsonist returns to the scene", "d": "07-21-2023 · Maple Grove Record", "b": "\"The guard is still around. Witnesses saw him at the burnt arcade at night, with a flashlight,\" said Chief Kral. A reward has been offered. A former night guard from 1997, known only as D., told police he had \"never seen\" the new guard."},
 	{"q": [2, 0], "p": "f_pred", "t": "1997: Arcade owner vanishes after party", "d": "06-16-1997 · Archive", "b": "Voxie's Fun Factory owner Mr. Vojtech never came home after the birthday party on June 14th. Police found only his car in the parking lot. The arcade was closed, the animatronics left inside. The office key was never found."},
 	{"q": [3, 2], "p": "f_kresba", "t": "Search for nine-year-old Ema called off", "d": "06-30-1997 · Archive", "b": "Police have ended the search for nine-year-old Ema, who disappeared during a party at Voxie's. Witnesses say she was last seen near the animatronic rabbit Cocoa. The girl's father, the arcade owner, is also missing."},
 	{"q": [4, 5], "t": "Voxie's Fun Factory: a history (1980-2023)", "d": "Encyclopedia of Arcades", "b": "1980 - the first Voxie and the yellow rabbit Hollow Bunny, both springlock animatronics, were shut down due to unstable spring locks (Voxie supposedly moved on his own at night). 1993 - reopened, Voxie as a springlock costume; a prototype nicknamed Glitch ended up in storage. 1997 - Cocoa joins. June 14, 1997 - the party, the owner disappears. 2023 - the fire."},
@@ -706,7 +710,7 @@ func fire_app(x: float, y: float, w: float, h: float) -> void:
 func bin_app(x: float, y: float, w: float, h: float) -> void:
 	win98_frame(x, y, w, h, "🗑 Trash")
 	bevel(x + 8, y + 40, w - 16, h - 50, true, "#ffffff")
-	var items = [["📄", "cam7_footage_06-14-2023.avi", "Cannot restore: file was overwritten."], ["📄", "shift_d_1997.txt", "\"Return the office key to the owner.\" - never sent"], ["📄", "insurance_policy.doc", "Building insurance. Raised one week before the fire. Signature illegible."]]
+	var items = [["📄", "cam7_footage_07-15-2023.avi", "Cannot restore: file was overwritten."], ["📄", "shift_d_1997.txt", "\"Return the office key to the owner.\" - never sent"], ["📄", "insurance_policy.doc", "Building insurance. Raised one week before the fire. Signature illegible."]]
 	for i in items.size():
 		txt(items[i][0], x + 30, y + 86 + i * 70, 26, "#000000")
 		txt(items[i][1], x + 70, y + 76 + i * 70, 15, "#000080")
@@ -934,7 +938,7 @@ func draw_menu(t: float) -> void:
 	else:
 		txt("★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, "#ff8080")
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.3.2", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.4.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_intro() -> void:
 	var G = game.G
@@ -1036,6 +1040,8 @@ func draw_settings(t: float) -> void:
 	txt("< NOT RECOMMENDED TO TURN OFF FOR FIRST PLAY-THROUGHS!", 120, 286, 12, note)
 	txt("SHOW FPS:", 30, 326, 14, "#f2f2f2")
 	_chk(30, 336, g.st_get("show_fps", false), "ON", "fps", func(): flip.call("show_fps", false))
+	txt("CZECH SUBTITLES:", 330, 326, 14, "#f2f2f2")
+	_chk(330, 336, g.extra.cs_on, "ON", "cssub", g.extra.flip_cs)
 	vhs_title("AUDIO SETTINGS", 30, 408, 30)
 	var vols = [["MASTER VOLUME", "vol_master"], ["SFX VOLUME", "vol_sfx"], ["AMBIENCE VOLUME", "vol_amb"], ["VOICES VOLUME", "vol_voice"], ["MUSIC VOLUME", "vol_music"]]
 	for i in vols.size():
@@ -1051,8 +1057,9 @@ func draw_settings(t: float) -> void:
 	txt("CLICK AGAIN TO CONFIRM" if armed else "Reset ALL Save Data", cx, 304, 18, "#ffffff" if armed else R_HOT)
 	add_btn(cx, 284, 320, 28, "resetsave", func():
 		if armed:
-			for k2 in ["v2_night", "v2r_cust", "v2_cocgone", "v2_end"]:
+			for k2 in ["v2_night", "v2r_cust", "v2_cocgone", "v2_end", "v2_cn_stars"]:
 				g.store.erase(k2)
+			g.extra.reset()
 			g.menu_night = 1
 			g.st_set("v2_night", 1)
 			reset_armed = 0.0
@@ -1064,8 +1071,9 @@ func draw_settings(t: float) -> void:
 	txt("All nights will re-lock as if you haven't", cx, 350, 14, note)
 	txt("played the game before.", cx, 370, 14, note)
 	big_btn(cx, 410, 300, 44, "RESET SETTINGS", "reset", func():
-		for k3 in ["vhs_on", "vhs_amt", "vol_master", "vol_sfx", "vol_amb", "vol_voice", "vol_music", "cam_sens", "gfx_q", "cam_vfx", "show_fps"]:
+		for k3 in ["vhs_on", "vhs_amt", "vol_master", "vol_sfx", "vol_amb", "vol_voice", "vol_music", "cam_sens", "gfx_q", "cam_vfx", "show_fps", "cs_subs"]:
 			g.store.erase(k3)
+		g.extra.refresh_cs()
 		g.save_store()
 		g.apply_settings(), true, 18)
 	txt("7 Nights at Voxie's #2 · Fun Factory Interactive", cx, 500, 13, "#9a9a9a")
@@ -1154,7 +1162,7 @@ func draw_end(win: bool) -> void:
 					game.st_set("v2_end", 2)
 					game.S = "news"
 					game.scene_t = 0.0, true, 20, "#ffb030")
-			btn(HW / 2 - 200, 440, 400, 56, "↻ ZNOVU CUSTOM NIGHT", "again", game.start_custom)
+			btn(HW / 2 - 200, 440, 400, 56, "↻ PLAY AGAIN", "again", game.start_custom)
 		elif win:
 			btn(HW / 2 - 200, 440, 400, 56, "▶ NOC " + str(G.night + 1) if G.night < 7 else "▶ POKRAČOVAT", "again", func():
 				if game.G.night < 7:
@@ -1162,7 +1170,7 @@ func draw_end(win: bool) -> void:
 				else:
 					game.start_finale())
 		else:
-			btn(HW / 2 - 200, 440, 400, 56, "ZNOVU NOC " + str(G.night), "again", func(): game.new_game())
+			btn(HW / 2 - 200, 440, 400, 56, "↻ RETRY NIGHT " + str(G.night), "again", func(): game.new_game())
 		btn(HW / 2 - 200, 512, 400, 56, "MENU", "menu", game.to_menu)
 
 func draw_custom(t: float) -> void:
@@ -1198,7 +1206,7 @@ func draw_dev(t: float) -> void:
 	txt("Voxie: " + str(game.ROUTE[v.i]) + " krok " + str(v.i) + " díra %.1f" % v.holeT, x + 12, y + 39, 13, "#ffb0b0")
 	txt("Cocoa: " + ("V KANCELÁŘI" if G.coc.on else "za %d s" % int(G.coc.t)), x + 12, y + 56, 13, "#ffb0b0")
 	var B = [
-		["+1 HODINA", func(): game.G.t = minf(6 * game.HOUR - 1, game.G.t + game.HOUR)], ["SKOK NA 6:00", func(): game.G.t = 6 * game.HOUR - 0.1], ["BATERIE 100", func():
+		["+1 HOUR", func(): game.G.t = minf(6 * game.HOUR - 1, game.G.t + game.HOUR)], ["SKIP TO 6 AM", func(): game.G.t = 6 * game.HOUR - 0.1], ["BATERIE 100", func():
 			game.G.bat = 100.0
 			game.G.out = false],
 		["GOD", func(): DEV.god = not DEV.god], ["ZMRAZIT AI", func(): DEV.freeze = not DEV.freeze], ["STABILNÍ SIGNÁL", func(): game.G.stable = not game.G.stable],
@@ -1225,7 +1233,7 @@ func draw_dev_menu(t: float) -> void:
 	rect(0, 0, HW, HH, Color(0.03, 0, 0, 0.9))
 	var cx = HW / 2
 	vhs_title("DEV", cx, 110, 44, "center")
-	txt("Night at Voxie's 2 v3.3.2 · for creators and testing", cx, 142, 16, "#ffb0b0", "center")
+	txt("Night at Voxie's 2 v3.4.0 · for creators and testing", cx, 142, 16, "#ffb0b0", "center")
 	btn(cx - 300, 190, 600, 54, "IN-GAME DEV PANEL: " + ("ON" if DEV.on else "OFF"), "dvon", func():
 		DEV.on = not DEV.on
 		game.st_set("v2_dev", DEV.on), true, 20, "#5dff8a")
@@ -1233,15 +1241,16 @@ func draw_dev_menu(t: float) -> void:
 		DEV.on = true
 		DEV.panel = true
 		game.new_game(game.menu_night), true, 20, "#5dff8a")
-	btn(cx - 300, 330, 600, 54, "RESET POSTUPU", "dvr", func():
+	btn(cx - 300, 330, 600, 54, "RESET PROGRESS", "dvr", func():
 		for k in ["v2_won", "v2_night", "v2_end"]:
 			game.store.erase(k)
 		game.st_set("v2_dev", DEV.on), true, 20, "#5dff8a")
-	btn(cx - 300, 400, 600, 54, "ODEMKNOUT VŠECHNY NOCI", "dvu", func(): game.st_set("v2_night", 7), true, 20, "#5dff8a")
-	btn(cx - 300, 470, 600, 54, "▶ ÚVOD: ZAPNUTÍ VOXIE-CAM", "dvboot", func():
+	btn(cx - 300, 400, 600, 54, "UNLOCK ALL NIGHTS", "dvu", func(): game.st_set("v2_night", 7), true, 20, "#5dff8a")
+	btn(cx - 300, 470, 600, 54, "▶ INTRO: VOXIE-CAM BOOT", "dvboot", func():
 		game.new_game(1)
 		game.start_boot(), true, 20, "#5dff8a")
-	btn(cx - 150, 600, 300, 54, "← MENU", "dvb", game.to_menu, true, 20, "#5dff8a")
+	btn(cx - 300, 540, 600, 54, "FIND ALL DRAWING PIECES", "dvx", game.extra.dev_all, true, 20, "#5dff8a")
+	btn(cx - 150, 616, 300, 54, "← MENU", "dvb", game.to_menu, true, 20, "#5dff8a")
 
 # ---------------------------------------------------------------- EXTRAS
 const EX_CHARS := [
@@ -1252,21 +1261,24 @@ const EX_CHARS := [
 ]
 const EX_SCENES := [["PHONE CALL FROM D.", "home"], ["DRIVE TO VOXIE'S", "drive"], ["COMPUTER BOOT", "boot"], ["THE LAST NIGHT", "stage"], ["PULLED OVER", "cop"], ["PRISON & SPRINGLOCK", "prison"]]
 func draw_extras(t: float) -> void:
-	var tabs = [["chars", "CHARACTERS"], ["map", "MAP"], ["mini", "MINIGAMES"], ["tapes", "TAPES"], ["scenes", "SCENES"]]
+	var tabs = [["chars", "CHARACTERS"], ["map", "MAP"], ["mini", "MINIGAMES"], ["tapes", "TAPES"], ["scenes", "SCENES"], ["awards", "AWARDS"], ["art", "DRAWING"]]
+	var tb: float = (HW - 194 - 220) / tabs.size()
 	if EX.page != "chars":
 		rect(0, 0, HW, HH, Color(0.03, 0.0, 0.0, 0.93))
 	vhs_title("EXTRAS", 40, 62, 40)
 	for i in tabs.size():
 		var id: String = tabs[i][0]
-		big_btn(250 + i * 170, 26, 160, 44, tabs[i][1], "ext" + id, func():
+		big_btn(220 + i * tb, 26, tb - 8, 44, tabs[i][1], "ext" + id, func():
 			EX.page = id
 			EX.scare = -1.0
 			game.audio.sfx("click"), true, 17, true)
 		if EX.page == id:
-			rect(250 + i * 170, 72, 160, 4, R_MAIN)
+			rect(220 + i * tb, 72, tb - 8, 4, R_MAIN)
 	big_btn(HW - 180, 26, 160, 44, "← MENU", "exb", game.to_menu, true, 17, true)
 	match EX.page:
 		"chars": _ex_chars()
+		"awards": game.extra.page_awards(self)
+		"art": game.extra.page_art(self)
 		"map": _ex_map()
 		"mini": _ex_mini()
 		"tapes": _ex_tapes()
@@ -1452,7 +1464,7 @@ func draw_paper1(_t: float) -> void:
 		var tl := wrapt("A week later, your phone rings...", (HW - w) / 2 - 60, 20)
 		for i in tl.size():
 			txt(tl[i], 30, 620 + i * 28, 20, "#ff5050")
-		btn(HW - 260, HH - 80, 236, 56, "POKRAČOVAT ▶", "pp", func(): game.start_night(paper_n), true, 18)
+		btn(HW - 260, HH - 80, 236, 56, "CONTINUE ▶", "pp", func(): game.start_night(paper_n), true, 18)
 
 func _phone_panel(s: float, t: float) -> void:
 	# retro mobil vpravo: volající, čas hovoru, vlna hlasu
@@ -1598,7 +1610,7 @@ func draw_cut(t: float) -> void:
 		if ct >= s[0] and ct < s[0] + 3:
 			cur = s
 	if cur:
-		var bw = maxf(380, cur[2].length() * 6.6 + 24)
+		var bw = maxf(380, tw(cur[2], 20) / 2 + 28)
 		panel(HW / 2 - bw, 600, bw * 2, 62)
 		if cur[1] != "":
 			txt(cur[1], HW / 2 - bw + 16, 620, 14, "#d0a0ff" if (cur[1] == "Cocoa" or cur[1] == "Ema") else "#ff8080")
@@ -1643,7 +1655,7 @@ func draw_news(_t: float) -> void:
 		var bw: float = minf(256.0, side - 40)
 		if n in [1, 5]:
 			# po článku o zatčení: vězení, pravda o D. a springlock failure
-			btn(HW - bw - 24, 580, bw, 54, "POKRAČOVAT ▶", "toprison", game.scenes.start_prison, true, 18)
+			btn(HW - bw - 24, 580, bw, 54, "CONTINUE ▶", "toprison", game.scenes.start_prison, true, 18)
 		elif n == 3:
 			btn(HW - bw - 24, 580, bw, 54, "▶ ??? (EASTER EGG)", "egg3", game.scenes.start_prison, true, 16)
 		btn(HW - bw - 24, 646, bw, 54, "MENU", "nmenu", game.to_menu, true, 20)

@@ -31,12 +31,12 @@ func _draw() -> void:
 			draw_rect(Rect2(0, 0, 256, 192), Color("#000080"))
 			draw_string(f, Vector2(52, 100), "Windows 98", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
 			return
-		var lines = ["VOXIE BIOS 1.97", "MEM ....... 640K OK", "BATERIE ... 100%", "CAM 1A..9 . TEST", "  2 5 8 .... OK", "  ostatni .. ERR", "VOXIE-CAM v2 > _"]
+		var lines = ["VOXIE BIOS 1.97", "MEM ....... 640K OK", "BATTERY ... 100%", "CAM 1A..9 . TEST", "  2 5 8 .... OK", "  others ... ERR", "VOXIE-CAM v2 > _"]
 		var n = mini(lines.size(), int((t - 20.6) * 1.6) + 1)
 		for i in n:
 			draw_string(f, Vector2(12, 26 + i * 24), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c)
 		return
 	draw_string(f, Vector2(20, 40), "VOXIE-CAM v2", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, c)
-	draw_string(f, Vector2(20, 80), ("BATERIE " + str(ceili(G.bat)) + "%") if G else "STANDBY", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, c)
+	draw_string(f, Vector2(20, 80), ("BATTERY " + str(ceili(G.bat)) + "%") if G else "STANDBY", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, c)
 	if sin(game.t_now * 3) > 0:
 		draw_string(f, Vector2(20, 120), "_", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, c)

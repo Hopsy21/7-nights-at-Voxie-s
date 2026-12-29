@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cla1amfolxax8"
-path="res://.godot/imported/clanek_pozar.png-a301559008fed93b538cac94dde33e00.ctex"
+uid="uid://dgt1ku45073vd"
+path="res://.godot/imported/ema_drawing.jpg-537b4c2a1f27bc481c919bdf7ba230a0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/clanek_pozar.png"
-dest_files=["res://.godot/imported/clanek_pozar.png-a301559008fed93b538cac94dde33e00.ctex"]
+source_file="res://ui/ema_drawing.jpg"
+dest_files=["res://.godot/imported/ema_drawing.jpg-537b4c2a1f27bc481c919bdf7ba230a0.ctex"]
 
 [params]
 
