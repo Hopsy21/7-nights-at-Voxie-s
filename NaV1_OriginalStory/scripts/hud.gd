@@ -746,7 +746,7 @@ func draw_menu(t: float) -> void:
 	if game.st_get("voxies_secret", false):
 		txt("🪓 Secret ending: Liberation", 64, 664, 17, "#ff6b6b")
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.6.0", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.7.0", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_warning(t: float) -> void:
 	rect(0, 0, HW, HH, "#0a0a0c")
@@ -1332,7 +1332,7 @@ func draw_dev_menu(t: float) -> void:
 	scanlines()
 	var cx = HW / 2
 	txt("🛠 DEV TOOLS", cx, 80, 44, "#5dff8a", "center")
-	txt("7 Nights at Voxie's 1 v3.6.0 · for creators and testing", cx, 110, 16, "#9fffb8", "center")
+	txt("7 Nights at Voxie's 1 v3.7.0 · for creators and testing", cx, 110, 16, "#9fffb8", "center")
 	big_btn(cx - 420, 140, 400, 50, "IN-GAME DEV PANEL: " + ("ON" if DEV.on else "OFF"), "dvon", func():
 		DEV.on = not DEV.on
 		game.st_set("voxies_dev", DEV.on), true, 18)
@@ -1351,10 +1351,10 @@ func draw_dev_menu(t: float) -> void:
 			DEV.on = true
 			game.new_game(nn), true, 16)
 	txt("Minigames:", cx - 420, 330, 18, "#9fffb8")
-	var ms = [2, 3, 9, 4, 5, 6, 7]
-	for i in 7:
+	var ms = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14]
+	for i in ms.size():
 		var n: int = ms[i]
-		big_btn(cx - 420 + i * 120, 342, 112, 46, String(game.T.MINIS[str(n)].title).get_slice(" · ", 1), "dvm" + str(n), func():
+		big_btn(cx - 420 + (i % 6) * 140, 340 + int(i / 6) * 32, 134, 28, String(game.T.MINIS[str(n)].title).get_slice(" · ", 1), "dvm" + str(n), func():
 			start_mini(n)
 			M.extras = true, true, 13, true)
 	txt("Endings and scenes:", cx - 420, 430, 18, "#9fffb8")
@@ -1383,18 +1383,18 @@ func draw_dev_menu(t: float) -> void:
 
 # ---------- EXTRAS ----------
 func draw_extras(t: float) -> void:
-	var tabs = [["chars", "CHARACTERS"], ["map", "MAP"], ["mini", "MINIGAMES"], ["ends", "ENDINGS"], ["song", "SONG"]]
+	var tabs = [["chars", "CHARACTERS"], ["map", "MAP"], ["mini", "MINIGAMES"], ["tapes", "TAPES"], ["ends", "ENDINGS"], ["song", "SONG"]]
 	if EX.page != "chars":
 		rect(0, 0, HW, HH, Color(0.03, 0.016, 0.055, 0.9))
 		scanlines()
 	neon("★ EXTRAS", 40, 60, 38, "#ffe46b", 16, "left")
 	for i in tabs.size():
 		var id: String = tabs[i][0]
-		big_btn(270 + i * 160, 26, 150, 44, tabs[i][1], "ext" + id, func():
+		big_btn(262 + i * 138, 26, 130, 44, tabs[i][1], "ext" + id, func():
 			EX.page = id
-			EX.scare = -1.0, true, 17)
+			EX.scare = -1.0, true, 15)
 		if EX.page == id:
-			rect(270 + i * 160, 72, 150, 4, "#ffe46b")
+			rect(262 + i * 138, 72, 130, 4, "#ffe46b")
 	big_btn(HW - 180, 26, 160, 44, "← MENU", "exb", func():
 		game.scene_ = "menu"
 		game.scene_t = 0.0
@@ -1473,11 +1473,11 @@ func draw_extras(t: float) -> void:
 			txt("Tap a room.", x + 20, 210, 18, "#aaaaaa")
 		txt("Voxie: Stage → Main Hall → Corridor/Restrooms → West Hall", x + 20, 440, 15, "#ffb3f0")
 		txt("Cocoa: Arcade → Kitchen/Corridor → East Hall", x + 20, 466, 15, "#ffd2b0")
-	elif EX.page == "mini":
-		var ms = [2, 3, 9, 4, 5, 6, 7]
-		for i in 7:
+	elif EX.page in ["mini", "tapes"]:
+		var ms = [2, 3, 4, 5, 6, 7] if EX.page == "mini" else [10, 11, 12, 13, 14, 9]
+		for i in ms.size():
 			var n: int = ms[i]
-			var y = 92.0 + i * 88
+			var y = 104.0 + i * 88
 			var D: Dictionary = game.T.MINIS[str(n)]
 			rect(120, y, HW - 240, 80, Color(0.12, 0.03, 0.18, 0.6))
 			draw_rect(Rect2(120, y, HW - 240, 80), C(Color(0.85, 0.85, 0.85, 0.5)), false, 2.0)
@@ -1524,7 +1524,7 @@ func start_mini(n: int) -> void:
 	stop_mini()
 	game.scene_ = "mini"
 	game.scene_t = 0.0
-	if n == 9:              # animace na staré kazetě (3D), ostatní minihry jsou 2D
+	if n >= 9:              # kazety jsou animace (3D), ostatní minihry jsou 2D
 		mini3 = preload("res://scripts/mini3.gd").new()
 		mini3.start(game, self, n)
 		return
@@ -1628,7 +1628,7 @@ func draw_mini(t: float) -> void:
 		mini3.draw(self)
 		return
 	var D: Dictionary = M.def
-	if M.n == 9:
+	if M.n >= 9:
 		rect(0, 0, HW, HH, "#000000")
 		mini_end(D)
 		return
@@ -1720,8 +1720,8 @@ func mini_end(D: Dictionary) -> void:
 			for k in ws.size():
 				txt(ws[k], HW / 2, 250 + i * 90 + k * 30, 24, "#ff8bea" if i == D.end.size() - 1 else "#ffffff", "center")
 	if M.endT > 1 + D.end.size() * 2.6:
-		big_btn(HW / 2 - 200, 560, 400, 56, "BACK TO EXTRAS" if M.extras else ("CONTINUE" if M.n == 7 else "START NIGHT " + str(7 if M.n == 9 else M.n)), "go", func():
-			var n: int = 7 if M.n == 9 else M.n
+		big_btn(HW / 2 - 200, 560, 400, 56, "BACK TO EXTRAS" if M.extras else ("CONTINUE" if M.n == 7 else "START NIGHT " + str(mini(M.n, 7))), "go", func():
+			var n: int = mini(M.n, 7)
 			var last: bool = M.n == 7
 			var ex: bool = M.extras
 			M = null

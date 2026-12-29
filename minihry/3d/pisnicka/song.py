@@ -77,18 +77,22 @@ V3=[[('everybody',[72,72,71,69]),('sing',[69]),('a',[67]),('long',[65])],
 CV=['C','G','F','C','F','Am','G','C']; CC=['F','F','G','C','Dm','F','G','C']
 FAN=[(0,72),(1,76),(1.5,76),(2,79),(3,76)]
 def new(beats): n=int((beats*B+1.2)*SR); return np.zeros(n),np.zeros(n)
-def save(n,z): sf.write(f'{OUT}/{n}.ogg',z.astype(np.float32),SR,format='OGG',subtype='VORBIS'); print(n,round(len(z)/SR,2))
-y,v=new(36); band(y,0,['C'],FAN); band(y,4*B,CV,claps=True); verse(y,v,4*B,V1); save('last_cake_1',mix(y,v))
-y,v=new(36); band(y,0,['G'],[(0,74),(1,71),(2,74),(3,77)]); band(y,4*B,CV,claps=True); verse(y,v,4*B,V2); save('last_cake_2',mix(y,v))
-# refrén: na posledním slově vypadne proud (pásek doběhne)
-y,v=new(32); band(y,0,CC,claps=True); verse(y,v,0,V3); z=mix(y,v); c=int(30*B*SR); m=int(1.9*SR); s=np.linspace(1,0,m)**1.4; p=c+np.cumsum(s)
-save('last_cake_3',np.concatenate([z[:c],np.interp(p,np.arange(len(z)),z)*np.linspace(1,.2,m)]))
-# podklad pod vzpomínky: stejná písnička, pomalá a zatuchlá
-y,v=new(32)
-for i,c in enumerate(CV):
-    a,b_,tr=CH[c]; add(y,tuba(a,.7,.3),i*4*B); [add(y,bell(n+12,1.3,.09),(i*4+q)*B)for q,n in enumerate((tr[0],tr[1],tr[2],tr[1]))]
-z=mix(y,v,.006)[:int(32*B*SR)]; t=np.arange(int(len(z)/.62))*.62; z=np.interp(t+260*np.sin(t/SR*2*np.pi*.33),np.arange(len(z)),z); b_,a_=butter(2,1500/(SR/2)); save('last_cake_bed',lfilter(b_,a_,z)*.75)
-# konec: prázdný oblek
-y,v=new(12); [add(y,bell(n+12,1.4,.10),i*B*1.5)for i,n in enumerate((67,67,69,67,64,60))]; 
-for i,(w,n) in enumerate((('who',[67]),('wants',[67]),('cake',[60]))): add(v,sing(w,[n[0]-12],B*(1.4 if i<2 else 3),.76),(1+i*1.6)*B)
-z=mix(y,v,.012); t=np.arange(int(len(z)/.68))*.68; save('last_cake_4',np.interp(t,np.arange(len(z)),z))
+def save(n,z,out=None):               # po kouscích, libsndfile na dlouhém OGG padá
+    with sf.SoundFile(f'{out or OUT}/{n}.ogg','w',SR,1,format='OGG',subtype='VORBIS') as f: [f.write(z[i:i+20000].astype(np.float32)) for i in range(0,len(z),20000)]
+    print(n,round(len(z)/SR,2))
+def main():
+    y,v=new(36); band(y,0,['C'],FAN); band(y,4*B,CV,claps=True); verse(y,v,4*B,V1); save('last_cake_1',mix(y,v))
+    y,v=new(36); band(y,0,['G'],[(0,74),(1,71),(2,74),(3,77)]); band(y,4*B,CV,claps=True); verse(y,v,4*B,V2); save('last_cake_2',mix(y,v))
+    # refrén: na posledním slově vypadne proud (pásek doběhne)
+    y,v=new(32); band(y,0,CC,claps=True); verse(y,v,0,V3); z=mix(y,v); c=int(30*B*SR); m=int(1.9*SR); s=np.linspace(1,0,m)**1.4; p=c+np.cumsum(s)
+    save('last_cake_3',np.concatenate([z[:c],np.interp(p,np.arange(len(z)),z)*np.linspace(1,.2,m)]))
+    # podklad pod vzpomínky: stejná písnička, pomalá a zatuchlá
+    y,v=new(32)
+    for i,c in enumerate(CV):
+        a,b_,tr=CH[c]; add(y,tuba(a,.7,.3),i*4*B); [add(y,bell(n+12,1.3,.09),(i*4+q)*B)for q,n in enumerate((tr[0],tr[1],tr[2],tr[1]))]
+    z=mix(y,v,.006)[:int(32*B*SR)]; t=np.arange(int(len(z)/.62))*.62; z=np.interp(t+260*np.sin(t/SR*2*np.pi*.33),np.arange(len(z)),z); b_,a_=butter(2,1500/(SR/2)); save('last_cake_bed',lfilter(b_,a_,z)*.75)
+    # konec: prázdný oblek
+    y,v=new(12); [add(y,bell(n+12,1.4,.10),i*B*1.5)for i,n in enumerate((67,67,69,67,64,60))]; 
+    for i,(w,n) in enumerate((('who',[67]),('wants',[67]),('cake',[60]))): add(v,sing(w,[n[0]-12],B*(1.4 if i<2 else 3),.76),(1+i*1.6)*B)
+    z=mix(y,v,.012); t=np.arange(int(len(z)/.68))*.68; save('last_cake_4',np.interp(t,np.arange(len(z)),z))
+if __name__=='__main__': main()

@@ -562,6 +562,41 @@
     "Nobody opened the bag. Nobody looked inside the suit.",
     "D. threw the body away. Mr. Vojtech stayed in Voxie."
    ]
+  },
+  "10": {
+   "title": "TAPE 1 · VOXIE",
+   "intro": "The star of the show sings about himself. Watch his eyes.",
+   "end": [
+    "He was looking at you the whole time."
+   ]
+  },
+  "11": {
+   "title": "TAPE 2 · COCOA",
+   "intro": "Your best friend in the kitchen. One voice. Maybe two.",
+   "end": [
+    "Good night, Ema."
+   ]
+  },
+  "12": {
+   "title": "TAPE 3 · SQUIRM",
+   "intro": "Lead guitar. He has only one fan, and he is still waiting.",
+   "end": [
+    "He played every night. For twenty-five years."
+   ]
+  },
+  "13": {
+   "title": "TAPE 4 · HOLLOW BUNNY",
+   "intro": "Everybody's friend. Nobody remembers inviting him.",
+   "end": [
+    "Nobody by that name was ever on the show."
+   ]
+  },
+  "14": {
+   "title": "TAPE 5 · STAFF TRAINING",
+   "intro": "How to wear a springlock suit. Presented by D.",
+   "end": [
+    "This training tape was watched by one employee."
+   ]
   }
  },
  "BIOS": [

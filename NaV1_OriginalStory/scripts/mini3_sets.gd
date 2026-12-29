@@ -347,6 +347,26 @@ func party_set(L: float, s0: float) -> void:
 	bx(Vector3(1.1, 2.05, -2.8), Vector3(1.5, .5, .04), "#f8f0ff"); text("HAPPY\nBIRTHDAY!", Vector3(1.1, 2.05, -2.76), .20, "#d02a80", false)
 	stage(s0, L); speaker(s0 + .6, -1.5); speaker(L - .6, -1.5)
 	hanglamp(2.6, "#ffd8a0"); hanglamp(6.6, "#ffc8e0"); lamp(Vector3((s0 + L) / 2, 2.6, -.6), "#ff80e0", 2.4, 4.5); lamp(Vector3(s0 + .5, 2.4, -.4), "#60d0ff", 1.5, 3.6)
+func kitchen_set(L: float) -> void:
+	room(0, L, "#d8c8a0", "#5a8a90", "#e8e8f0", "#e8e0d0", "#58606a")
+	var x := .6
+	while x < L - .4:
+		if absf(x - 7.6) > .95:
+			bx(Vector3(x + .5, .45, -2.45), Vector3(.98, .88, .8), "#b8c0cc", "g"); bx(Vector3(x + .5, .92, -2.42), Vector3(1.0, .06, .88), "#e4e8f0", "g"); bx(Vector3(x + .5, .55, -2.04), Vector3(.8, .6, .02), "#98a2b0", "g"); bx(Vector3(x + .5, .78, -2.02), Vector3(.3, .03, .04), "#50586a", "g")
+		x += 1.0
+	for q in [1.6, 4.0, 10.6]:
+		bx(Vector3(q, 1.95, -2.7), Vector3(1.7, .05, .4), "#7a5030", "g")
+		for i in 5: bx(Vector3(q - .66 + i * .33, 2.12, -2.7), Vector3(.18, .28 - .06 * (i % 2), .18), ["#c03a2a", "#e8b030", "#48883a", "#f0ead8", "#3a62a8"][(i + int(q)) % 5], "g")
+	door(7.6, "#8a5030", "HALL", true)
+	# misky se surovinami
+	bx(Vector3(4.0, 1.03, -2.2), Vector3(.5, .18, .4), "#f0ead8", "g"); bx(Vector3(4.0, 1.13, -2.2), Vector3(.4, .06, .3), "#ffc83a"); text("CHEESE", Vector3(4.0, .70, -1.98), .15, "#ffffff")
+	bx(Vector3(10.4, 1.03, -2.2), Vector3(.5, .18, .4), "#f0ead8", "g")
+	for i in 4: bx(Vector3(10.28 + (i % 2) * .22, 1.16, -2.28 + int(i / 2) * .17), Vector3(.15, .13, .15), "#e03a2a", "g")
+	text("TOMATO", Vector3(10.4, .70, -1.98), .15, "#ffffff", false); text("DOUGH", Vector3(2.0, .70, -1.98), .15, "#ffffff", false); bx(Vector3(2.0, .97, -2.2), Vector3(.8, .04, .5), "#a87848")
+	# pec
+	bx(Vector3(13.2, 1.0, -2.3), Vector3(1.7, 2.0, 1.1), "#9a4a34"); bx(Vector3(13.2, 2.4, -2.45), Vector3(.8, .9, .7), "#7e3a28"); bx(Vector3(13.2, 1.05, -1.74), Vector3(1.1, .62, .04), "#1a0c08"); bx(Vector3(13.2, .84, -1.72), Vector3(.95, .16, .03), "#ff8a20", "e"); bx(Vector3(13.2, .95, -1.72), Vector3(.55, .16, .03), "#ffd040", "e")
+	for i in 6: bx(Vector3(12.55 + i * .26, .2 + (i % 2) * .22, -1.74), Vector3(.22, .14, .02), "#b86048")
+	lamp(Vector3(13.2, 1.1, -1.1), "#ff8a30", 2.4, 3.8, {"fire": 1}); hanglamp(2.6, "#fff0d0", -.6, 2.0); hanglamp(6.4, "#fff0d0", -.6, 1.8, {"fl": 1}); hanglamp(10.4, "#fff0d0", -.6, 2.0); fore([5.4, 9.0])
 ## dvorek za hernou: zadní dveře, kontejner, déšť
 func alley_set(L: float) -> void:
 	room(0, L, "#4a2e2c", "#3a2422", "#2a1c1c", "#2c2e36", "#262830", 4.2)
