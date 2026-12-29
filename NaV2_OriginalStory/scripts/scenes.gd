@@ -16,6 +16,7 @@ var cell: Node3D
 var police_L: OmniLight3D
 var police_R: OmniLight3D
 var kral: Dictionary
+var kral_l: OmniLight3D
 var dman: Dictionary
 var S := {"k": "", "t": 0.0, "said": 0, "after": 1, "sirenT": 0.0}
 const D_LINES := ["They won't find me here... nobody will find me in this.", "It's fine... it's fi...", "No! No, no! The locks! Aaah!", "Let... me... go... please... it hurts...", "I... didn't... mean to..."]
@@ -166,17 +167,15 @@ func build() -> void:
 	cell.visible = false
 	_build_store()
 	# postavy: náčelník Král a moderní D. (z 1. dílu)
-	kral = People.person("Král", Color("#1c2a4a"), Color("#141a2a"), Color("#e0b090"), Color("#3a3a3a"), 1.85, true)
+	kral = People.modern("kral_nav2os", "Král")
 	game.add_child(kral.root)
 	kral.root.visible = false
-	dman = People.person("D.", Color("#77777d"), Color("#26262a"), Color("#ecc4a0"), Color("#222226"), 1.82, false)
-	var hd: Node3D = dman.parts.head
-	var hb = People._box(Vector3(0.36, 0.2, 0.06), Color("#222226"))
-	hb.position = Vector3(0, 0.3, -0.16)
-	hd.add_child(hb)
-	var vis = People._box(Vector3(0.3, 0.03, 0.08), Color("#222226"))
-	vis.position = Vector3(0, 0.37, 0.19)
-	hd.add_child(vis)
+	kral_l = OmniLight3D.new()
+	kral_l.light_color = Color("#ffe2b8")
+	kral_l.omni_range = 2.6
+	kral_l.light_energy = 0.0
+	game.add_child(kral_l)
+	dman = People.modern("D_nav3os", "D.")
 	game.add_child(dman.root)
 	dman.root.visible = false
 	# Hollow Bunny v troskách u silnice (ohořelý, z kostiček)
@@ -469,7 +468,7 @@ func _render_drive(st: float, t: float, dt: float, talking_k: bool) -> void:
 			yaw = 0.55 * sin((st - 12.0) / 2.5 * PI)          # podívá se do zrcátka
 		if st > 20.5:
 			yaw = 1.25 * game.ease_io(clampf((st - 20.5) / 1.2, 0, 1))   # otočí se k oknu (Král)
-		cam.rotation = Vector3(-0.04, yaw, 0)
+		cam.rotation = Vector3(-0.04 + 0.10 * clampf(yaw - 0.6, 0, 1) if st > 20.5 else -0.04, yaw, 0)
 	else:
 		# vystoupí z auta
 		var e = game.ease_io(clampf((st - 27.5) / 3.0, 0, 1))
@@ -481,7 +480,7 @@ func _render_drive(st: float, t: float, dt: float, talking_k: bool) -> void:
 		cam.rotation = Vector3(-0.04, 0.0, 0)
 		return
 	var kp0 = suburb.position + copcar.root.position + Vector3(-1.2, 0, -1.0)
-	var kp1 = P + Vector3(-1.7, 0, -0.3)
+	var kp1 = P + Vector3(-1.95, 0, -0.35)
 	var kp2 = P + Vector3(-2.9, 0, -0.9)
 	var k = clampf((st - 19.5) / 2.6, 0, 1)
 	var kp = kp0.lerp(kp1, k) if st < 28 else kp1.lerp(kp2, clampf((st - 28) / 2.0, 0, 1))
@@ -490,6 +489,13 @@ func _render_drive(st: float, t: float, dt: float, talking_k: bool) -> void:
 	kral.root.rotation.y = atan2(look_at_p.x - kp.x, look_at_p.z - kp.z)
 	var walking = (st > 19.5 and st < 22.1) or (st > 28 and st < 30)
 	People.animate(kral, t, dt, walking, talking_k, "cuffs" if st > 43.5 else ("point" if (st > 26 and st < 28.5) else ""))
+	# skloní se k okénku, ať je mu vidět do tváře i s čepicí
+	var bend = game.ease_io(clampf((st - 21.9) / 0.7, 0, 1)) * (1.0 - game.ease_io(clampf((st - 27.3) / 0.8, 0, 1)))
+	kral.parts.chest.rotation.x = 0.30 * bend
+	kral.parts.head.rotation.x -= 0.24 * bend
+	kral.root.position.y = -0.10 * bend
+	kral_l.global_position = kp.lerp(look_at_p, 0.45) + Vector3(0, 0.25, 0)
+	kral_l.light_energy = 0.9 * k
 
 func start_prison() -> void:
 	S = {"k": "prison", "t": 0.0, "said": 0, "after": 3, "sirenT": 0.0}
@@ -666,6 +672,7 @@ func render(t: float, dt: float) -> void:
 	var talking_k: bool = game.speech != null and game.speech.who in ["Náčelník Král", "Chief Král"] and game.speech.t < game.speech.dur
 	var talking_d: bool = game.speech != null and game.speech.who == "D." and game.speech.t < game.speech.dur
 	game.flash.light_energy = 0.0
+	kral_l.light_energy = 0.0
 	game.env.ambient_light_energy = 0.5
 	if S.k == "stage":
 		_render_stage(st, t, dt)
