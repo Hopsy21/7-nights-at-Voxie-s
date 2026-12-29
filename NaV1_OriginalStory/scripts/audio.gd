@@ -95,6 +95,7 @@ func _play(stream: AudioStream, vol: float, pan: float, radio := false, cat := "
 	p.stream = stream
 	p.volume_db = linear_to_db(maxf(0.0001, vol * cv(cat) * (cv("cams") if radio and cat != "phone" else 1.0)))
 	p.bus = _bus_for(pan, radio)
+	p.set_meta("fr", Engine.get_process_frames())
 	add_child(p)
 	p.play()
 	p.finished.connect(p.queue_free)
@@ -110,9 +111,10 @@ func sfx(name: String, pan := 0.0, vol := -1.0) -> void:
 	_play(_stream("res://sfx/" + name + ".wav"), k, pan)
 
 func steps(pan: float, n: int, vol: float, gap := 0.48, fade := 0.0) -> void:
+	var sc: String = game.scene_
 	for i in n:
 		var v := maxf(0.02, vol - fade * i)
-		game.get_tree().create_timer(i * gap).timeout.connect(func(): sfx("step", pan, v))
+		game.get_tree().create_timer(i * gap).timeout.connect(func(): if game.scene_ == sc: sfx("step", pan, v))
 
 ## vrací délku repliky v sekundách
 func voice(key: String, vol: float, pan: float, radio: bool) -> float:
@@ -165,12 +167,13 @@ func start_menu_song() -> void:
 		return
 	menu.volume_db = -40
 	menu.play()
-	create_tween().tween_property(menu, "volume_db", linear_to_db(maxf(0.0001, 0.8 * cv("music"))), 1.5)
+	if menu_tw:
+		menu_tw.kill()
+	menu_tw = create_tween()
+	menu_tw.tween_property(menu, "volume_db", linear_to_db(maxf(0.0001, 0.8 * cv("music"))), 1.5)
+var menu_tw: Tween
 func stop_menu_song() -> void:
-	if menu.playing:
-		var t := create_tween()
-		t.tween_property(menu, "volume_db", -40.0, 0.6)
-		t.tween_callback(menu.stop)
+	kill_menu_song()     # hned a vždy: doběh tlumení dřív přesahoval do hry
 
 func song_len() -> float:
 	return music_box.stream.get_length() if music_box.stream else 20.0
@@ -182,3 +185,47 @@ func play_riff(vol: float, pan: float) -> void:
 func scare(id: String) -> void:
 	var path := "res://audio/scare_cocoa.mp3" if id == "C" else "res://audio/scare_voxie.mp3"
 	_play(_stream(path), 1.0, 0.0, false, "scare")
+
+# ------------------------------------------------------------------ hlídač zvuku
+## Volá se každý snímek: písnička z menu ani hlasy nesmí přesáhnout do jiné scény.
+const MENU_OK := ["menu", "custom", "devmenu", "settings", "padset", "extras", "loading", "warning", "studio"]
+const QUIET := ["menu", "extras", "custom", "settings", "devmenu", "mini", "win", "news", "ending", "end"]
+const HUSH := ["menu", "extras", "custom", "settings", "devmenu", "win"]     # tady nová věta nikdy nezačíná s příchodem
+var _g_key := ""
+var _g_line = null
+var _g_fr := 0
+func guard(scene: String, key: String, line = null) -> void:
+	if menu.playing and not scene in MENU_OK:
+		kill_menu_song()
+	if ambient.playing and scene in QUIET:
+		ambient.stop()
+	menu.stream_paused = music_box.playing      # ukázka písničky v Extras: nehrát dvě naráz
+	if buzz.playing and scene in QUIET:
+		buzz.stop()
+	if chip.playing and scene != "mini":
+		chip.stop()
+	if music_box.playing and scene in QUIET and scene != "extras":
+		music_box.stop()
+	if key != _g_key:
+		if scene in HUSH:
+			_g_fr = Engine.get_process_frames() + 1
+		if line == null or scene in QUIET:
+			cut_voices(scene in ["menu", "extras"] or _g_key in ["menu", "extras"])
+	elif _g_line != null and not is_same(line, _g_line):
+		cut_voices()       # přeskočená věta domluví hned
+	_g_key = key
+	_g_line = line
+	_g_fr = Engine.get_process_frames()
+## utne rozjeté hlasy (all = i dlouhé efekty); co začalo teď s novou scénou, hraje dál
+func cut_voices(all := false) -> void:
+	for c in get_children():
+		if c is AudioStreamPlayer and c.has_meta("fr") and int(c.get_meta("fr")) < _g_fr and (all or c.stream.resource_path.begins_with("res://voice/")):
+			c.remove_meta("fr")
+			var t := create_tween()
+			t.tween_property(c, "volume_db", -50.0, 0.15)
+			t.tween_callback(c.queue_free)
+func kill_menu_song() -> void:
+	if menu_tw:
+		menu_tw.kill()
+		menu_tw = null
+	menu.stop()

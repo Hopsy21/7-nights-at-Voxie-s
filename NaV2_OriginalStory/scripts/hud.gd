@@ -932,7 +932,7 @@ func draw_menu(t: float) -> void:
 	else:
 		txt("★ Nights unlocked: " + str(un) + " / 7", 64, 640, 17, "#ff8080")
 	vhs_osd(game.scene_t)
-	txt("Ver. 3.2.0", HW - 30, 700, 22, "#ffffff", "right")
+	txt("Ver. 3.2.1", HW - 30, 700, 22, "#ffffff", "right")
 
 func draw_intro() -> void:
 	var G = game.G
@@ -1223,7 +1223,7 @@ func draw_dev_menu(t: float) -> void:
 	rect(0, 0, HW, HH, Color(0.03, 0, 0, 0.9))
 	var cx = HW / 2
 	vhs_title("DEV", cx, 110, 44, "center")
-	txt("Night at Voxie's 2 v3.2.0 · for creators and testing", cx, 142, 16, "#ffb0b0", "center")
+	txt("Night at Voxie's 2 v3.2.1 · for creators and testing", cx, 142, 16, "#ffb0b0", "center")
 	btn(cx - 300, 190, 600, 54, "IN-GAME DEV PANEL: " + ("ON" if DEV.on else "OFF"), "dvon", func():
 		DEV.on = not DEV.on
 		game.st_set("v2_dev", DEV.on), true, 20, "#5dff8a")
@@ -1383,6 +1383,7 @@ func mpy(z: float) -> float:
 	return (z + 30) * MSY
 const Mini := preload("res://scripts/mini.gd")
 func start_mini(n: int) -> void:
+	game.audio.stop_menu_song()
 	MG = Mini.new()
 	MG.start(self, n)
 	game.S = "mini"
@@ -1475,7 +1476,7 @@ func _phone_panel(s: float, t: float) -> void:
 		for i in 3:
 			var rp = fmod(s * 1.4 + i * 0.33, 1.0)
 			draw_arc(Vector2(cx, y + 110), 44 + rp * 40, 0, TAU, 48, Color(1, 0.16, 0.16, 1 - rp), 2.0)
-	elif s < 19.6:
+	elif s < 21.2:
 		var sec := int(s - 5.5)
 		txt("%02d:%02d" % [sec / 60, sec % 60], cx, y + 250, 26, "#ffffff", "center")
 		# vlna hlasu, při křiku přepálená
@@ -1510,7 +1511,7 @@ func draw_home(t: float) -> void:
 	for c in game.D.CALL:
 		if s >= c[0] and s < c[0] + 3.2:
 			cur = c
-	if cur and s < 20:
+	if cur and s < 21.2:
 		var yell: bool = cur[0] >= 15.8
 		var j := Vector2(randf_range(-4, 4), randf_range(-3, 3)) if yell else Vector2.ZERO
 		rect(80 + j.x, 600 + j.y, HW - 480, 76, Color(0, 0, 0, 0.82))
@@ -1526,7 +1527,7 @@ func draw_home(t: float) -> void:
 		rect(80, 520, HW - 480, 56, Color(0.12, 0.01, 0.01, 0.85))
 		rect(80, 520, 4, 56, "#ffffff")
 		txt("YOU: " + game.home_reply.text, 100, 556, 20, "#ffd8d8")
-	if s > 19.6 and s < 21.5:
+	if s > 21.2 and s < 23.0:
 		noise(0.25)
 	if s > 21.5 and s < 25:
 		txt("\"I have to go back there.\"", HW / 2, 650, 24, "#ffd0d0", "center")

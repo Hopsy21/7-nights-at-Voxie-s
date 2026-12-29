@@ -1554,7 +1554,7 @@ func win_night() -> void:
 		st_set("v2_night", maxi(st_get("v2_night", 1), mini(7, n + 1)))
 		if n == 7:
 			st_set("v2_end", 5 if G.heartOff else 1)
-	later(3.5, func(): audio.voice(pick(D.VOJ.win), 0.5))
+	later(3.5, func(): if S == "win": audio.voice(pick(D.VOJ.win), 0.5))
 
 # ---------- úkoly nocí ----------
 func tasks(n: int) -> Array:
@@ -2220,7 +2220,7 @@ func update_home(dt: float) -> void:
 		if home_said == D.CALL.size() - 1:
 			audio.sfx("scare", 0.8)
 		home_said += 1
-	if t > 19.6 and t - dt <= 19.6:
+	if t > 21.2 and t - dt <= 21.2:
 		audio.sfx("hangup")
 	if t > 24 and t - dt <= 24:
 		audio.sfx("doorcreak")
@@ -2229,9 +2229,9 @@ func update_home(dt: float) -> void:
 	if home_door:
 		home_door.rotation.y = -clampf((t - 24) / 2, 0, 1) * 1.5
 	if home_pl:
-		home_pl.light_energy = (((2.0 if sin(t * 12) > 0 else 0.5) if t < 5.5 else 1.5) if t < 20 else 0.0) * LK
+		home_pl.light_energy = (((2.0 if sin(t * 12) > 0 else 0.5) if t < 5.5 else 1.5) if t < 21.2 else 0.0) * LK
 	if home_phone_mat:
-		home_phone_mat.albedo_color = Color("#80c0ff") if t < 20 else Color("#202020")
+		home_phone_mat.albedo_color = Color("#80c0ff") if t < 21.2 else Color("#202020")
 func home_pick(k: String) -> void:
 	home_reply = {"k": k, "t": scene_t, "text": D.HCT[k]}
 	SV.call = k
@@ -2380,6 +2380,7 @@ func _process(delta: float) -> void:
 	update(dt)
 	if replaying and S != replay_s:
 		back_to_extras()
+	audio.guard(S, S + (str(hud.MG.n) if S == "mini" and hud.MG else ""), speech if S == "play" else null)
 	render(t_now, dt)
 
 func vox_pose_anim(name: String, tm := -1.0) -> void:

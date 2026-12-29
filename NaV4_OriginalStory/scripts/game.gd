@@ -1119,6 +1119,8 @@ func jumpscare(who: String) -> void:
 	audio.sfx("scare", 1.3)
 	audio.sfx({"vox": "scare_v", "bun": "scare_c", "dn": "scare_d"}[who], 1.1)
 func win_night() -> void:
+	Q.clear()
+	line = null
 	rain_player.stop()
 	_hide_all()
 	if G.custom:
@@ -1145,6 +1147,8 @@ func win_night() -> void:
 	after = [MINI[n]] + ([G.secret] if G.has("secret") else []) + ["win"]
 	next_after()
 func to_menu() -> void:
+	Q.clear()
+	line = null
 	S = "menu"
 	scene_t = 0.0
 	G = null
@@ -1200,6 +1204,12 @@ func _process(delta: float) -> void:
 				if d7_bunny:
 					d7_bunny.visible = false
 				begin_play()
+	audio.guard(S, S + (mini.kind if S == "mini" else ""), mini.line if S == "mini" else line)
+	if S in audio.QUIET or S == "dead":
+		for p in [rain_player, lullaby, whine]:
+			if p and p.playing: p.stop()
+	if S != "mini" and mini.music and mini.music.playing:
+		mini.music.stop()
 	render(dt)
 	_vhs_tick(dt)
 	hud.queue_redraw()

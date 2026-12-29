@@ -1496,7 +1496,7 @@ func retreat(a: Dictionary, knock: bool) -> void:
 	var pan = -1.0 if d.side == "L" else 1.0
 	if knock:
 		audio.sfx("knock", pan * 0.9)
-		say_later(0.7, func(): say_a(a, "closed", {"vol": 0.5}))
+		say_later(0.7, func(): if G and scene_ == "play": say_a(a, "closed", {"vol": 0.5}))
 	else:
 		say_a(a, "flash", {"force": true})
 	say_later(1.6 if knock else 0.9, func(): audio.steps(pan * 0.8, 4, 0.3, 0.45, 0.06))
@@ -1686,9 +1686,9 @@ func win() -> void:
 	audio.stop_music_box()
 	audio.stop_ambient()
 	audio.sfx("chime")
-	say_later(3.5, func(): audio.voice("Vwin|" + pick(T.LINES_V.win), 0.3, 0.0, false))
+	say_later(3.5, func(): if scene_ == "win": audio.voice("Vwin|" + pick(T.LINES_V.win), 0.3, 0.0, false))
 	if G and not G.coc.off:
-		say_later(5.2, func(): audio.voice("Cwin|" + pick(T.LINES_C.win), 0.35, 0.0, false))
+		say_later(5.2, func(): if scene_ == "win": audio.voice("Cwin|" + pick(T.LINES_C.win), 0.35, 0.0, false))
 	if G.night <= 7:
 		progress = mini(7, maxi(progress, G.night + 1))
 		st_set("voxies_night", progress)
@@ -1701,7 +1701,7 @@ func win() -> void:
 			stars[str(pi)] = true
 			st_set("voxies_cn_stars", stars)
 	if G.ov.lvl > 0 and randf() < 0.7:
-		say_later(6.5, func(): audio.voice("O|" + pick(T.LINES_O.win), 0.3, 0.0, false))
+		say_later(6.5, func(): if scene_ == "win": audio.voice("O|" + pick(T.LINES_O.win), 0.3, 0.0, false))
 	if G.night >= 5:
 		beaten = true
 		st_set("voxies_beaten", true)
@@ -1732,7 +1732,7 @@ func secret_end() -> void:
 	audio.stop_ambient()
 	audio.stop_music_box()
 	audio.sfx("powerdown")
-	say_later(3.5, func(): audio.voice("secret|Thank... you.", 0.6, 0.0, false))
+	say_later(3.5, func(): if scene_ == "secret": audio.voice("secret|Thank... you.", 0.6, 0.0, false))
 
 func go_news(secret: bool) -> void:
 	hud.news_secret = secret
@@ -1800,6 +1800,7 @@ func _process(delta: float) -> void:
 		vhs_rect.material.set_shader_parameter("grain", 0.035 * amt if player_view else 0.0)
 		vhs_rect.material.set_shader_parameter("glitch", 0.0 if player_view else vhs_glitch + (G.camStatic * 0.5 if camv else 0.0) + (0.35 if randf() < 0.01 else 0.0))
 	update(dt)
+	audio.guard(scene_, scene_ + (str(hud.M.n) if scene_ == "mini" and hud.M else ""))
 	render(t_now)
 
 func update(dt: float) -> void:

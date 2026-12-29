@@ -70,6 +70,7 @@ func _play(stream: AudioStream, vol: float, pan: float) -> AudioStreamPlayer:
 	p.stream = stream
 	p.volume_db = linear_to_db(maxf(0.0001, vol))
 	p.bus = _bus(pan)
+	p.set_meta("fr", Engine.get_process_frames())
 	add_child(p)
 	p.play()
 	p.finished.connect(p.queue_free)
@@ -131,9 +132,47 @@ func start_menu_song() -> void:
 		return
 	menu.volume_db = -40
 	menu.play()
-	create_tween().tween_property(menu, "volume_db", linear_to_db(0.8), 1.5)
+	if menu_tw:
+		menu_tw.kill()
+	menu_tw = create_tween()
+	menu_tw.tween_property(menu, "volume_db", linear_to_db(0.8), 1.5)
+var menu_tw: Tween
 func stop_menu_song() -> void:
-	if menu.playing:
-		var t = create_tween()
-		t.tween_property(menu, "volume_db", -40.0, 0.5)
-		t.tween_callback(menu.stop)
+	kill_menu_song()     # hned a vždy: doběh tlumení dřív přesahoval do hry
+
+# ------------------------------------------------------------------ hlídač zvuku
+## Volá se každý snímek: písnička z menu ani hlasy nesmí přesáhnout do jiné scény.
+const MENU_OK := ["menu", "extras", "custom", "settings", "devmenu", "loading"]
+const QUIET := ["menu", "extras", "custom", "settings", "devmenu", "mini", "win", "news", "ending", "end"]
+const HUSH := ["menu", "extras", "custom", "settings", "devmenu", "win"]     # tady nová věta nikdy nezačíná s příchodem
+var _g_key := ""
+var _g_line = null
+var _g_fr := 0
+func guard(scene: String, key: String, line = null) -> void:
+	if menu.playing and not scene in MENU_OK:
+		kill_menu_song()
+	if ambient.playing and scene in QUIET:
+		ambient.stop()
+	if key != _g_key:
+		if scene in HUSH:
+			_g_fr = Engine.get_process_frames() + 1
+		if line == null or scene in QUIET:
+			cut_voices(scene in ["menu", "extras"] or _g_key in ["menu", "extras"])
+	elif _g_line != null and not is_same(line, _g_line):
+		cut_voices()       # přeskočená věta domluví hned
+	_g_key = key
+	_g_line = line
+	_g_fr = Engine.get_process_frames()
+## utne rozjeté hlasy (all = i dlouhé efekty); co začalo teď s novou scénou, hraje dál
+func cut_voices(all := false) -> void:
+	for c in get_children():
+		if c is AudioStreamPlayer and c.has_meta("fr") and int(c.get_meta("fr")) < _g_fr and (all or c.stream.resource_path.begins_with("res://voice/")):
+			c.remove_meta("fr")
+			var t := create_tween()
+			t.tween_property(c, "volume_db", -50.0, 0.15)
+			t.tween_callback(c.queue_free)
+func kill_menu_song() -> void:
+	if menu_tw:
+		menu_tw.kill()
+		menu_tw = null
+	menu.stop()

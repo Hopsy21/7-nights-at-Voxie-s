@@ -1195,8 +1195,12 @@ func jumpscare() -> void:
 	G.hits = 0
 	audio.stop_ambient()
 	audio.sfx("scare", 1.2)
+	Q.clear()
+	line = null
 	say("H", "Mám tě.")
 func collapse() -> void:
+	Q.clear()
+	line = null
 	S = "collapse"
 	scene_t = 0.0
 	G.mon = false
@@ -1429,8 +1433,7 @@ func to_menu() -> void:
 
 # ==================================================================
 func _process(delta: float) -> void:
-	if not S in ["menu", "extras", "custom", "settings", "devmenu"] and audio.menu.playing:
-		audio.stop_menu_song()   # pojistka: písnička z menu nikdy nehraje ve hře
+	audio.guard(S, S, line)   # pojistka: písnička z menu ani hlasy nepřesáhnou jinam
 	var dt = minf(delta, 0.1)
 	t_now += dt
 	scene_t += dt
